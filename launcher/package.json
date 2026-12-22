@@ -1,0 +1,10 @@
+{
+  "name": "better-starcraft-remastered-launcher",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Starts an offline StarCraft: Remastered match with the smooth-motion game module",
+  "scripts": { "play": "node play.mjs" },
+  "dependencies": { "@shieldbattery/stimpack": "1.2.0", "ws": "8.22.0" }
+}

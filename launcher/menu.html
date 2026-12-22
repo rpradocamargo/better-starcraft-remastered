@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Better StarCraft Remastered</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#202020; --card:#ffffff0d; --popup:#2c2c2c; --popup-line:#3d3d3d; --divider:#ffffff15;
+  --fill:#ffffff0f; --fill-hover:#ffffff18; --track:#ffffff1f; --edge:#ffffff8a;
+  --text:#fff; --dim:#ffffffc5; --muted:#ffffff9d;
+  --accent:#5ee38a; --accent-hover:#77e89c; --accent-pressed:#4fc477; --on-accent:#0b2615; --accent-soft:#5ee38a26;
+  --danger:#ff99a4;
+}
+:root[data-theme=light]{
+  color-scheme:light;
+  --bg:#f3f3f3; --card:#ffffffb3; --popup:#f9f9f9; --popup-line:#e0e0e0; --divider:#0000000f;
+  --fill:#ffffffb3; --fill-hover:#f9f9f980; --track:#0000001c; --edge:#00000072;
+  --text:#000000e4; --dim:#000000b0; --muted:#0000008a;
+  --accent:#0f7b3f; --accent-hover:#1a8a4c; --accent-pressed:#2c9a5c; --on-accent:#fff; --accent-soft:#0f7b3f1f;
+  --danger:#c42b1c;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:14px/20px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  display:grid;grid-template-columns:232px minmax(0,1fr);overflow:hidden;user-select:none}
+h1,h2,h3,p{margin:0;font-weight:600}
+p{font-weight:400}
+button,input,select{font:inherit;color:inherit;margin:0}
+button{border:0;background:none;padding:0}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--text);outline-offset:1px}
+.icon{font:16px/1 "Segoe Fluent Icons","Segoe MDL2 Assets";flex:none}
+.small{font-size:12px;line-height:16px;color:var(--muted)}
+.bad{color:var(--danger)}
+
+aside{display:flex;flex-direction:column;padding:20px 12px 0;position:relative;overflow:hidden}
+.brand{display:flex;align-items:center;gap:12px;padding:0 8px 24px;font-size:16px;line-height:20px}
+.brand svg{width:32px;height:32px;flex:none}
+nav{display:grid;gap:4px;position:relative}
+nav button{display:flex;align-items:center;gap:14px;height:36px;padding-inline:12px;border-radius:4px;position:relative;text-align:start}
+nav button:hover{background:var(--fill)}
+nav button[aria-selected=true]{background:var(--fill)}
+nav button::before{content:"";position:absolute;inset-inline-start:0;width:3px;height:16px;border-radius:2px;background:var(--accent);transform:scaleY(0);transition:transform .16s ease-out}
+nav button[aria-selected=true]::before{transform:none}
+/* A planet rising at the foot of the menu. */
+.sky{position:absolute;inset:auto 0 0;height:300px;pointer-events:none;mask-image:linear-gradient(90deg,#000 55%,#0000 98%)}
+:root[data-theme=light] .stars{display:none}
+
+main{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-height:0}
+header{display:flex;align-items:center;gap:8px;padding:20px 24px 16px}
+header h1{font:600 24px/32px "Segoe UI Variable Display","Segoe UI",sans-serif;flex:1}
+section{min-height:0;overflow:auto;padding:0 24px 24px}
+.card{background:var(--card);border-radius:8px}
+.round{display:grid;place-items:center;width:32px;height:32px;border-radius:4px}
+.round:hover,.quiet:hover{background:var(--fill-hover)}
+select,input[type=search],.key,.quiet{height:32px;padding-inline:12px;background:var(--fill);border:1px solid var(--divider);border-radius:4px}
+select:hover,.key:hover{background-color:var(--fill-hover)}
+select{appearance:none;padding-inline-end:32px;background-repeat:no-repeat;background-position:right 11px center;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23909090' stroke-width='1.5'%3E%3Cpath d='m.8.8 4.2 4.2L9.2.8'/%3E%3C/svg%3E")}
+[dir=rtl] select{background-position:left 11px center}
+option{background:var(--popup);color:var(--text)}
+select:disabled{opacity:.45}
+.quiet{display:inline-flex;align-items:center;gap:8px}
+.quiet:disabled{opacity:.45;background:var(--fill)}
+.language{display:flex;align-items:center;position:relative}
+.language .icon{position:absolute;inset-inline-start:10px;pointer-events:none}
+.language select{padding-inline-start:36px;max-width:240px;field-sizing:content;background-color:transparent;border-color:transparent}
+.language select:hover{background-color:var(--fill-hover)}
+[type=checkbox]{appearance:none;width:40px;height:20px;border-radius:10px;border:1px solid var(--edge);position:relative;flex:none;transition:background .12s}
+[type=checkbox]::before{content:"";position:absolute;top:3px;inset-inline-start:3px;width:12px;height:12px;border-radius:6px;background:var(--dim);transition:inset-inline-start .16s ease-out}
+[type=checkbox]:checked{background:var(--accent);border-color:var(--accent)}
+[type=checkbox]:checked::before{background:var(--on-accent);inset-inline-start:23px}
+
+.match{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:12px;overflow:hidden}
+.match>div{min-height:0}
+.maps{display:flex;flex-direction:column;overflow:hidden}
+.find{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px}
+.list{flex:1;overflow:auto;min-height:0;padding:0 8px 8px}
+.map{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;width:100%;padding:7px 12px;align-items:center;text-align:start;border-radius:4px;position:relative}
+.map>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.map:hover{background:var(--fill)}
+.map[aria-checked=true]{background:var(--accent-soft)}
+.map[aria-checked=true]::before{content:"";position:absolute;inset-inline-start:0;width:3px;height:16px;border-radius:2px;background:var(--accent)}
+.map:focus-visible{outline-offset:-2px}
+.none{padding:20px 12px;color:var(--muted)}
+.setup{display:flex;flex-direction:column;gap:12px;overflow:auto}
+.setup .card{padding:16px}
+.setup h2{font-size:14px;margin-bottom:12px}
+.switch{display:flex;background:var(--fill);border-radius:6px;padding:3px}
+.switch label,.races label{position:relative;flex:1}
+.switch input,.races input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.switch span{display:grid;place-items:center;height:30px;border-radius:4px;color:var(--dim)}
+.switch input:checked+span{background:var(--popup);color:var(--text);box-shadow:0 1px 2px #0003,inset 0 -2px var(--accent)}
+.races{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.races span{display:grid;justify-items:center;gap:8px;padding:14px 4px 10px;border-radius:6px;background:var(--fill);border:1px solid transparent;color:var(--dim);text-align:center;transition:background .12s}
+.races b{font-weight:600}
+.races svg{width:40px;height:40px}
+.races input:hover+span{background:var(--fill-hover)}
+.races input:checked+span{background:var(--accent-soft);border-color:var(--accent);color:var(--text)}
+.races input:checked+span svg{color:var(--accent)}
+input:focus-visible+span{outline:2px solid var(--text);outline-offset:1px}
+.foe{display:grid;grid-template-columns:20px minmax(0,1fr) 150px 32px;gap:12px;align-items:center;margin-bottom:8px}
+.foe svg{width:20px;height:20px;color:var(--dim)}
+.foe .round:disabled{visibility:hidden}
+
+.rows{max-width:1000px;display:grid;gap:4px}
+.rows h2{font-size:14px;margin:20px 0 4px}
+.rows h2:first-child{margin-top:0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:60px;padding:10px 16px;background:var(--card);border-radius:6px}
+.row>:first-child{min-width:0}
+.row select,.key{width:290px;flex:none}
+.row .path{overflow-wrap:anywhere;user-select:text}
+.key{text-align:center;font-weight:600}
+.key.wait{border-color:var(--accent);color:var(--accent);font-weight:400}
+.note{padding:4px 16px}
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px}
+.tips div{background:var(--card);border-radius:6px;padding:12px 16px}
+.tips p{color:var(--muted)}
+
+footer{display:flex;align-items:center;gap:24px;justify-content:space-between;padding:14px 24px;border-top:1px solid var(--divider)}
+footer>div{min-width:0}
+footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+#status{color:var(--dim)}
+#status.bad{color:var(--danger);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.play{display:flex;align-items:center;justify-content:center;gap:10px;height:44px;min-width:176px;padding-inline:28px;font-size:16px;font-weight:600;background:var(--accent);color:var(--on-accent);border-radius:6px;flex:none}
+.play:hover:not(:disabled){background:var(--accent-hover)}
+.play:active:not(:disabled){background:var(--accent-pressed)}
+.play:disabled{background:var(--track);color:var(--muted)}
+@media (max-width:900px){
+  body{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+  aside{padding:12px 12px 0}.brand,.sky{display:none}
+  nav{display:flex;overflow:auto}
+}
+@media (max-width:700px){
+  .match{grid-template-columns:minmax(0,1fr);overflow:auto}
+  .maps{height:300px}.setup{overflow:visible}
+  .races{grid-template-columns:1fr 1fr}
+  .row{flex-direction:column;align-items:stretch;gap:8px}.row select,.key{width:100%}
+  .row:has([type=checkbox]){flex-direction:row;align-items:center}
+  .foe{grid-template-columns:20px minmax(0,1fr) 110px 32px}
+  .play{min-width:0}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" fill="none">
+  <symbol id="race-t" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M20 4 34 11v11c0 7-6 11.500-14 14C12 33.500 6 29 6 22V11z"/><path d="m12.500 17.500 7.500-4 7.500 4M12.500 25l7.500-4 7.500 4" stroke-linecap="round"/></g></symbol>
+  <symbol id="race-z" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M9 35C4 25 6 12 17 5c-3 8-2 14 1 19M31 35c5-10 3-23-8-30 3 8 2 14-1 19"/><path d="M20 35c-3-3-4-7-2-11l2 3 2-3c2 4 1 8-2 11z"/></g></symbol>
+  <symbol id="race-p" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.400" stroke-linejoin="round"><path d="m20 3 8 13-8 21-8-21z"/><path d="M12 16h16M20 3v34" stroke-width="1.600"/><path d="M8 24c-3-4-3-9 0-13M32 24c3-4 3-9 0-13" stroke-linecap="round"/></g></symbol>
+  <symbol id="race-r" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.400" stroke-linejoin="round"><path d="m20 4 14 8v16l-14 8-14-8V12z"/><path d="m6 12 14 8 14-8M20 20v16" /></g><g fill="currentColor"><circle cx="20" cy="12" r="2"/><circle cx="11" cy="21" r="1.800"/><circle cx="15" cy="28" r="1.800"/><circle cx="27" cy="25" r="1.800"/></g></symbol>
+</svg>
+<aside>
+  <svg class="sky" viewBox="0 0 232 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <radialGradient id="air" cx="150" cy="420" r="260" gradientUnits="userSpaceOnUse"><stop offset=".76" stop-color="var(--accent)" stop-opacity=".34"/><stop offset=".86" stop-color="var(--accent)" stop-opacity=".09"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></radialGradient>
+      <linearGradient id="ground" x1="60" y1="225" x2="150" y2="300" gradientUnits="userSpaceOnUse"><stop stop-color="var(--accent)" stop-opacity=".32"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient>
+    </defs>
+    <g class="stars" fill="#fff"><circle cx="24" cy="60" r=".8" opacity=".5"/><circle cx="70" cy="24" r="1" opacity=".35"/><circle cx="118" cy="82" r=".7" opacity=".6"/><circle cx="168" cy="40" r="1.100" opacity=".5"/><circle cx="206" cy="96" r=".8" opacity=".45"/><circle cx="44" cy="128" r="1" opacity=".55"/><circle cx="92" cy="150" r=".7" opacity=".4"/><circle cx="188" cy="146" r=".7" opacity=".6"/><circle cx="16" cy="182" r=".8" opacity=".4"/></g>
+    <circle cx="150" cy="420" r="260" fill="url(#air)"/>
+    <circle cx="150" cy="420" r="198" fill="var(--bg)"/><circle cx="150" cy="420" r="198" fill="url(#ground)" stroke="var(--accent)" stroke-opacity=".55"/>
+  </svg>
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="var(--accent)"/><path d="m8 21 8-4 8 4M8 14.500l8-4 8 4" fill="none" stroke="var(--on-accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Better StarCraft<br>Remastered</span></div>
+  <nav role="tablist">
+    <button role="tab" data-tab="match" aria-selected="true"><span class="icon" aria-hidden="true">&#xE768;</span><span data-t="navPlay"></span></button>
+    <button role="tab" data-tab="controls" aria-selected="false"><span class="icon" aria-hidden="true">&#xE765;</span><span data-t="navControls"></span></button>
+    <button role="tab" data-tab="video" aria-selected="false"><span class="icon" aria-hidden="true">&#xE7F4;</span><span data-t="navVideo"></span></button>
+    <button role="tab" data-tab="rules" aria-selected="false"><span class="icon" aria-hidden="true">&#xE7FC;</span><span data-t="navGameplay"></span></button>
+  </nav>
+</aside>
+<main>
+  <header>
+    <h1 id="title"></h1>
+    <div class="language"><span class="icon" aria-hidden="true">&#xE774;</span><select id="language" data-label="language"></select></div>
+    <button class="round" id="theme" data-label="darkTheme"><span class="icon" aria-hidden="true"></span></button>
+  </header>
+
+  <section id="match" class="match">
+    <div class="card maps">
+      <div class="find">
+        <input type="search" id="search" data-hint="search">
+        <select id="size" data-label="players"></select>
+      </div>
+      <div class="list" id="maps" role="radiogroup" data-label="map"></div>
+    </div>
+    <div class="setup">
+      <div class="switch" id="mode">
+        <label><input type="radio" name="mode" value="play"><span data-t="modePlay"></span></label>
+        <label><input type="radio" name="mode" value="watch"><span data-t="modeWatch"></span></label>
+      </div>
+      <div class="card" id="mine">
+        <h2 data-t="yourRace"></h2>
+        <div class="races" id="race">
+          <label><input type="radio" name="race" value="t"><span><svg><use href="#race-t"/></svg><b data-t="terran"></b></span></label>
+          <label><input type="radio" name="race" value="z"><span><svg><use href="#race-z"/></svg><b data-t="zerg"></b></span></label>
+          <label><input type="radio" name="race" value="p"><span><svg><use href="#race-p"/></svg><b data-t="protoss"></b></span></label>
+          <label><input type="radio" name="race" value="r"><span><svg><use href="#race-r"/></svg><b data-t="random"></b></span></label>
+        </div>
+      </div>
+      <div class="card">
+        <h2 data-t="opponents"></h2>
+        <div id="foes"></div>
+        <button class="quiet" id="add"><span class="icon" aria-hidden="true">&#xE710;</span><span></span></button>
+      </div>
+      <div class="row"><label for="debug"><span data-t="testMode"></span><p class="small" data-t="testHint"></p></label><input type="checkbox" role="switch" id="debug"></div>
+    </div>
+  </section>
+
+  <section id="controls" hidden><div class="rows">
+    <h2 data-t="keys"></h2>
+    <div class="row"><p data-t="idleWorkers"></p><button class="key" data-key="idleWorkers"></button></div>
+    <div class="row"><p data-t="army"></p><button class="key" data-key="army"></button></div>
+    <div class="row"><p data-t="nextType"></p><button class="key" data-key="subgroup"></button></div>
+    <div class="row"><p data-t="lastAlert"></p><button class="key" data-key="lastAlert"></button></div>
+    <p class="small note" id="key-note" role="status"></p>
+    <div class="row"><label for="hotkeys" data-t="commandKeys"></label>
+      <select id="hotkeys"><option value="classic" data-t="classic"></option><option value="sc2">StarCraft II</option></select></div>
+    <h2 data-t="howTo"></h2>
+    <div class="tips" id="tips"></div>
+  </div></section>
+
+  <section id="video" hidden><div class="rows">
+    <div class="row"><label for="fps" data-t="frameRate"></label>
+      <select id="fps"><option value="display" data-t="fpsDisplay"></option><option value="vrr" data-t="fpsVrr"></option><option value="unlimited" data-t="unlimited"></option><option value="240">240</option><option value="144">144</option><option value="120">120</option><option value="60">60</option></select></div>
+    <div class="row"><label for="motion"><span data-t="motion"></span><p class="small" data-t="motionHint"></p></label>
+      <select id="motion"><option value="smooth" data-t="motionSmooth"></option><option value="low-latency" data-t="motionLow"></option><option value="off" data-t="original"></option></select></div>
+    <div class="row"><label for="animation"><span data-t="animation"></span><p class="small" data-t="animationHint"></p></label><input type="checkbox" role="switch" id="animation"></div>
+    <div class="row"><label for="zoom"><span data-t="camera"></span><p class="small" data-t="cameraHint"></p></label>
+      <select id="zoom"><option value="1"></option><option value="0.85"></option><option value="0.75"></option><option value="0.65"></option><option value="0.5"></option></select></div>
+    <div class="row"><label for="windowed" data-t="windowed"></label><input type="checkbox" role="switch" id="windowed"></div>
+    <div class="row"><div><span data-t="gameFolder"></span><p class="small path" id="folder" dir="ltr"></p></div><button class="quiet" data-folder><span class="icon" aria-hidden="true">&#xE8B7;</span><span data-t="chooseFolder"></span></button></div>
+  </div></section>
+
+  <section id="rules" hidden><div class="rows">
+    <div class="row"><label for="response"><span data-t="response"></span><p class="small" data-t="responseHint"></p></label>
+      <select id="response"><option value="fast" data-t="responseFast"></option><option value="original" data-t="original"></option></select></div>
+    <div class="row"><label for="warnings" data-t="warnings"></label>
+      <select id="warnings"><option value="all" data-t="warningsAll"></option><option value="text" data-t="warningsText"></option><option value="none" data-t="warningsNone"></option></select></div>
+    <div class="row"><label for="consume" data-t="consume"></label>
+      <select id="consume"><option value="scaled" data-t="consumeScaled"></option><option value="original" data-t="consumeOriginal"></option></select></div>
+    <div class="row"><label for="originalGameplay"><span data-t="originalGameplay"></span><p class="small" data-t="originalGameplayHint"></p></label><input type="checkbox" role="switch" id="originalGameplay"></div>
+  </div></section>
+
+  <footer>
+    <div><strong id="name"></strong><p id="status" role="status"></p></div>
+    <button class="quiet" id="find" data-folder hidden><span class="icon" aria-hidden="true">&#xE8B7;</span><span data-t="chooseFolder"></span></button>
+    <button class="play" id="play"><span class="icon" aria-hidden="true">&#xE768;</span><span></span></button>
+  </footer>
+</main>
+<script type="module">
+const token = new URLSearchParams(location.search).get('t')
+const $ = id => document.getElementById(id)
+const all = what => document.querySelectorAll(what)
+const ask = (path, data) => fetch(path, {
+  method: data ? 'POST' : 'GET', headers: { 'x-token': token }, body: data && JSON.stringify(data),
+}).then(x => x.json())
+const make = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props)
+  node.append(...children)
+  return node
+}
+const icon = race => {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use')
+  use.setAttribute('href', `#race-${race}`)
+  svg.append(use)
+  svg.setAttribute('aria-hidden', true)
+  return svg
+}
+const RACES = { t: 'terran', z: 'zerg', p: 'protoss', r: 'random' }
+const TIPS = ['tipBox', 'tipDouble', 'tipGroup', 'tipQueue', 'tipRally', 'tipZoom', 'tipSkip']
+const PICKS = ['fps', 'motion', 'zoom', 'response', 'warnings', 'consume', 'hotkeys']
+const SWITCHES = ['animation', 'windowed', 'originalGameplay', 'debug']
+// What original gameplay turns off.
+const TWEAKS = ['response', 'warnings', 'consume', 'hotkeys', 'zoom', 'debug']
+
+let maps = [], keys = {}, texts = {}, folder, playing = false
+// What went wrong and what was last said about the keys: the name of a text and what goes into it.
+let error, keyNote
+let look = { language: 'en', theme: 'dark' }
+let choice = { map: 'BroodWar\\(2)Astral Balance.scm', race: 'r', opponents: ['r'], watch: false, motion: 'smooth',
+  fps: 'display', animation: true, consume: 'scaled', hotkeys: 'classic', warnings: 'text', zoom: '0.75',
+  response: 'fast', debug: false, windowed: false, originalGameplay: false }
+
+const t = (name, with_ = {}) => (texts[name] ?? name).replace(/\{(\w+)\}/g, (_, x) => with_[x] ?? '')
+const number = x => new Intl.NumberFormat(look.language).format(x)
+const map = () => maps.find(x => x.file === choice.map)
+const room = () => (map()?.players ?? 2) - (choice.watch ? 0 : 1)
+const least = () => (choice.watch ? 2 : 1)
+
+function fitOpponents() {
+  choice.opponents = choice.opponents.slice(0, room())
+  while (choice.opponents.length < least()) choice.opponents.push('r')
+}
+function drawTexts() {
+  document.documentElement.lang = look.language
+  document.documentElement.dir = ['ar', 'fa', 'he', 'ur'].includes(look.language) ? 'rtl' : 'ltr'
+  for (const x of all('[data-t]')) x.textContent = t(x.dataset.t)
+  for (const x of all('[data-label]')) x.setAttribute('aria-label', t(x.dataset.label).replace(/^\W+/, ''))
+  $('theme').title = t('darkTheme')
+  $('search').placeholder = t('search')
+  $('search').setAttribute('aria-label', t('search'))
+  const percent = new Intl.NumberFormat(look.language, { style: 'percent' })
+  for (const x of $('zoom').options) x.textContent = percent.format(Math.round(100 / x.value) / 100)
+  $('tips').replaceChildren(...TIPS.map(x => make('div', {}, make('h3', { textContent: t(x) }), make('p', { textContent: t(`${x}Text`) }))))
+  const size = $('size').value
+  $('size').replaceChildren(new Option(t('anySize'), 0),
+    ...[...new Set(maps.map(x => x.players))].sort().map(x => new Option(t('players', { n: number(x) }), x)))
+  $('size').value = size || 0
+}
+function drawMaps() {
+  const words = $('search').value.trim().toLowerCase(), size = Number($('size').value)
+  const found = maps.filter(x => (!size || x.players === size) && `${x.name} ${x.folder}`.toLowerCase().includes(words))
+  $('maps').replaceChildren(...found.map(x => {
+    const pick = () => { choice.map = x.file; error = undefined; fitOpponents(); draw(); markMap() }
+    const row = make('button', { className: 'map', onclick: pick, title: x.folder.replaceAll('\\', ' / ') },
+      make('span', { textContent: x.name, dir: 'auto' }), make('span', { className: 'small', textContent: t('players', { n: number(x.players) }) }))
+    row.dataset.file = x.file
+    row.setAttribute('role', 'radio')
+    return row
+  }))
+  if (!found.length) $('maps').append(make('p', { className: 'none', textContent: folder ? t('noMaps') : t('folderMissing') }))
+  markMap()
+}
+function markMap() {
+  for (const x of all('.map')) x.setAttribute('aria-checked', x.dataset.file === choice.map)
+}
+function draw() {
+  document.documentElement.dataset.theme = look.theme
+  $('theme').firstElementChild.textContent = look.theme === 'dark' ? '\uE706' : '\uE708'
+  $('theme').setAttribute('aria-pressed', look.theme === 'dark')
+  const tab = document.querySelector('[data-tab][aria-selected=true]')
+  $('title').textContent = tab.lastElementChild.textContent
+  for (const x of all('[name=race]')) x.checked = x.value === choice.race
+  for (const x of all('[name=mode]')) x.checked = (x.value === 'watch') === choice.watch
+  $('mine').hidden = choice.watch
+  $('foes').replaceChildren(...choice.opponents.map((race, i) => {
+    const name = t('computer', { n: number(i + 1) })
+    const pick = make('select', { onchange: e => { choice.opponents[i] = e.target.value; draw() } },
+      ...Object.entries(RACES).map(([value, x]) => make('option', { value, textContent: t(x), selected: value === race })))
+    pick.setAttribute('aria-label', name)
+    const drop = make('button', { className: 'round', title: t('remove'), disabled: choice.opponents.length <= least(),
+      onclick: () => { choice.opponents.splice(i, 1); draw() } }, make('span', { className: 'icon', textContent: '\uE711' }))
+    drop.setAttribute('aria-label', `${t('remove')}: ${name}`)
+    return make('div', { className: 'foe' }, icon(race), make('span', { textContent: name }), pick, drop)
+  }))
+  $('add').disabled = choice.opponents.length >= room()
+  $('add').lastElementChild.textContent = $('add').disabled ? t('mapFull') : t('addComputer')
+  for (const id of PICKS) $(id).value = choice[id]
+  for (const id of SWITCHES) $(id).checked = choice[id]
+  for (const id of TWEAKS) $(id).disabled = choice.originalGameplay
+  $('debug').checked &&= !choice.originalGameplay
+  for (const x of all('.key')) x.textContent = x.classList.contains('wait') ? t('pressKey') : keys[x.dataset.key]
+  $('key-note').textContent = keyNote ? t(...keyNote) : `${t('keyHint')} ${t('keyNeeds')}`
+  $('key-note').classList.toggle('bad', !!keyNote && keyNote[0] !== 'keySwapped')
+  $('folder').textContent = folder ?? ''
+  const foes = choice.opponents.map(x => t(RACES[x])).join(', ')
+  const problem = error ?? (folder ? undefined : ['folderMissing'])
+  $('name').textContent = map()?.name ?? ''
+  $('status').className = problem ? 'bad' : ''
+  $('status').textContent = $('status').title = problem ? t(...problem) : playing ? t('matchRunning')
+    : choice.watch ? foes : t('versus', { race: t(RACES[choice.race]), opponents: foes })
+  $('find').hidden = !!folder
+  $('play').hidden = !folder
+  $('play').lastElementChild.textContent = playing ? t('inMatch') : choice.watch ? t('startWatch') : t('start')
+  $('play').disabled = playing
+}
+function drawAll() {
+  drawTexts(); draw(); drawMaps()
+}
+const tabs = [...all('[data-tab]')]
+for (const tab of tabs) {
+  tab.onclick = () => {
+    for (const x of tabs) {
+      x.setAttribute('aria-selected', x === tab)
+      $(x.dataset.tab).hidden = x !== tab
+    }
+    draw()
+  }
+}
+$('search').oninput = $('size').onchange = drawMaps
+$('race').onchange = e => { choice.race = e.target.value; draw() }
+$('mode').onchange = e => { choice.watch = e.target.value === 'watch'; fitOpponents(); draw() }
+$('add').onclick = () => { choice.opponents.push('r'); draw() }
+for (const id of PICKS) $(id).onchange = e => { choice[id] = e.target.value; draw() }
+for (const id of SWITCHES) $(id).onchange = e => { choice[id] = e.target.checked; draw() }
+$('theme').onclick = () => {
+  look.theme = look.theme === 'dark' ? 'light' : 'dark'
+  ask('/look', { theme: look.theme })
+  draw()
+}
+$('language').onchange = async e => {
+  look.language = e.target.value
+  texts = (await ask('/look', { language: look.language })).texts
+  drawAll()
+}
+for (const button of all('[data-folder]')) {
+  button.onclick = async () => {
+    for (const x of all('[data-folder]')) x.disabled = true
+    const answer = await ask('/folder', {}).catch(() => ({ error: 'lostMenu', folder, maps }))
+    for (const x of all('[data-folder]')) x.disabled = false
+    folder = answer.folder; maps = answer.maps
+    error = answer.error && [answer.error]
+    if (!map()) choice.map = maps[0]?.file
+    fitOpponents(); drawAll()
+  }
+}
+
+const NAMES = { Tab: 'Tab', Backquote: '`', Insert: 'Insert', Home: 'Home', End: 'End', Space: 'Space' }
+for (const button of all('.key')) {
+  const stop = () => { button.classList.remove('wait'); draw() }
+  button.onclick = () => { keyNote = undefined; button.classList.add('wait'); draw(); button.focus() }
+  button.onblur = stop
+  button.onkeyup = e => e.preventDefault()
+  button.onkeydown = async e => {
+    if (!button.classList.contains('wait')) return
+    e.preventDefault()
+    if (e.key === 'Escape') return stop()
+    if (['Control', 'Alt', 'Shift', 'Meta'].includes(e.key)) return
+    const plain = /^Key([A-Z])$/.exec(e.code)?.[1] ?? /^Digit(\d)$/.exec(e.code)?.[1]
+    const name = /^F([1-9]|1[0-2])$/.test(e.key) ? e.key : NAMES[e.code] ?? plain
+    const held = [e.ctrlKey && 'Ctrl', e.altKey && 'Alt', e.shiftKey && 'Shift'].filter(Boolean)
+    const full = [...held, name].join('+')
+    const own = /^\d$/.test(plain ?? '') || ['F2', 'F3', 'F4', 'F5', 'F10'].includes(full)
+    keyNote = !name ? ['keyBad'] : plain && !e.ctrlKey && !e.altKey ? ['keyNeeds'] : own ? ['keyTaken', { key: full }] : undefined
+    if (keyNote) return draw()
+    // A key that does something else here already changes places with this one.
+    const other = Object.keys(keys).find(k => k !== button.dataset.key && keys[k] === full)
+    if (other) {
+      keys[other] = keys[button.dataset.key]
+      keyNote = ['keySwapped', { key: full }]
+    }
+    keys[button.dataset.key] = full
+    await ask('/keys', keys)
+    stop()
+  }
+}
+async function watchGame() {
+  const state = await ask('/state').catch(() => undefined)
+  if (state && state.playing !== playing) {
+    playing = state.playing
+    error = state.ended && [state.ended.text, state.ended]
+    draw()
+  }
+}
+$('play').onclick = async () => {
+  error = undefined; playing = true; draw()
+  const answer = await ask('/play', choice).catch(() => ({ error: 'lostMenu' }))
+  if (answer.error) { playing = false; error = [answer.error] }
+  draw()
+}
+const setup = await ask('/setup')
+maps = setup.maps; keys = setup.keys; folder = setup.folder; texts = setup.texts
+look = { language: setup.language, theme: setup.theme }
+Object.assign(choice, setup.choices)
+// It was one of three words once.
+choice.animation = ![false, 'off'].includes(choice.animation)
+if (!map()) choice.map = maps[0]?.file
+// Each language by its own name, in the order of those names. The window's browser lacks some.
+const OWN_NAMES = { sq: 'Shqip', hy: 'Հայերեն', be: 'Беларуская', gl: 'Galego', ka: 'ქართული', is: 'Íslenska',
+  mk: 'Македонски', id: 'Bahasa Indonesia', ms: 'Bahasa Melayu', nb: 'Norsk' }
+const names = setup.languages.map(tag => {
+  let name = OWN_NAMES[tag] ?? tag
+  try { name = OWN_NAMES[tag] ?? new Intl.DisplayNames([tag], { type: 'language', languageDisplay: 'standard' }).of(tag) } catch { /* Its tag will do. */ }
+  return [tag, name.charAt(0).toLocaleUpperCase(tag) + name.slice(1)]
+}).sort((a, b) => a[1].localeCompare(b[1], 'en'))
+$('language').replaceChildren(...names.map(([tag, name]) => new Option(name, tag, false, tag === look.language)))
+fitOpponents(); drawAll()
+document.querySelector('.map[aria-checked=true]')?.scrollIntoView({ block: 'center' })
+setInterval(watchGame, 1000)
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+node_modules/
+installer/build/
+installer/out/
+desktop.ini
+*.log
