@@ -51,9 +51,13 @@ The menu finds StarCraft by itself, and lets you choose the folder if it can't. 
 
 **Hold a key to repeat it.** Hold a unit's key to fill the queue of one building or of many, or A to attack with every click.
 
-**One spell at a time.** With several casters selected, each use of a spell is cast by the nearest with enough energy.
+**Straighter ways, and room to walk.** Units take a short way around what is between them and their goal, and idle units of yours step aside for those that walk.
 
-**Smaller things.** The mouse wheel zooms. New workers mine when the rally point is on minerals. One key selects idle workers, another the whole army. The unit keys can be StarCraft II's. A Defiler's Consume can give energy by the cost of the unit eaten.
+**One spell at a time.** With several casters or Comsat Stations selected, each use of a spell is cast by the nearest with enough energy. Use it again and the next one casts.
+
+**Upgrades in a queue.** A building takes up to five upgrades and technologies, one after another. The next level of an upgrade can be ordered once the one before it is done. With several buildings selected, all that can still be researched is shown, and goes to one that is free.
+
+**Smaller things.** The mouse wheel zooms. New workers mine when the rally point is on minerals. One key selects idle workers, another the whole army, and so do the two counters over the minimap. The unit keys can be StarCraft II's. A Defiler's Consume can give energy by the cost of the unit eaten.
 
 **Test mode.** A window in the match with free resources, quick building, training and upgrades, the whole map and more, to try things out.
 

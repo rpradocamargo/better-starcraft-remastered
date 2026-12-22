@@ -4304,10 +4304,10 @@ index c3b0f8d..19103db 100644
      }
 diff --git a/game/src/bw_scr/counters.rs b/game/src/bw_scr/counters.rs
 new file mode 100644
-index 0000000..9900442
+index 0000000..b061066
 --- /dev/null
 +++ b/game/src/bw_scr/counters.rs
-@@ -0,0 +1,486 @@
+@@ -0,0 +1,492 @@
 +//! The console's counters of time and actions a minute. The game has them over the middle of the
 +//! console; with the tweaks on they go next to the command buttons, and what they are housed in
 +//! also makes the tray of the control groups, so both are a part of the player's console.
@@ -4359,6 +4359,9 @@ index 0000000..9900442
 +    /// The part of the panel that is free for showing things: from the left of the screen, the top,
 +    /// the right of the screen, and the top again.
 +    pub panel: [f32; 4],
++    /// Where the trays over the minimap stand: from the left of the screen, how high the console is
++    /// there, how far apart they are, and how large they are drawn.
++    pub over_minimap: (f32, f32, f32, f32),
 +}
 +
 +static TERRAN: Style = Style {
@@ -4391,6 +4394,7 @@ index 0000000..9900442
 +    ],
 +    soft: 1.0,
 +    panel: [362.0, 880.0, 544.0, 1074.0],
++    over_minimap: (6.0, 714.0, 4.0, 1.0),
 +};
 +
 +static PROTOSS: Style = Style {
@@ -4430,6 +4434,7 @@ index 0000000..9900442
 +    ],
 +    soft: 1.0,
 +    panel: [368.0, 874.0, 542.0, 1072.0],
++    over_minimap: (6.0, 722.0, 6.0, 1.0),
 +};
 +
 +static ZERG: Style = Style {
@@ -4481,6 +4486,7 @@ index 0000000..9900442
 +    ],
 +    soft: 14.0,
 +    panel: [380.0, 896.0, 586.0, 1074.0],
++    over_minimap: (0.0, 716.0, -14.0, 0.7),
 +};
 +
 +pub struct Housing {
@@ -6142,10 +6148,15 @@ index b9c506b..51fd092 100644
 +    }
 +}
 diff --git a/game/src/bw_scr/draw_overlay/production.rs b/game/src/bw_scr/draw_overlay/production.rs
-index ffee582..31489ba 100644
+index ffee582..3b5472f 100644
 --- a/game/src/bw_scr/draw_overlay/production.rs
 +++ b/game/src/bw_scr/draw_overlay/production.rs
-@@ -357,7 +357,9 @@ pub(super) fn selected_production(unit: Unit, bw: &BwVars) -> Option<ProductionP
+@@ -1,3 +1,4 @@
++use crate::bw_scr::offline_tweaks::research::Research as QueuedResearch;
+ use std::ptr;
+ 
+ use bw_dat::{Game, TechId, Unit, UnitId, UpgradeId, WeaponId};
+@@ -357,7 +358,9 @@ pub(super) fn selected_production(unit: Unit, bw: &BwVars) -> Option<ProductionP
      Some(ProductionProgressView {
          icon: production_icon(production, bw),
          name: production_name(production, bw),
@@ -6156,6 +6167,22 @@ index ffee582..31489ba 100644
          queue,
          // A building under construction is made as itself, and so is a drone turning into one: by
          // then the unit already is the building it is becoming. A merging archon is likewise
+@@ -372,6 +375,15 @@ pub(super) fn selected_production(unit: Unit, bw: &BwVars) -> Option<ProductionP
+     })
+ }
+ 
++/// The icon of an upgrade or a technology.
++pub(super) fn research_icon(what: QueuedResearch, bw: &BwVars) -> ProductionIcon {
++    let production = match what {
++        QueuedResearch::Tech(id) => Production::Tech(id),
++        QueuedResearch::Upgrade(id) => Production::Upgrade(id),
++    };
++    production_icon(production, bw)
++}
++
+ /// The add-on a landed Terran building is putting up beside itself. The add-on is a unit of its
+ /// own that the overview already lists as a building under construction, so its parent is kept out
+ /// of that list, but selecting the parent shows the add-on and how far along it is.
 diff --git a/game/src/bw_scr/draw_overlay/stats.rs b/game/src/bw_scr/draw_overlay/stats.rs
 index 810b5c8..252c530 100644
 --- a/game/src/bw_scr/draw_overlay/stats.rs
@@ -6193,10 +6220,10 @@ index 810b5c8..252c530 100644
      (order::HARVEST.0..=order::HARVEST_INTERRUPTED_SHIELD_RECHARGE.0).contains(&order.0)
 diff --git a/game/src/bw_scr/draw_overlay/tweaks_hud.rs b/game/src/bw_scr/draw_overlay/tweaks_hud.rs
 new file mode 100644
-index 0000000..f05b825
+index 0000000..32c3f8f
 --- /dev/null
 +++ b/game/src/bw_scr/draw_overlay/tweaks_hud.rs
-@@ -0,0 +1,796 @@
+@@ -0,0 +1,972 @@
 +//! What an offline match with the tweaks shows the way StarCraft II does: every selected unit in the
 +//! middle of the console, the control groups above it, where units go next, what buildings are
 +//! making, and how many workers each base has.
@@ -6213,7 +6240,9 @@ index 0000000..f05b825
 +
 +use super::{BwVars, OverlayState, Texture, UiRect, production, stats};
 +use crate::bw;
++use crate::bw_scr::counters::Style;
 +use crate::bw_scr::offline_tweaks::debug_tools::{DebugAction, DebugTools};
++use crate::bw_scr::offline_tweaks::research::Research;
 +
 +const ROWS: usize = 3;
 +/// The selected units are in the middle of the console, till there are more than fit there.
@@ -6260,6 +6289,19 @@ index 0000000..f05b825
 +    pub player: u8,
 +    /// The test tools, if this match has them.
 +    pub debug: Option<DebugTools>,
++    pub idle_workers: usize,
++    pub army: usize,
++    /// What buildings have queued behind the research they are at work on.
++    pub research: Vec<(Unit, Research)>,
++}
++
++impl TweaksHud {
++    fn queued_at(&self, building: Unit) -> impl Iterator<Item = Research> {
++        self.research
++            .iter()
++            .filter(move |x| x.0 == building)
++            .map(|x| x.1)
++    }
 +}
 +
 +/// What the player clicked on.
@@ -6269,7 +6311,21 @@ index 0000000..f05b825
 +    Deselect(Unit),
 +    SelectKind(UnitId),
 +    DeselectKind(UnitId),
-+    Group { index: u8, center: bool },
++    Group {
++        index: u8,
++        center: bool,
++    },
++    /// The next worker with nothing to do, or all of them.
++    IdleWorkers {
++        all: bool,
++    },
++    Army {
++        center: bool,
++    },
++    CancelResearch {
++        building: Unit,
++        place: usize,
++    },
 +    Debug(DebugAction),
 +}
 +
@@ -6369,6 +6425,49 @@ index 0000000..f05b825
 +    rect
 +}
 +
++/// A dark window in the metal, stone or flesh that the console's counters are housed in, with the
++/// middle of it `parts` times as long. `unit` is how large a pixel of the picture is drawn.
++fn paint_tray(painter: &Painter, style: &Style, corner: Pos2, parts: i32, unit: f32) {
++    let texture = TextureId::User(Texture::Housing.to_egui_id());
++    let (empty_left, empty_right) = style.empty[1];
++    let mut left = corner.x + empty_left * unit;
++    let mut paint = |from: f32, to: f32, turned: bool, faded: bool| {
++        let area = Rect::from_min_size(
++            pos2(left, corner.y),
++            vec2(to - from, style.tray_height) * unit,
++        );
++        left = area.right();
++        let (from, to) = match turned {
++            true => (to, from),
++            false => (from, to),
++        };
++        let shown = Rect::from_min_max(
++            pos2(from / style.size.0, 0.0),
++            pos2(to / style.size.0, style.tray_height / style.size.1),
++        );
++        let mut mesh = egui::Mesh::with_texture(texture);
++        mesh.add_rect_with_uv(area, shown, Color32::WHITE);
++        if faded {
++            for vertex in &mut mesh.vertices {
++                if vertex.pos.x > area.center().x {
++                    vertex.color = Color32::TRANSPARENT;
++                }
++            }
++        }
++        painter.add(mesh);
++    };
++    paint(empty_left, style.ends.0, false, false);
++    for i in 0..parts {
++        let turned = style.mirrored && i % 2 == 1;
++        paint(style.ends.0, style.ends.1, turned, false);
++    }
++    let end = style.size.0 - empty_right;
++    paint(style.ends.1, end - style.fade, false, false);
++    if style.fade > 0.0 {
++        paint(end - style.fade, end, false, true);
++    }
++}
++
 +/// How many workers a base or a gas building has, as StarCraft II colors it: too few, just right,
 +/// or more than can work at once.
 +fn workers_color(count: usize, ideal: usize) -> Color32 {
@@ -6418,9 +6517,12 @@ index 0000000..f05b825
 +        {
 +            self.paint_map_marks(bw, &hud, &console, ctx);
 +            self.add_control_groups(bw, &hud, &console, ctx);
++            self.add_minimap_buttons(bw, &hud, ctx);
 +            self.add_debug_tools(&hud, ctx);
 +            if hud.selected.len() > 1 {
 +                self.add_selection_grid(bw, &hud, &console, ctx);
++            } else if let [building] = hud.selected[..] {
++                self.add_research_queue(bw, &hud, building, &console, ctx);
 +            }
 +        }
 +        self.tweaks_hud = Some(hud);
@@ -6546,7 +6648,6 @@ index 0000000..f05b825
 +            parts += 1;
 +        }
 +        let corner = console.middle.min + vec2(style.place.0, style.place.1 - style.size.1) * unit;
-+        let texture = TextureId::User(Texture::Housing.to_egui_id());
 +        let mut clicked = None;
 +        let tray = Rect::from_min_size(
 +            corner,
@@ -6562,47 +6663,7 @@ index 0000000..f05b825
 +            .show(ctx, |ui| {
 +                ui.allocate_rect(tray, Sense::hover());
 +                let painter = ui.painter().clone();
-+                let (empty_left, empty_right) = style.empty[1];
-+                let mut left = tray.left() + empty_left * unit;
-+                let mut paint = |from: f32, to: f32, turned: bool, faded: bool| {
-+                    let area = Rect::from_min_size(
-+                        pos2(left, tray.top()),
-+                        vec2(to - from, style.tray_height) * unit,
-+                    );
-+                    left = area.right();
-+                    let (from, to) = match turned {
-+                        true => (to, from),
-+                        false => (from, to),
-+                    };
-+                    let shown = Rect::from_min_max(
-+                        pos2(from / style.size.0, 0.0),
-+                        pos2(to / style.size.0, style.tray_height / style.size.1),
-+                    );
-+                    let mut mesh = egui::Mesh::with_texture(texture);
-+                    mesh.add_rect_with_uv(area, shown, Color32::WHITE);
-+                    if faded {
-+                        for vertex in &mut mesh.vertices {
-+                            if vertex.pos.x > area.center().x {
-+                                vertex.color = Color32::TRANSPARENT;
-+                            }
-+                        }
-+                    }
-+                    painter.add(mesh);
-+                };
-+                paint(empty_left, style.ends.0, false, false);
-+                for i in 0..parts {
-+                    paint(
-+                        style.ends.0,
-+                        style.ends.1,
-+                        style.mirrored && i % 2 == 1,
-+                        false,
-+                    );
-+                }
-+                let end = style.size.0 - empty_right;
-+                paint(style.ends.1, end - style.fade, false, false);
-+                if style.fade > 0.0 {
-+                    paint(end - style.fade, end, false, true);
-+                }
++                paint_tray(&painter, style, tray.min, parts, unit);
 +
 +                let cell = (inside.width() / count).min(CELL.1 * unit);
 +                for (i, group) in hud.groups.iter().enumerate() {
@@ -6654,6 +6715,145 @@ index 0000000..f05b825
 +        self.hud_actions.extend(clicked);
 +        self.ui_rects.push(UiRect {
 +            area: inside,
++            capture_mouse_scroll: false,
++        });
++    }
++
++    /// How many workers have nothing to do and how large the army is, over the minimap. A click
++    /// selects the next worker, or with Ctrl all of them, and the army.
++    fn add_minimap_buttons(&mut self, bw: &BwVars, hud: &TweaksHud, ctx: &egui::Context) {
++        /// The green of what the game shows as picked.
++        const HOVERED: Color32 = Color32::from_rgb(0x6c, 0xf0, 0x5a);
++        let Some(style) = bw.housing else {
++            return;
++        };
++        let unit = self.screen_size.1 as f32 / 1080.0;
++        let (left, bottom, between, scale) = style.over_minimap;
++        let part = unit * scale;
++        let width = (style.size.0 - style.empty[1].0 - style.empty[1].1) * scale;
++        let race = unsafe { (*bw.players.add(hud.player.into())).race };
++        let (worker, soldier) = match race {
++            bw::RACE_ZERG => (bw_dat::unit::DRONE, bw_dat::unit::ZERGLING),
++            bw::RACE_PROTOSS => (bw_dat::unit::PROBE, bw_dat::unit::ZEALOT),
++            _ => (bw_dat::unit::SCV, bw_dat::unit::MARINE),
++        };
++        let mut clicked = None;
++        for (i, count, icon) in [(0, hud.idle_workers, worker), (1, hud.army, soldier)] {
++            if count == 0 {
++                continue;
++            }
++            let at = pos2(
++                (left + i as f32 * (width + between) - style.empty[1].0 * scale) * unit,
++                bottom * unit - style.tray_height * part,
++            );
++            let tray = Rect::from_min_size(
++                at + vec2(style.empty[1].0 * part, 0.0),
++                vec2(width * unit, style.tray_height * part),
++            );
++            let inside = Rect::from_min_size(
++                at + vec2(style.window.0, style.window_y.0) * part,
++                vec2(
++                    style.size.0 - style.window.0 - style.window.1,
++                    style.window_y.1,
++                ) * part,
++            );
++            egui::Area::new(Id::new(("sb_tweaks_minimap", i)))
++                .fixed_pos(tray.min)
++                .order(Order::Middle)
++                .show(ctx, |ui| {
++                    let response = ui.allocate_rect(tray, Sense::click());
++                    let painter = ui.painter();
++                    paint_tray(painter, style, at, 1, part);
++                    let side = (26.0 * unit).min(inside.height());
++                    let middle = inside.center();
++                    let art = production::unit_icon(icon, bw);
++                    let place = Rect::from_center_size(
++                        pos2(middle.x - 17.0 * unit, middle.y),
++                        Vec2::splat(side),
++                    );
++                    // The first is what asks for something to be done.
++                    let color = match (response.hovered(), i) {
++                        (true, _) => HOVERED,
++                        (false, 0) => YELLOW,
++                        (false, _) => TEXT,
++                    };
++                    paint_icon(painter, &art, place, color);
++                    painter.text(
++                        pos2(middle.x + 3.0 * unit, middle.y),
++                        Align2::LEFT_CENTER,
++                        count,
++                        FontId::new(19.0 * unit, fonts::display()),
++                        color,
++                    );
++                    if response.clicked() {
++                        clicked = Some(match i {
++                            0 => HudAction::IdleWorkers {
++                                all: ui.input(|x| x.modifiers.ctrl || x.modifiers.shift),
++                            },
++                            _ => HudAction::Army {
++                                center: response.double_clicked(),
++                            },
++                        });
++                    }
++                });
++            self.ui_rects.push(UiRect {
++                area: tray,
++                capture_mouse_scroll: false,
++            });
++        }
++        self.hud_actions.extend(clicked);
++    }
++
++    /// What the selected building has queued behind its research. A click calls one off.
++    fn add_research_queue(
++        &mut self,
++        bw: &BwVars,
++        hud: &TweaksHud,
++        building: Unit,
++        console: &Console,
++        ctx: &egui::Context,
++    ) {
++        const SIDE: f32 = 40.0;
++        const STEP: f32 = 46.0;
++        let queued: Vec<Research> = hud.queued_at(building).collect();
++        if queued.is_empty() {
++            return;
++        }
++        let unit = self.screen_size.1 as f32 / 1080.0;
++        let corner = console.middle.min + vec2(326.0, 138.0) * unit;
++        let area = Rect::from_min_size(
++            corner,
++            vec2(STEP * (queued.len() - 1) as f32 + SIDE, SIDE) * unit,
++        );
++        let mut clicked = None;
++        egui::Area::new(Id::new("sb_tweaks_research"))
++            .fixed_pos(area.min)
++            .order(Order::Middle)
++            .show(ctx, |ui| {
++                for (place, &what) in queued.iter().enumerate() {
++                    let tile = Rect::from_min_size(
++                        area.min + vec2(place as f32 * STEP, 0.0) * unit,
++                        Vec2::splat(SIDE * unit),
++                    );
++                    let response = ui.allocate_rect(tile, Sense::click());
++                    let painter = ui.painter();
++                    let fill = if response.hovered() {
++                        TILE_BRIGHT
++                    } else {
++                        TILE
++                    };
++                    let edge = Stroke::new(1.0, if response.hovered() { RED } else { EDGE });
++                    painter.rect(tile, 3.0, fill, edge, StrokeKind::Inside);
++                    let art = production::research_icon(what, bw);
++                    paint_icon(painter, &art, tile.shrink(3.0 * unit), YELLOW);
++                    if response.clicked() {
++                        clicked = Some(HudAction::CancelResearch { building, place });
++                    }
++                }
++            });
++        self.hud_actions.extend(clicked);
++        self.ui_rects.push(UiRect {
++            area,
 +            capture_mouse_scroll: false,
 +        });
 +    }
@@ -6823,7 +7023,7 @@ index 0000000..f05b825
 +                        );
 +                    let tile = Rect::from_min_size(corner, cell).shrink(1.5);
 +                    let response = ui.interact(tile, Id::new(("sb_unit", i)), Sense::click());
-+                    paint_unit(ui.painter(), bw, unit, hud.kind, tile, response.hovered());
++                    paint_unit(ui.painter(), bw, unit, hud, tile, response.hovered());
 +                    if response.clicked() {
 +                        let held = ui.input(|x| x.modifiers);
 +                        let kind = unit.id();
@@ -6850,10 +7050,11 @@ index 0000000..f05b825
 +    painter: &Painter,
 +    bw: &BwVars,
 +    unit: Unit,
-+    kind: Option<UnitId>,
++    hud: &TweaksHud,
 +    tile: Rect,
 +    hovered: bool,
 +) {
++    let kind = hud.kind;
 +    let active = kind.is_none_or(|x| x == unit.id());
 +    let color = health_color(unit);
 +    let fill = if hovered || (active && kind.is_some()) {
@@ -6894,7 +7095,7 @@ index 0000000..f05b825
 +        );
 +        painter.rect_filled(small, 2.0, Color32::from_black_alpha(200));
 +        paint_icon(painter, &making.icon, small.shrink(1.0), TEXT);
-+        let count = making.queue.map_or(1, |x| x.len() + 1);
++        let count = making.queue.map_or(1, |x| x.len() + 1) + hud.queued_at(unit).count();
 +        if count > 1 {
 +            let at = pos2(tile.left() + 4.0, bar.top() - 1.0);
 +            paint_strong(
@@ -6976,8 +7177,10 @@ index 0000000..f05b825
 +            } else {
 +                None
 +            };
-+            let making = production::selected_production(unit, bw)
-+                .map(|x| (x.icon, x.progress, x.queue.map_or(1, |x| x.len() + 1)));
++            let making = production::selected_production(unit, bw).map(|x| {
++                let queued = x.queue.map_or(1, |x| x.len() + 1) + hud.queued_at(unit).count();
++                (x.icon, x.progress, queued)
++            });
 +            (workers.is_some() || making.is_some()).then(|| BuildingMark {
 +                x: f32::from(at.x),
 +                top: f32::from(at.y) - f32::from(unit.id().dimensions().top),
@@ -7543,10 +7746,10 @@ index 5d51b0f..3926dd6 100644
          .strip_suffix(b".anim")?;
 diff --git a/game/src/bw_scr/offline_tweaks.rs b/game/src/bw_scr/offline_tweaks.rs
 new file mode 100644
-index 0000000..9f2d53e
+index 0000000..e69c709
 --- /dev/null
 +++ b/game/src/bw_scr/offline_tweaks.rs
-@@ -0,0 +1,1896 @@
+@@ -0,0 +1,2027 @@
 +//! Changes to how StarCraft plays, for matches against the computer on this PC alone: selections
 +//! and control groups of any size, keys that select every idle worker or the whole army, and a
 +//! Consume that gives a Defiler energy by what the eaten unit is worth. Several buildings can be
@@ -7566,10 +7769,15 @@ index 0000000..9f2d53e
 +mod held_key;
 +mod holds;
 +mod hud;
++mod movement;
 +pub(super) mod plans;
++pub(super) mod research;
 +mod response;
++mod routes;
 +#[cfg(debug_assertions)]
 +mod self_test;
++#[cfg(debug_assertions)]
++mod self_test_army;
 +pub(super) mod texts;
 +
 +use std::collections::VecDeque;
@@ -7589,8 +7797,10 @@ index 0000000..9f2d53e
 +use self::held_key::HeldKey;
 +pub(crate) use self::held_key::is_new_press;
 +use self::holds::Hold;
++use self::movement::Movement;
 +use self::plans::Plan;
 +pub(super) use self::plans::TileArea;
++use self::research::{Queued, Research, is_researching};
 +
 +use super::selection::{SelectedUnit, can_be_group_selected};
 +use super::{Bw, BwScr};
@@ -7705,6 +7915,11 @@ index 0000000..9f2d53e
 +    plans: Vec<Plan>,
 +    /// What was taken for buildings that aren't there yet.
 +    holds: Vec<Hold>,
++    /// Upgrades and technologies that wait for their building.
++    research: Vec<Queued>,
++    /// Those that a building was told to begin, and on what frame.
++    told_research: Vec<(SelectedUnit, Research, u32)>,
++    movement: Movement,
 +    /// The test tools, in a match that has them.
 +    debug: Option<DebugTools>,
 +    /// The key of a command button that is held down.
@@ -7986,6 +8201,37 @@ index 0000000..9f2d53e
 +    unsafe { units.len() > shown_of(units, None).len() }
 +}
 +
++/// How much of what its buttons offer a unit can do now: the game only shows the buttons of what it
++/// has selected itself, and those have to be of a unit that can.
++unsafe fn readiness(unit: &SelectedUnit) -> usize {
++    /// Of units.dat's flags.
++    const SPELLCASTER: u32 = 0x20_0000;
++    /// What spells cost.
++    const COSTS: [u16; 6] = [50, 75, 100, 125, 150, 200];
++    unsafe {
++        let Some(bw) = Unit::from_ptr(unit.unit()) else {
++            return 0;
++        };
++        let id = bw.id();
++        if !bw.is_completed() || bw.is_disabled() {
++            return 0;
++        }
++        if id.flags() & SPELLCASTER != 0 {
++            let energy = bw.energy() / 256;
++            return COSTS.iter().filter(|x| **x <= energy).count();
++        }
++        usize::from(!id.is_building() || !is_researching(bw))
++    }
++}
++
++/// The first of the readiest.
++unsafe fn readiest(units: impl Iterator<Item = SelectedUnit>) -> Option<SelectedUnit> {
++    units
++        .map(|x| (unsafe { readiness(&x) }, x))
++        .reduce(|best, x| if x.0 > best.0 { x } else { best })
++        .map(|x| x.1)
++}
++
 +/// What the game itself has selected of a selection: units before buildings, one building, and
 +/// rather one that trains something. Of nothing but workers it is one too, as the game only offers
 +/// to put up buildings with one worker selected.
@@ -7997,19 +8243,21 @@ index 0000000..9f2d53e
 +                .copied()
 +                .filter(|x| kind.is_none_or(|kind| kind_of(x).0 == kind))
 +        };
-+        let mut shown: Vec<_> = of_kind()
-+            .filter(|x| !kind_of(x).is_building())
-+            .take(GAME_LIMIT)
-+            .collect();
++        let mut shown: Vec<_> = of_kind().filter(|x| !kind_of(x).is_building()).collect();
++        if shown.len() > GAME_LIMIT && kind.is_some() {
++            // Of casters, those that can cast.
++            shown.sort_by_key(|x| std::cmp::Reverse(readiness(x)));
++        }
++        shown.truncate(GAME_LIMIT);
 +        if shown.len() > 1 && of_kind().all(|x| kind_of(&x).is_worker()) {
 +            shown.truncate(1);
 +        }
 +        if shown.is_empty() {
-+            shown.extend(
-+                of_kind()
-+                    .find(|x| is_producer(kind_of(x)))
-+                    .or_else(|| of_kind().next()),
-+            );
++            let first = of_kind()
++                .find(|x| is_producer(kind_of(x)))
++                .or_else(|| of_kind().next())
++                .map(|x| kind_of(&x));
++            shown.extend(readiest(of_kind().filter(|x| Some(kind_of(x)) == first)));
 +        }
 +        shown
 +    }
@@ -8379,7 +8627,8 @@ index 0000000..9f2d53e
 +                    add(group, now);
 +                    debug!("Control group {} has {} units", command[2], group.len());
 +                }
-+                let planned = self.plan_command(command, state);
++                let planned =
++                    self.plan_research(command, state) || self.plan_command(command, state);
 +                match (!planned).then(|| self.commands_for_everyone(command, state)) {
 +                    None => {}
 +                    Some(Some(commands)) => state.queue.extend(commands),
@@ -8411,6 +8660,7 @@ index 0000000..9f2d53e
 +                true => shown.clone(),
 +                false => state.selected.clone(),
 +            };
++            let mut queued = false;
 +            let one = if let [TRAIN, id0, id1] = *command {
 +                self.next_to_train(
 +                    UnitId(u16::from_le_bytes([id0, id1])),
@@ -8421,7 +8671,17 @@ index 0000000..9f2d53e
 +            } else if let Some((order, at)) = targeted_order(command)
 +                && is_cast(order)
 +            {
-+                self.next_to_cast(order, at, &shown, &selected, state)
++                match self.next_to_cast(order, at, &shown, &selected, state) {
++                    None => None,
++                    Some(None) => {
++                        debug!("None of {} units can cast", selected.len());
++                        return Some(Vec::new());
++                    }
++                    Some(Some((one, busy))) => {
++                        queued = busy;
++                        Some(one)
++                    }
++                }
 +            } else if command[0] == plans::BUILD
 +                && selected.len() > 1
 +                && shown.first().is_some_and(|x| kind_of(x).is_worker())
@@ -8439,9 +8699,14 @@ index 0000000..9f2d53e
 +                    selected.len()
 +                );
 +                let lot = self.unique_ids(&[one]);
++                let mut command = command.to_vec();
++                if queued && let Some(last) = command.last_mut() {
++                    // After what it is about to cast already.
++                    *last = 1;
++                }
 +                return Some(match lot == first {
-+                    true => vec![command.to_vec()],
-+                    false => order_everyone(command, &first, false, &[lot]),
++                    true => vec![command],
++                    false => order_everyone(&command, &first, false, &[lot]),
 +                });
 +            }
 +            if state.selected.is_empty() || !is_for_everyone(command, is_cast) {
@@ -8508,7 +8773,9 @@ index 0000000..9f2d53e
 +        }
 +    }
 +
-+    /// Which of the selected casters casts: the nearest that can, and rather one that isn't already about to.
++    /// Which of the selected casters casts, and whether after something else: the one that is about
++    /// to cast the least already, and of those the nearest. Only one with the energy for all of
++    /// that, so `Some(None)` if there is none. `None` if it isn't one of several.
 +    unsafe fn next_to_cast(
 +        &self,
 +        order: OrderId,
@@ -8516,28 +8783,38 @@ index 0000000..9f2d53e
 +        shown: &[SelectedUnit],
 +        selected: &[SelectedUnit],
 +        state: &State,
-+    ) -> Option<SelectedUnit> {
++    ) -> Option<Option<(SelectedUnit, bool)>> {
 +        unsafe {
-+            if selected.len() < 2 {
++            let casters: Vec<&SelectedUnit> = selected
++                .iter()
++                .filter(|x| shown.iter().any(|y| kind_of(y) == kind_of(x)))
++                .collect();
++            if casters.len() < 2 {
 +                return None;
 +            }
 +            let energy = order.tech()?.energy_cost() * 256;
-+            selected
-+                .iter()
-+                .filter(|x| shown.iter().any(|y| kind_of(y) == kind_of(x)))
-+                .filter(|x| {
++            let next = casters
++                .into_iter()
++                .filter(|x| Unit::from_ptr(x.unit()).is_some_and(|x| !x.is_disabled()))
++                .filter_map(|x| {
 +                    let unit = &*x.unit();
-+                    u32::from(unit.energy) >= energy
-+                        && Unit::from_ptr(x.unit()).is_some_and(|x| !x.is_disabled())
++                    let mut ordered = usize::from(unit.order == order.0);
++                    let mut next = unit.order_queue_begin;
++                    while !next.is_null() {
++                        ordered += usize::from((*next).order_id == order.0);
++                        next = (*next).next;
++                    }
++                    let told = state.told.iter().filter(|y| same_unit(&y.0, x)).count();
++                    let before = ordered.max(told);
++                    if u32::from(unit.energy) < energy * (before as u32 + 1) {
++                        return None;
++                    }
++                    let pos = unit.flingy.position;
++                    let (dx, dy) = (i32::from(pos.x) - at.0, i32::from(pos.y) - at.1);
++                    Some(((before, dx * dx + dy * dy), *x))
 +                })
-+                .min_by_key(|x| {
-+                    let busy = (*x.unit()).order == order.0
-+                        || state.told.iter().any(|y| same_unit(&y.0, x));
-+                    let pos = (*x.unit()).flingy.position;
-+                    let (x, y) = (i32::from(pos.x) - at.0, i32::from(pos.y) - at.1);
-+                    (busy, x * x + y * y)
-+                })
-+                .copied()
++                .min_by_key(|x| x.0);
++            Some(next.map(|((before, _), x)| (x, before != 0)))
 +        }
 +    }
 +
@@ -8646,6 +8923,7 @@ index 0000000..9f2d53e
 +                }
 +                here
 +            };
++            self.stop_aiming();
 +            if center {
 +                self.center_on(&units);
 +            }
@@ -8950,36 +9228,41 @@ index 0000000..9f2d53e
 +        }
 +    }
 +
-+    /// The functions that decide which buttons of a worker are shown, other than the one that stops
-+    /// a construction, which is only shown during one.
-+    pub(super) unsafe fn worker_button_conditions(&self) -> Vec<usize> {
-+        /// The SCV's own buttons, its basic buildings and its advanced ones.
-+        const CARDS: [usize; 3] = [7, 0xef, 0xf2];
-+        const HALT: u16 = 9;
++    /// All of the buttons of one of the game's sets of them.
++    unsafe fn buttons_of_card(&self, card: usize) -> Option<&'static [GameButton]> {
 +        #[repr(C)]
 +        struct Card {
 +            count: u32,
 +            buttons: *const GameButton,
 +            other: usize,
 +        }
-+        let Some(cards) = self.button_sets else {
-+            return Vec::new();
-+        };
++        unsafe {
++            let set = &*(self.button_sets?.0 as *const Card).add(card);
++            if set.buttons.is_null() || set.count > 16 {
++                warn!("Command card {card:x} isn't what it was expected to be");
++                return None;
++            }
++            Some(std::slice::from_raw_parts(set.buttons, set.count as usize))
++        }
++    }
++
++    /// The functions that decide which buttons of a worker are shown, other than the one that stops
++    /// a construction, which is only shown during one.
++    pub(super) unsafe fn worker_button_conditions(&self) -> Vec<usize> {
++        /// The SCV's own buttons, its basic buildings and its advanced ones.
++        const CARDS: [usize; 3] = [7, 0xef, 0xf2];
++        const HALT: u16 = 9;
 +        let mut all = Vec::new();
 +        for i in CARDS {
-+            unsafe {
-+                let card = &*(cards.0 as *const Card).add(i);
-+                if card.buttons.is_null() || card.count > 16 {
-+                    warn!("Command card {i:x} isn't what it was expected to be");
-+                    return Vec::new();
-+                }
-+                for button in std::slice::from_raw_parts(card.buttons, card.count as usize) {
-+                    if button.position != HALT
-+                        && button.condition != 0
-+                        && !all.contains(&button.condition)
-+                    {
-+                        all.push(button.condition);
-+                    }
++            let Some(buttons) = (unsafe { self.buttons_of_card(i) }) else {
++                return Vec::new();
++            };
++            for button in buttons {
++                if button.position != HALT
++                    && button.condition != 0
++                    && !all.contains(&button.condition)
++                {
++                    all.push(button.condition);
 +                }
 +            }
 +        }
@@ -9048,6 +9331,69 @@ index 0000000..9f2d53e
 +        }
 +    }
 +
++    /// Calls off picking a target or a place, as the player goes on to something else. The buttons
++    /// would go on showing nothing but how to call it off.
++    unsafe fn stop_aiming(&self) {
++        unsafe {
++            self.offline_tweaks.state.lock().place_again = None;
++            if !self.is_aiming() {
++                return;
++            }
++            let buttons: Vec<*const GameButton> = bw::iter_dialogs(self.resolve_first_dialog())
++                .find(|x| x.as_control().string() == "StatBtn")
++                .iter()
++                .flat_map(|x| x.children())
++                .filter(|x| !x.is_hidden())
++                .map(|x| x.user_pointer() as *const GameButton)
++                .filter(|x| !x.is_null() && x.is_aligned() && (**x).action != 0)
++                .collect();
++            let [cancel] = buttons[..] else {
++                warn!("{} buttons while picking a place", buttons.len());
++                return;
++            };
++            debug!("Calls off picking a place, button {:x}", (*cancel).action);
++            let action =
++                std::mem::transmute::<usize, unsafe extern "C" fn(u32, u32)>((*cancel).action);
++            action(u32::from((*cancel).action_param), 0);
++        }
++    }
++
++    /// The player's workers that have nothing to do.
++    unsafe fn idle_workers(&self, player: u8) -> Vec<SelectedUnit> {
++        unsafe {
++            self.own_units(player, |unit| {
++                unit.id().is_worker()
++                    && !unit.is_burrowed()
++                    && matches!(
++                        unit.order(),
++                        order::STOP | order::GUARD | order::PLAYER_GUARD
++                    )
++            })
++        }
++    }
++
++    /// The player's units that fight or go along with those that do.
++    unsafe fn army(&self, player: u8) -> Vec<SelectedUnit> {
++        unsafe {
++            self.own_units(player, |unit| {
++                let id = unit.id();
++                !id.is_worker()
++                    && !id.is_building()
++                    && !matches!(
++                        id,
++                        unit::LARVA
++                            | unit::EGG
++                            | unit::LURKER_EGG
++                            | unit::COCOON
++                            | unit::OVERLORD
++                            | unit::INTERCEPTOR
++                            | unit::SCARAB
++                            | unit::SPIDER_MINE
++                    )
++            })
++        }
++    }
++
 +    /// Does what a key asked for, before a frame is drawn.
 +    pub(super) unsafe fn run_tweak_action(&self) {
 +        unsafe {
@@ -9070,36 +9416,15 @@ index 0000000..9f2d53e
 +            if action == 0 {
 +                return;
 +            }
++            self.stop_aiming();
 +            if action == Action::NextKind as u8 {
 +                self.select_next_kind();
 +                return;
 +            }
 +            let units = if action == Action::IdleWorkers as u8 {
-+                self.own_units(player, |unit| {
-+                    unit.id().is_worker()
-+                        && !unit.is_burrowed()
-+                        && matches!(
-+                            unit.order(),
-+                            order::STOP | order::GUARD | order::PLAYER_GUARD
-+                        )
-+                })
++                self.idle_workers(player)
 +            } else {
-+                self.own_units(player, |unit| {
-+                    let id = unit.id();
-+                    !id.is_worker()
-+                        && !id.is_building()
-+                        && !matches!(
-+                            id,
-+                            unit::LARVA
-+                                | unit::EGG
-+                                | unit::LURKER_EGG
-+                                | unit::COCOON
-+                                | unit::OVERLORD
-+                                | unit::INTERCEPTOR
-+                                | unit::SCARAB
-+                                | unit::SPIDER_MINE
-+                        )
-+                })
++                self.army(player)
 +            };
 +            info!("Key {action} selects {} units", units.len());
 +            self.select_everyone(units, true);
@@ -9164,6 +9489,7 @@ index 0000000..9f2d53e
 +                return step();
 +            }
 +            self.note_consuming_defilers();
++            self.guide_units(self.tweaked_player());
 +            let tweaks = &self.offline_tweaks;
 +            tweaks.in_step.store(true, Ordering::Relaxed);
 +            let result = step();
@@ -9174,13 +9500,13 @@ index 0000000..9f2d53e
 +                self.keep_selection_up();
 +                self.run_plans(self.local_unique_player_id.resolve() as u8);
 +                self.settle_holds(self.local_unique_player_id.resolve() as u8);
++                self.run_research(self.local_unique_player_id.resolve() as u8);
 +                self.run_debug_tools(self.local_unique_player_id.resolve() as u8);
 +                self.send_queued_commands();
 +                #[cfg(debug_assertions)]
 +                self.run_tweaks_test();
-+                #[cfg(debug_assertions)]
-+                self.quicken_units();
 +            }
++            self.quicken_units();
 +            result
 +        }
 +    }
@@ -9315,7 +9641,15 @@ index 0000000..9f2d53e
 +                    && is_producer(kind_of(&want[0]))
 +                    && !shown.first().is_some_and(|x| is_producer(kind_of(x)));
 +                let crowd = shown.len() > want.len() && want.len() == 1;
-+                if !stray && !lesser && !crowd && (shown.len() >= want.len() || shown.len() > FEW) {
++                // What the game has selected can't do what others can.
++                let most = |x: &[SelectedUnit]| x.iter().map(|x| readiness(x)).max();
++                let spent = (want.len() == 1 || state.kind.is_some()) && most(&shown) < most(&want);
++                if !stray
++                    && !lesser
++                    && !crowd
++                    && !spent
++                    && (shown.len() >= want.len() || shown.len() > FEW)
++                {
 +                    if state.selected.len() <= shown.len() {
 +                        state.selected.clear();
 +                        state.kind = None;
@@ -9821,10 +10155,10 @@ index 0000000..fd782a6
 +}
 diff --git a/game/src/bw_scr/offline_tweaks/holds.rs b/game/src/bw_scr/offline_tweaks/holds.rs
 new file mode 100644
-index 0000000..cf288aa
+index 0000000..baab5cf
 --- /dev/null
 +++ b/game/src/bw_scr/offline_tweaks/holds.rs
-@@ -0,0 +1,303 @@
+@@ -0,0 +1,307 @@
 +//! What a building costs is taken when it is ordered, the way it is with StarCraft II's queued
 +//! ones, and given back if it is called off before it is put up.
 +//!
@@ -9834,7 +10168,7 @@ index 0000000..cf288aa
 +
 +use bw_dat::{Game, OrderId, Unit, UnitId, order};
 +
-+use super::plans::{BUILD, TileArea, build_of, is_building};
++use super::plans::{TileArea, build_of, is_building};
 +use super::{COMMAND_DELAY, State, is_shift_held, kind_of};
 +use crate::bw;
 +use crate::bw::Bw;
@@ -10079,12 +10413,16 @@ index 0000000..cf288aa
 +            if self.tweaked_player().map(u32::from) != Some(player) {
 +                return (0, 0);
 +            }
-+            let state = self.offline_tweaks.state.lock();
-+            if state.holds.is_empty() {
++            let state = &mut *self.offline_tweaks.state.lock();
++            if state.holds.is_empty() && state.research.is_empty() {
 +                return (0, 0);
 +            }
 +            let mut lent = (0, 0);
-+            for (id, _) in commands.filter(|x| x[0] == BUILD).filter_map(build_of) {
++            for command in commands {
++                self.pay_for_research(state, command, player as u8);
++                let Some((id, _)) = build_of(command) else {
++                    continue;
++                };
 +                if state
 +                    .holds
 +                    .iter()
@@ -10130,10 +10468,10 @@ index 0000000..cf288aa
 +}
 diff --git a/game/src/bw_scr/offline_tweaks/hud.rs b/game/src/bw_scr/offline_tweaks/hud.rs
 new file mode 100644
-index 0000000..d479164
+index 0000000..0b4cfc1
 --- /dev/null
 +++ b/game/src/bw_scr/offline_tweaks/hud.rs
-@@ -0,0 +1,171 @@
+@@ -0,0 +1,205 @@
 +//! What the overlay shows of the tweaks, and what clicks on it do.
 +
 +use bw_dat::{Unit, UnitId, order};
@@ -10188,6 +10526,8 @@ index 0000000..d479164
 +                    })
 +                })
 +                .collect();
++            let debug = self.offline_tweaks.state.lock().debug;
++            let research = self.queued_research();
 +            let rest = self.sprite_motion.camera_rest().unwrap_or((0.0, 0.0));
 +            Some(TweaksHud {
 +                selected: selected
@@ -10203,7 +10543,10 @@ index 0000000..d479164
 +                ),
 +                view_width: self.game_screen_width_bwpx.resolve() as f32,
 +                player,
-+                debug: self.offline_tweaks.state.lock().debug,
++                debug,
++                idle_workers: self.idle_workers(player).len(),
++                army: self.army(player).len(),
++                research,
 +            })
 +        }
 +    }
@@ -10216,6 +10559,35 @@ index 0000000..d479164
 +            if let HudAction::Debug(action) = action {
 +                self.run_debug_action(player, action);
 +                return;
++            }
++            self.stop_aiming();
++            match action {
++                HudAction::IdleWorkers { all } => {
++                    let mut units = self.idle_workers(player);
++                    if !all {
++                        // One after the other, going on from the one that is selected.
++                        units.sort_by_key(|x| x.unit());
++                        let now = self.game_selection().first().map(|x| x.unit());
++                        let next = units.iter().find(|x| Some(x.unit()) > now);
++                        units = next.or(units.first()).copied().into_iter().collect();
++                        self.center_on(&units);
++                    }
++                    self.select_everyone(units, true);
++                    return;
++                }
++                HudAction::Army { center } => {
++                    let units = self.army(player);
++                    if center {
++                        self.center_on(&units);
++                    }
++                    self.select_everyone(units, true);
++                    return;
++                }
++                HudAction::CancelResearch { building, place } => {
++                    self.cancel_queued_research(building, place, player);
++                    return;
++                }
++                _ => (),
 +            }
 +            let mut units = {
 +                let state = self.offline_tweaks.state.lock();
@@ -10232,7 +10604,7 @@ index 0000000..d479164
 +                HudAction::SelectKind(id) => units.retain(|x| kind_of(x) == id),
 +                HudAction::DeselectKind(id) => units.retain(|x| kind_of(x) != id),
 +                HudAction::Group { center: true, .. } => self.center_on(&units),
-+                HudAction::Group { .. } | HudAction::Debug(_) => (),
++                _ => (),
 +            }
 +            self.select_everyone(units, true);
 +        }
@@ -10305,12 +10677,847 @@ index 0000000..d479164
 +unsafe fn is_alive(unit: &SelectedUnit) -> bool {
 +    unsafe { unit.is_current() && (*unit.unit()).order != order::DIE.0 }
 +}
+diff --git a/game/src/bw_scr/offline_tweaks/movement.rs b/game/src/bw_scr/offline_tweaks/movement.rs
+new file mode 100644
+index 0000000..1ebf19f
+--- /dev/null
++++ b/game/src/bw_scr/offline_tweaks/movement.rs
+@@ -0,0 +1,829 @@
++//! Ground units that go straight where nothing is in the way, and make room for each other.
++//!
++//! The game finds its way from region to region of the map, through a point of each, so a unit turns
++//! where there is nothing to turn for. Here a unit that sees the end of its way, or a later point of
++//! it, goes there at once. And a unit of the player's that stands idle in the way of another steps
++//! aside, where the game has the other one walk around it or stop.
++
++use std::sync::Arc;
++
++use bw_dat::{OrderId, Unit, UnitId, order, unit};
++
++use super::plans::is_gathering;
++use super::routes::{Finder, Request, Route};
++use crate::bw::{self, Bw};
++use crate::bw_scr::selection::SelectedUnit;
++use crate::bw_scr::{BwScr, game};
++use crate::game_thread::pathing;
++
++/// The game knows where one can walk for squares of this many pixels.
++pub(super) const SQUARE: i32 = 8;
++/// Of a unit's flags: it goes through others, and others through it.
++const PASSES: u32 = 0x80_0000;
++/// Of a flingy's flags.
++const MOVING: u8 = 0x2;
++/// How many steps a unit whose straight way turned out not to be one is left to the game.
++const LEFT_ALONE: u32 = 48;
++/// A unit looks again whether it can go straight every so many steps.
++const LOOK_EVERY: u32 = 3;
++
++pub(super) type Point = (i32, i32);
++
++/// How far something reaches from its middle, as units.dat has it.
++#[derive(Clone, Copy, Debug)]
++pub(super) struct Size {
++    pub left: i32,
++    pub top: i32,
++    pub right: i32,
++    pub bottom: i32,
++}
++
++impl Size {
++    pub fn of(id: UnitId) -> Size {
++        let size = id.dimensions();
++        Size {
++            left: size.left.into(),
++            top: size.top.into(),
++            right: size.right.into(),
++            bottom: size.bottom.into(),
++        }
++    }
++
++    pub fn grown(self, by: i32) -> Size {
++        Size {
++            left: self.left + by,
++            top: self.top + by,
++            right: self.right + by,
++            bottom: self.bottom + by,
++        }
++    }
++
++    /// Where the middle of `self` can't be for something of the size `other` at `at`: left, top,
++    /// right and bottom.
++    fn around(&self, other: &Size, at: Point) -> [i32; 4] {
++        [
++            at.0 - other.left - self.right,
++            at.1 - other.top - self.bottom,
++            at.0 + other.right + self.left,
++            at.1 + other.bottom + self.top,
++        ]
++    }
++}
++
++/// Whether the line from `a` to `b` goes through the inside of an area.
++fn crosses(area: &[i32; 4], a: Point, b: Point) -> bool {
++    let (mut from, mut to) = (0.0f32, 1.0f32);
++    for (a, b, low, high) in [(a.0, b.0, area[0], area[2]), (a.1, b.1, area[1], area[3])] {
++        let along = (b - a) as f32;
++        if along == 0.0 {
++            if a <= low || a >= high {
++                return false;
++            }
++            continue;
++        }
++        let (x, y) = ((low - a) as f32 / along, (high - a) as f32 / along);
++        from = from.max(x.min(y));
++        to = to.min(x.max(y));
++    }
++    from < to
++}
++
++pub(super) fn distance(a: Point, b: Point) -> f32 {
++    ((a.0 - b.0) as f32).hypot((a.1 - b.1) as f32)
++}
++
++/// Where one can walk on a map, buildings aside.
++pub(super) struct Ground {
++    pub width: i32,
++    pub height: i32,
++    /// How many squares above and to the left of each corner can't be walked on.
++    blocked: Vec<u32>,
++}
++
++impl Ground {
++    pub fn new(width: i32, height: i32, can_walk: impl Fn(i32, i32) -> bool) -> Ground {
++        let row = width as usize + 1;
++        let mut blocked = vec![0; row * (height as usize + 1)];
++        for y in 0..height {
++            let mut here = 0;
++            for x in 0..width {
++                here += u32::from(!can_walk(x, y));
++                let at = (y as usize + 1) * row + x as usize + 1;
++                blocked[at] = blocked[at - row] + here;
++            }
++        }
++        Ground {
++            width,
++            height,
++            blocked,
++        }
++    }
++
++    /// With what stands on it, which each takes the squares whose middle it covers.
++    pub fn with(&self, buildings: &[[i32; 4]]) -> Ground {
++        let row = self.width as usize + 1;
++        let count = |x: i32, y: i32| self.blocked[y as usize * row + x as usize];
++        let mut blocked = vec![false; (self.width * self.height) as usize];
++        for area in buildings {
++            let first = |x: i32| ((x + SQUARE / 2 - 1).div_euclid(SQUARE)).max(0);
++            let end = |x: i32, most: i32| ((x + SQUARE / 2).div_euclid(SQUARE)).min(most);
++            for y in first(area[1])..end(area[3], self.height) {
++                for x in first(area[0])..end(area[2], self.width) {
++                    blocked[(y * self.width + x) as usize] = true;
++                }
++            }
++        }
++        Ground::new(self.width, self.height, |x, y| {
++            let own = count(x + 1, y + 1) + count(x, y) - count(x, y + 1) - count(x + 1, y);
++            own == 0 && !blocked[(y * self.width + x) as usize]
++        })
++    }
++
++    pub fn is_free(&self, size: &Size, at: Point) -> bool {
++        let (left, top) = (at.0 - size.left, at.1 - size.top);
++        let (right, bottom) = (at.0 + size.right, at.1 + size.bottom);
++        if left < 0 || top < 0 || right >= self.width * SQUARE || bottom >= self.height * SQUARE {
++            return false;
++        }
++        let row = self.width as usize + 1;
++        let blocked = |x: i32, y: i32| self.blocked[y as usize * row + x as usize];
++        let (x0, y0) = (left / SQUARE, top / SQUARE);
++        let (x1, y1) = (right / SQUARE + 1, bottom / SQUARE + 1);
++        blocked(x1, y1) + blocked(x0, y0) == blocked(x0, y1) + blocked(x1, y0)
++    }
++
++    pub fn is_line_free(&self, size: &Size, a: Point, b: Point) -> bool {
++        const STEP: f32 = 4.0;
++        let steps = (distance(a, b) / STEP).ceil().max(1.0);
++        (1..=steps as i32).all(|i| {
++            let share = i as f32 / steps;
++            let along = |a: i32, b: i32| a + ((b - a) as f32 * share).round() as i32;
++            self.is_free(size, (along(a.0, b.0), along(a.1, b.1)))
++        })
++    }
++}
++
++/// A unit that is left to the game for a while, or the last place it was seen to go straight from.
++struct Straight {
++    unit: *mut bw::Unit,
++    at: Point,
++    since: u32,
++    left_alone_till: u32,
++}
++
++/// What is kept for all this during a match.
++#[derive(Default)]
++pub(super) struct Movement {
++    ground: Option<Arc<Ground>>,
++    buildings: Arc<Vec<[i32; 4]>>,
++    finder: Option<Finder>,
++    routes: Vec<Followed>,
++    /// The units that wait for others to be out of their way, and since when.
++    waiting: Vec<(*mut bw::Unit, u32)>,
++    frame: u32,
++    straight: Vec<Straight>,
++    /// The units that were told to step aside.
++    aside: Vec<Aside>,
++    /// Where the player's units went last, for those that are still there.
++    sent: Vec<(SelectedUnit, Point)>,
++}
++
++/// A unit that steps aside. It goes through others and they through it till it stands on its own
++/// again, as workers that gather do.
++struct Aside {
++    unit: SelectedUnit,
++    to: Point,
++    since: u32,
++}
++
++/// The way of a unit, once it has one.
++struct Followed {
++    unit: usize,
++    to: Point,
++    /// On what frame it was last asked for.
++    asked: u32,
++    points: Vec<Point>,
++}
++
++// Only ever used by the game's thread.
++unsafe impl Send for Movement {}
++
++/// Something that stands on the ground.
++struct Standing {
++    unit: Unit,
++    size: Size,
++    at: Point,
++    /// Whether it steps aside for the player's units.
++    yields: bool,
++}
++
++fn point(at: bw::Point) -> Point {
++    (at.x.into(), at.y.into())
++}
++
++fn is_idle(order: OrderId) -> bool {
++    matches!(
++        order,
++        order::STOP | order::GUARD | order::PLAYER_GUARD | order::MEDIC
++    )
++}
++
++/// Whether a unit is on foot to somewhere, and not through others as workers that gather are.
++fn walks(unit: Unit) -> bool {
++    unsafe {
++        !unit.is_air()
++            && !unit.id().is_building()
++            && !unit.id().is_subunit()
++            && unit.is_completed()
++            && !unit.is_hidden()
++            && (**unit).flingy.flingy_flags & MOVING != 0
++            && !is_gathering(unit.order())
++    }
++}
++
++fn can_step_aside(unit: Unit) -> bool {
++    is_idle(unit.order())
++        && !unit.id().is_building()
++        && !unit.is_burrowed()
++        && !unit.is_disabled()
++        && !matches!(
++            unit.id(),
++            unit::SIEGE_TANK_SIEGE
++                | unit::LARVA
++                | unit::EGG
++                | unit::LURKER_EGG
++                | unit::COCOON
++                | unit::SPIDER_MINE
++        )
++}
++
++impl Movement {
++    /// Has units that others are in the way of look for another way soon. The game has them stand for
++    /// a second or longer.
++    fn end_waits(&mut self, units: impl Iterator<Item = Unit>, frame: u32) {
++        /// Of the states units move in: waiting for the way to be free, and looking for another.
++        const WAITS: u8 = 29;
++        const LOOKS: u8 = 23;
++        const LONGEST: u32 = 8;
++        let before = std::mem::take(&mut self.waiting);
++        for unit in units {
++            unsafe {
++                if (**unit).movement_state != WAITS || (**unit).path.is_null() {
++                    continue;
++                }
++                let since = before.iter().find(|x| x.0 == *unit).map_or(frame, |x| x.1);
++                if frame >= since + LONGEST {
++                    (**unit).movement_state = LOOKS;
++                } else {
++                    self.waiting.push((*unit, since));
++                }
++            }
++        }
++    }
++
++    /// Takes in the ways that were found, and drops those of units that don't walk anymore.
++    fn take_routes(&mut self, walking: &[Unit], frame: u32) {
++        const FORGOTTEN: u32 = 240;
++        while let Some(Route { unit, to, points }) =
++            self.finder.as_ref().and_then(|x| x.routes.try_recv().ok())
++        {
++            if let Some(known) = self.routes.iter_mut().find(|x| x.unit == unit) {
++                known.to = to;
++                known.points = points;
++            }
++        }
++        if frame.is_multiple_of(24) {
++            self.routes.retain(|x| {
++                frame < x.asked + FORGOTTEN || walking.iter().any(|y| **y as usize == x.unit)
++            });
++        }
++    }
++
++    /// How long the shortest way is there is.
++    #[cfg(debug_assertions)]
++    pub fn shortest(&self, id: UnitId, from: Point, to: Point) -> Option<f32> {
++        let ground = self.ground.as_ref()?.with(&self.buildings);
++        let mut last = from;
++        let points = super::routes::find(&ground, &Size::of(id), from, to)?;
++        Some(points.into_iter().fold(0.0, |sum, x| {
++            let sum = sum + distance(last, x);
++            last = x;
++            sum
++        }))
++    }
++
++    /// The way of a unit to `to`, if it is known already.
++    fn route(
++        &mut self,
++        unit: Unit,
++        size: Size,
++        from: Point,
++        to: Point,
++        ground: &Arc<Ground>,
++        frame: u32,
++    ) -> &[Point] {
++        /// What a unit goes after can move this far before the way there is another.
++        const CLOSE: f32 = 40.0;
++        /// How many steps a way is good for, as buildings come and go, and how many there are at
++        /// least between two.
++        const KEPT: u32 = 120;
++        const BETWEEN: u32 = 16;
++        let key = *unit as usize;
++        let at = self.routes.iter().position(|x| x.unit == key);
++        let known = at.map(|x| &self.routes[x]);
++        let good = known.is_some_and(|x| distance(x.to, to) < CLOSE);
++        let asks = known.is_none_or(|x| {
++            frame >= x.asked + if good { KEPT } else { BETWEEN } || frame < x.asked
++        });
++        if asks && let Some(finder) = &self.finder {
++            finder.ask(Request {
++                unit: key,
++                size,
++                from,
++                to,
++                ground: ground.clone(),
++                buildings: self.buildings.clone(),
++            });
++        }
++        let at = at.unwrap_or_else(|| {
++            self.routes.push(Followed {
++                unit: key,
++                to: (i32::MIN / 4, 0),
++                asked: frame,
++                points: Vec::new(),
++            });
++            self.routes.len() - 1
++        });
++        if asks {
++            self.routes[at].asked = frame;
++        }
++        if good { &self.routes[at].points } else { &[] }
++    }
++}
++
++impl BwScr {
++    /// Orders a unit straight away, for steps of the simulation that everyone in the match has.
++    pub(super) unsafe fn order_now(&self, unit: Unit, order: OrderId, at: Point) {
++        /// Of a unit's order flags: whatever it does may be cut short for the next order.
++        const INTERRUPT: u8 = 0x1;
++        unsafe {
++            let next: unsafe extern "C" fn(*mut bw::Unit) =
++                std::mem::transmute(self.do_next_queued_order.0);
++            (**unit).order_flags |= INTERRUPT;
++            game::prepare_issue_order(
++                crate::bw::get_bw(),
++                unit,
++                order,
++                at.0 as i16,
++                at.1 as i16,
++                None,
++                super::NO_UNIT,
++                true,
++            );
++            next(*unit);
++        }
++    }
++
++    unsafe fn ground_of_map(&self) -> Ground {
++        unsafe {
++            let game = &*self.game();
++            let pathing = self.pathing();
++            Ground::new(
++                i32::from(game.map_width_tiles) * 4,
++                i32::from(game.map_height_tiles) * 4,
++                |x, y| {
++                    let at = bw::Point {
++                        x: (x * SQUARE) as i16,
++                        y: (y * SQUARE) as i16,
++                    };
++                    !pathing::is_at_unwalkable_region(pathing, &at)
++                },
++            )
++        }
++    }
++
++    /// Makes units go straight and step aside, before a step.
++    pub(super) unsafe fn guide_units(&self, player: Option<u8>) {
++        unsafe {
++            if !self.offline_tweaks.quick_response {
++                return;
++            }
++            let frame = (*self.game()).frame_count;
++            let movement = &mut self.offline_tweaks.state.lock().movement;
++            if movement.ground.is_none() || frame < movement.frame {
++                *movement = Movement {
++                    ground: Some(Arc::new(self.ground_of_map())),
++                    finder: Some(Finder::new()),
++                    ..Default::default()
++                };
++            }
++            movement.frame = frame;
++            let Some(ground) = movement.ground.take() else {
++                return;
++            };
++            let mut walking = Vec::new();
++            let mut standing = Vec::new();
++            for unit in self.active_units() {
++                if walks(unit) {
++                    walking.push(unit);
++                } else if !unit.is_air()
++                    && !unit.is_hidden()
++                    && !unit.id().is_subunit()
++                    && !is_gathering(unit.order())
++                    && (!unit.id().is_building() || unit.is_landed_building())
++                    && !unit.is_burrowed()
++                {
++                    standing.push(Standing {
++                        unit,
++                        size: Size::of(unit.id()),
++                        at: point(unit.position()),
++                        yields: Some(unit.player()) == player && can_step_aside(unit),
++                    });
++                }
++            }
++            let buildings: Vec<[i32; 4]> = standing
++                .iter()
++                .filter(|x| x.unit.id().is_building() || x.unit.id().is_resource_container())
++                .map(|x| {
++                    [
++                        x.at.0 - x.size.left,
++                        x.at.1 - x.size.top,
++                        x.at.0 + x.size.right + 1,
++                        x.at.1 + x.size.bottom + 1,
++                    ]
++                })
++                .collect();
++            if *movement.buildings != buildings {
++                movement.buildings = Arc::new(buildings);
++            }
++            movement.take_routes(&walking, frame);
++            movement.end_waits(self.active_units(), frame);
++            for &unit in &walking {
++                self.straighten(unit, &ground, &standing, movement, frame);
++            }
++            if let Some(player) = player {
++                self.settle_aside(player, &ground, movement, frame);
++                self.make_room(player, &walking, &ground, &standing, movement);
++            }
++            movement.ground = Some(ground);
++        }
++    }
++
++    /// Has a unit go to the furthest point of its way that it can go straight to.
++    unsafe fn straighten(
++        &self,
++        unit: Unit,
++        ground: &Arc<Ground>,
++        standing: &[Standing],
++        movement: &mut Movement,
++        frame: u32,
++    ) {
++        unsafe {
++            let bw = *unit;
++            let path = (*bw).path;
++            if path.is_null() {
++                return;
++            }
++            let at = point(unit.position());
++            let known = movement.straight.iter().position(|x| x.unit == bw);
++            if let Some(i) = known {
++                let straight = &mut movement.straight[i];
++                if frame < straight.left_alone_till {
++                    return;
++                }
++                if frame > straight.since + LEFT_ALONE {
++                    movement.straight.swap_remove(i);
++                } else if frame >= straight.since + 6 {
++                    if distance(straight.at, at) < 6.0 {
++                        // Something it doesn't see holds it up.
++                        straight.left_alone_till = frame + LEFT_ALONE;
++                        straight.since = frame + LEFT_ALONE;
++                        return;
++                    }
++                    straight.at = at;
++                    straight.since = frame;
++                }
++            }
++            if !(frame + u32::from((*bw).minor_unique_index)).is_multiple_of(LOOK_EVERY) {
++                return;
++            }
++            let ways = &mut (*path).header.allocated;
++            let end = point(ways.end);
++            if ways.next_pos == ways.end || end == at || (*bw).flingy.move_target.pos != ways.end {
++                return;
++            }
++            let size = Size::of(unit.id());
++            let target = [(*bw).order_target.unit, (*bw).flingy.move_target.unit];
++            let is_free = |to: Point| {
++                ground.is_line_free(&size, at, to)
++                    && standing
++                        .iter()
++                        .filter(|x| *x.unit != bw && !target.contains(&*x.unit))
++                        .filter(|x| !(x.yields && x.unit.player() == unit.player()))
++                        .all(|x| !crosses(&size.around(&x.size, x.at), at, to))
++            };
++            // The points it goes through before it needs others, by how many numbers they are into
++            // what the path has.
++            let [_, _, points, current] = (*path).unk1c;
++            let mut to = None;
++            if is_free(end) {
++                to = Some((end, points.saturating_sub(1)));
++            } else if let Some(next) = movement
++                .route(unit, size, at, end, ground, frame)
++                .iter()
++                .rev()
++                .find(|x| **x != at && is_free(**x))
++            {
++                to = Some((*next, points.saturating_sub(1)));
++            } else {
++                for i in (current + 1..points).rev() {
++                    let i2 = usize::from(i) * 2;
++                    let Some(&[x, y]) =
++                        (*path).values.get(i2..i2 + 2).and_then(|x| x.first_chunk())
++                    else {
++                        continue;
++                    };
++                    let next = (i32::from(x), i32::from(y));
++                    if is_free(next) {
++                        to = Some((next, i));
++                        break;
++                    }
++                }
++            }
++            let Some((to, index)) = to else {
++                return;
++            };
++            let to = bw::Point {
++                x: to.0 as i16,
++                y: to.1 as i16,
++            };
++            ways.next_pos = to;
++            (*path).unk1c[3] = index;
++            (*bw).flingy.next_move_waypoint = to;
++            if known.is_none() {
++                movement.straight.push(Straight {
++                    unit: bw,
++                    at,
++                    since: frame,
++                    left_alone_till: 0,
++                });
++            }
++        }
++    }
++
++    /// Makes units that are done stepping aside solid again, once nothing is where they are.
++    unsafe fn settle_aside(
++        &self,
++        player: u8,
++        ground: &Ground,
++        movement: &mut Movement,
++        frame: u32,
++    ) {
++        /// How many steps one takes at most.
++        const LONGEST: u32 = 40;
++        unsafe {
++            if movement.aside.is_empty() {
++                return;
++            }
++            let others: Vec<(Unit, Size, Point)> = self
++                .active_units()
++                .filter(|x| !x.is_air() && !x.is_hidden() && !x.id().is_subunit())
++                .filter(|x| !x.id().is_building() || x.is_landed_building())
++                .map(|x| (x, Size::of(x.id()), point(x.position())))
++                .collect();
++            let is_clear = |unit: Unit, size: &Size, at: Point| {
++                others
++                    .iter()
++                    .filter(|x| x.0 != unit && (**x.0).flags & PASSES == 0)
++                    .all(|x| !is_inside(&size.around(&x.1, x.2), at))
++            };
++            let mut again = Vec::new();
++            movement.aside.retain_mut(|x| {
++                let Some(unit) = Unit::from_ptr(x.unit.unit()).filter(|_| x.unit.is_current())
++                else {
++                    return false;
++                };
++                if unit.player() != player || is_gathering(unit.order()) {
++                    // The game sees to those that gather itself.
++                    return false;
++                }
++                let on_its_way = unit.order() == order::MOVE
++                    && point((**unit).order_target.pos) == x.to
++                    && frame < x.since + LONGEST;
++                if on_its_way {
++                    return true;
++                }
++                let (size, at) = (Size::of(unit.id()), point(unit.position()));
++                if is_clear(unit, &size, at) {
++                    (**unit).flags &= !PASSES;
++                    return false;
++                }
++                if is_idle(unit.order()) {
++                    // To the nearest place where it is on its own.
++                    let place = (1..=10)
++                        .flat_map(|ring| {
++                            AROUND.map(|(x, y)| (at.0 + x * ring * 8, at.1 + y * ring * 8))
++                        })
++                        .find(|&to| {
++                            ground.is_line_free(&size, at, to) && is_clear(unit, &size, to)
++                        });
++                    if let Some(place) = place {
++                        x.to = place;
++                        x.since = frame;
++                        again.push((unit, place));
++                    }
++                }
++                true
++            });
++            for (unit, place) in again {
++                self.order_now(unit, order::MOVE, place);
++            }
++        }
++    }
++
++    /// Has the player's idle units step out of the way of those that walk.
++    unsafe fn make_room(
++        &self,
++        player: u8,
++        walking: &[Unit],
++        ground: &Ground,
++        standing: &[Standing],
++        movement: &mut Movement,
++    ) {
++        /// How many steps ahead a unit asks for room.
++        const AHEAD: f32 = 16.0;
++        /// Units that are sent this close to each other stay in each other's way, or a group would
++        /// never come to rest.
++        const TOGETHER: f32 = 40.0;
++        unsafe {
++            movement.sent.retain(|x| x.0.is_current());
++            let frame = movement.frame;
++            let mut taken: Vec<(Size, Point)> = movement
++                .aside
++                .iter()
++                .filter_map(|x| Some((Size::of(Unit::from_ptr(x.unit.unit())?.id()), x.to)))
++                .collect();
++            for &walker in walking.iter().filter(|x| x.player() == player) {
++                let bw = *walker;
++                if movement.aside.iter().any(|x| x.unit.unit() == bw) {
++                    continue;
++                }
++                let end = point((*bw).flingy.move_target.pos);
++                match movement.sent.iter_mut().find(|x| x.0.unit() == bw) {
++                    Some(sent) => sent.1 = end,
++                    None => movement.sent.push((SelectedUnit::of(bw), end)),
++                }
++                let at = point(walker.position());
++                let to = point((*bw).flingy.next_move_waypoint);
++                let far = distance(at, to);
++                if far < 1.0 {
++                    continue;
++                }
++                let size = Size::of(walker.id());
++                let speed = (*bw).flingy.top_speed as f32 / 256.0;
++                let ahead = (speed * AHEAD + 24.0).min(far) / far;
++                let (dx, dy) = ((to.0 - at.0) as f32, (to.1 - at.1) as f32);
++                let front = (at.0 + (dx * ahead) as i32, at.1 + (dy * ahead) as i32);
++                let target = [(*bw).order_target.unit, (*bw).flingy.move_target.unit];
++                for other in standing.iter().filter(|x| x.yields) {
++                    let unit = *other.unit;
++                    let sent_there = movement
++                        .sent
++                        .iter()
++                        .any(|x| x.0.unit() == unit && distance(x.1, end) < TOGETHER);
++                    if target.contains(&unit)
++                        || sent_there
++                        || !crosses(&size.around(&other.size, other.at), at, front)
++                        || movement.aside.iter().any(|x| x.unit.unit() == unit)
++                    {
++                        continue;
++                    }
++                    let along = (dx / far, dy / far);
++                    let Some(place) =
++                        place_aside(ground, standing, &taken, other, &size, at, along)
++                    else {
++                        continue;
++                    };
++                    taken.push((other.size, place));
++                    movement.aside.push(Aside {
++                        unit: SelectedUnit::of(unit),
++                        to: place,
++                        since: frame,
++                    });
++                    (*unit).flags |= PASSES;
++                    self.order_now(other.unit, order::MOVE, place);
++                }
++            }
++        }
++    }
++}
++
++/// The directions of the compass.
++const AROUND: [(i32, i32); 8] = [
++    (1, 0),
++    (0, 1),
++    (-1, 0),
++    (0, -1),
++    (1, 1),
++    (-1, 1),
++    (1, -1),
++    (-1, -1),
++];
++
++fn is_inside(area: &[i32; 4], at: Point) -> bool {
++    area[0] < at.0 && at.0 < area[2] && area[1] < at.1 && at.1 < area[3]
++}
++
++/// Where a unit goes to be out of the way of one of the size `size` that comes from `from` in the
++/// direction `along`: the nearest place that nothing is at or goes to, rather to the side it is on.
++fn place_aside(
++    ground: &Ground,
++    standing: &[Standing],
++    taken: &[(Size, Point)],
++    unit: &Standing,
++    size: &Size,
++    from: Point,
++    along: (f32, f32),
++) -> Option<Point> {
++    /// How far apart they are to pass.
++    const ROOM: f32 = 4.0;
++    /// How much further out it looks each time, and how often.
++    const FURTHER: f32 = 8.0;
++    const TIMES: i32 = 10;
++    let off = ((unit.at.0 - from.0) as f32, (unit.at.1 - from.1) as f32);
++    // How far to the side of the way it is, and how far it has to be.
++    let side = along.0 * off.1 - along.1 * off.0;
++    let half = |a: i32, b: i32| (a + b) as f32 / 2.0 + 1.0;
++    let wide = half(size.left, size.right) + half(unit.size.left, unit.size.right);
++    let high = half(size.top, size.bottom) + half(unit.size.top, unit.size.bottom);
++    let clear = wide * along.1.abs() + high * along.0.abs() + ROOM;
++    let nearer = if side < 0.0 { -1.0 } else { 1.0 };
++    let place = |sign: f32, further: f32, forward: f32| {
++        let by = sign * (clear + further) - side;
++        (
++            unit.at.0 + (-along.1 * by + along.0 * forward).round() as i32,
++            unit.at.1 + (along.0 * by + along.1 * forward).round() as i32,
++        )
++    };
++    let is_free = |at: Point| {
++        ground.is_line_free(&unit.size, unit.at, at)
++            && standing.iter().filter(|x| x.unit != unit.unit).all(|x| {
++                let area = unit.size.around(&x.size, x.at);
++                // It goes through units but not through buildings.
++                match x.unit.id().is_building() || x.unit.id().is_resource_container() {
++                    true => !crosses(&area, unit.at, at),
++                    false => !is_inside(&area, at),
++                }
++            })
++            && taken
++                .iter()
++                .all(|x| !is_inside(&unit.size.around(&x.0, x.1), at))
++    };
++    let mut places = Vec::new();
++    for i in 0..TIMES {
++        for sign in [nearer, -nearer] {
++            for forward in [0.0, 12.0, -12.0, 24.0, -24.0] {
++                places.push(place(sign, i as f32 * FURTHER, forward));
++            }
++        }
++    }
++    places.sort_by(|a, b| distance(*a, unit.at).total_cmp(&distance(*b, unit.at)));
++    places.into_iter().find(|&at| is_free(at))
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    const UNIT: Size = Size {
++        left: 11,
++        top: 11,
++        right: 11,
++        bottom: 11,
++    };
++
++    #[test]
++    fn a_line_crosses_what_it_goes_through() {
++        let area = [10, 10, 20, 20];
++        assert!(crosses(&area, (0, 15), (30, 15)));
++        assert!(crosses(&area, (0, 0), (30, 30)));
++        assert!(!crosses(&area, (0, 15), (9, 15)));
++        assert!(!crosses(&area, (0, 5), (30, 5)));
++        // Along an edge is beside it.
++        assert!(!crosses(&area, (0, 10), (30, 10)));
++        assert!(!crosses(&area, (0, 19), (19, 0)));
++        assert!(crosses(&area, (15, 15), (40, 15)));
++    }
++
++    #[test]
++    fn a_unit_has_to_fit_where_it_goes() {
++        // A wall with a gap of four squares.
++        let ground = Ground::new(40, 40, |x, y| x != 20 || (10..14).contains(&y));
++        assert!(ground.is_free(&UNIT, (80, 80)));
++        assert!(!ground.is_free(&UNIT, (160, 40)));
++        assert!(!ground.is_free(&UNIT, (5, 80)));
++        assert!(ground.is_line_free(&UNIT, (80, 96), (240, 96)));
++        assert!(!ground.is_line_free(&UNIT, (80, 40), (240, 40)));
++        assert!(!ground.is_line_free(&UNIT, (80, 96), (240, 200)));
++    }
++}
 diff --git a/game/src/bw_scr/offline_tweaks/plans.rs b/game/src/bw_scr/offline_tweaks/plans.rs
 new file mode 100644
-index 0000000..ed9ffb0
+index 0000000..7637060
 --- /dev/null
 +++ b/game/src/bw_scr/offline_tweaks/plans.rs
-@@ -0,0 +1,644 @@
+@@ -0,0 +1,666 @@
 +//! Orders given with Shift that the game itself has no way to queue: putting up buildings, sieging,
 +//! burrowing and the like, and whatever comes after one of those.
 +//!
@@ -10337,6 +11544,8 @@ index 0000000..ed9ffb0
 +const STOP: u8 = 0x1a;
 +/// Most commands one unit's plan can have.
 +const LONGEST_PLAN: usize = 32;
++/// Most commands of a plan that are given at once.
++const TOGETHER: usize = 8;
 +const TILE: i32 = 32;
 +
 +pub(in crate::bw_scr) struct Plan {
@@ -10773,7 +11982,7 @@ index 0000000..ed9ffb0
 +                    }
 +                }
 +            }
-+            let mut ready = Vec::new();
++            let mut ready: Vec<Vec<(Vec<u8>, u32)>> = Vec::new();
 +            let mut finished = Vec::new();
 +            for (i, plan) in state.plans.iter_mut().enumerate() {
 +                let Some(unit) = Unit::from_ptr(plan.unit.unit()) else {
@@ -10807,8 +12016,28 @@ index 0000000..ed9ffb0
 +                    }
 +                }
 +                plan.given = Some(frame);
-+                let command = plan.commands.pop_front().unwrap_or_default();
-+                ready.push((command, self.unique_ids(&[plan.unit])[0]));
++                let id = self.unique_ids(&[plan.unit])[0];
++                let mut command = plan.commands.pop_front().unwrap_or_default();
++                // What the game can queue itself goes along, so that the unit doesn't have to wait
++                // for each to arrive.
++                let mut round = 0;
++                loop {
++                    let goes_on = is_queueable(command[0]);
++                    if ready.len() <= round {
++                        ready.push(Vec::new());
++                    }
++                    ready[round].push((command, id));
++                    round += 1;
++                    match plan.commands.front() {
++                        Some(next) if goes_on && round < TOGETHER && is_queueable(next[0]) => {
++                            command = plan.commands.pop_front().unwrap_or_default();
++                            if let Some(queued) = command.last_mut() {
++                                *queued = 1;
++                            }
++                        }
++                        _ => break,
++                    }
++                }
 +            }
 +            for i in finished.into_iter().rev() {
 +                state.plans.remove(i);
@@ -10817,7 +12046,7 @@ index 0000000..ed9ffb0
 +                return;
 +            }
 +            let shown = self.unique_ids(&self.game_selection());
-+            for (command, lots) in lots_by_command(ready) {
++            for (command, lots) in ready.into_iter().flat_map(lots_by_command) {
 +                debug!("Next of a plan: {command:x?} for {lots:x?}");
 +                state
 +                    .queue
@@ -10955,6 +12184,366 @@ index 0000000..ed9ffb0
 +        assert!(!waits_with_shift(0x1a) && is_order(0x1a));
 +    }
 +}
+diff --git a/game/src/bw_scr/offline_tweaks/research.rs b/game/src/bw_scr/offline_tweaks/research.rs
+new file mode 100644
+index 0000000..a53730d
+--- /dev/null
++++ b/game/src/bw_scr/offline_tweaks/research.rs
+@@ -0,0 +1,354 @@
++//! Upgrades and research in a queue, as in StarCraft II: a building that is at work on one takes
++//! more, which are paid for when they are ordered. Each can only be ordered once at a time, so the
++//! next level of an upgrade has to wait until the one before is done.
++
++use bw_dat::{Game, TechId, Unit, UnitId, UpgradeId, unit};
++
++use super::{COMMAND_DELAY, State, kind_of, order_everyone};
++use crate::bw::Bw;
++use crate::bw_scr::BwScr;
++use crate::bw_scr::selection::SelectedUnit;
++
++pub(super) const TECH: u8 = 0x30;
++const CANCEL_TECH: u8 = 0x31;
++pub(super) const UPGRADE: u8 = 0x32;
++const CANCEL_UPGRADE: u8 = 0x33;
++/// How many a building can have, with the one it is at work on.
++const LONGEST: usize = 5;
++/// What a building that isn't at work on any has for one.
++const NO_TECH: u8 = 44;
++const NO_UPGRADE: u8 = 61;
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Research {
++    Tech(TechId),
++    Upgrade(UpgradeId),
++}
++
++impl Research {
++    /// What a command orders.
++    fn of(command: &[u8]) -> Option<Research> {
++        match *command {
++            [TECH, id] => Some(Research::Tech(TechId(id.into()))),
++            [UPGRADE, id] => Some(Research::Upgrade(UpgradeId(id.into()))),
++            _ => None,
++        }
++    }
++
++    fn command(self) -> Vec<u8> {
++        match self {
++            Research::Tech(id) => vec![TECH, id.0 as u8],
++            Research::Upgrade(id) => vec![UPGRADE, id.0 as u8],
++        }
++    }
++
++    fn cost(self, game: Game, player: u8) -> (u32, u32) {
++        match self {
++            Research::Tech(id) => (id.mineral_cost(), id.gas_cost()),
++            Research::Upgrade(id) => {
++                let level = u32::from(game.upgrade_level(player, id));
++                (
++                    id.mineral_cost() + id.mineral_factor() * level,
++                    id.gas_cost() + id.gas_factor() * level,
++                )
++            }
++        }
++    }
++
++    fn is_in_progress(self, game: Game, player: u8) -> bool {
++        match self {
++            Research::Tech(id) => game.tech_in_progress(player, id),
++            Research::Upgrade(id) => game.upgrade_in_progress(player, id),
++        }
++    }
++}
++
++/// One that waits for its turn, paid for.
++#[derive(Clone, Copy)]
++pub(super) struct Queued {
++    pub building: SelectedUnit,
++    pub what: Research,
++    cost: (u32, u32),
++    /// On what frame the building was told to begin, if it was.
++    told: Option<u32>,
++}
++
++pub(super) fn is_researching(unit: Unit) -> bool {
++    unit.tech_in_progress().is_some() || unit.upgrade_in_progress().is_some()
++}
++
++/// How many a building has to do before it could begin another.
++unsafe fn waiting_at(state: &State, building: &SelectedUnit) -> usize {
++    let own = Unit::from_ptr(building.unit()).is_some_and(is_researching);
++    let queued = state
++        .research
++        .iter()
++        .filter(|x| x.building.unit() == building.unit())
++        .count();
++    let told = state
++        .told_research
++        .iter()
++        .filter(|x| x.0.unit() == building.unit())
++        .count();
++    queued + usize::from(own).max(told)
++}
++
++/// Whether a building is one that can begin research now.
++fn is_able(unit: Unit) -> bool {
++    unit.is_completed() && unit.is_landed_building() && !unit.is_disabled()
++}
++
++impl BwScr {
++    /// Handles research that is ordered or called off. Returns whether the command needs nothing
++    /// more done.
++    pub(super) unsafe fn plan_research(&self, command: &[u8], state: &mut State) -> bool {
++        unsafe {
++            let shown = self.game_selection();
++            let Some(first) = shown.first().copied().filter(|x| kind_of(x).is_building()) else {
++                return false;
++            };
++            let kind = kind_of(&first);
++            let player = self.local_unique_player_id.resolve() as u8;
++            if matches!(command[0], CANCEL_TECH | CANCEL_UPGRADE) {
++                // The last one first.
++                let Some(at) = state
++                    .research
++                    .iter()
++                    .rposition(|x| x.building.unit() == first.unit() && x.told.is_none())
++                else {
++                    return false;
++                };
++                self.call_off_research(state, at, player);
++                return true;
++            }
++            let Some(what) = Research::of(command) else {
++                return false;
++            };
++            let game = Game::from_ptr(self.game());
++            let frame = (*self.game()).frame_count;
++            state.told_research.retain(|x| frame < x.2 + COMMAND_DELAY);
++            if state.research.iter().any(|x| x.what == what)
++                || state.told_research.iter().any(|x| x.1 == what)
++                || what.is_in_progress(game, player)
++            {
++                debug!("{what:?} is ordered already");
++                return true;
++            }
++            let mut selected = match state.selected.is_empty() {
++                true => shown.clone(),
++                false => state.selected.clone(),
++            };
++            selected.retain(|x| {
++                x.is_current()
++                    && kind_of(x) == kind
++                    && Unit::from_ptr(x.unit()).is_some_and(is_able)
++            });
++            let Some(building) = selected
++                .iter()
++                .min_by_key(|x| waiting_at(state, x))
++                .copied()
++            else {
++                return false;
++            };
++            let waiting = waiting_at(state, &building);
++            if waiting >= LONGEST {
++                return true;
++            }
++            if waiting == 0 {
++                state.told_research.push((building, what, frame));
++                let commands = order_everyone(
++                    command,
++                    &self.unique_ids(&shown),
++                    false,
++                    &[self.unique_ids(&[building])],
++                );
++                debug!("{what:?} begins");
++                state.queue.extend(commands);
++                return true;
++            }
++            let cost = what.cost(game, player);
++            if game.minerals(player) < cost.0 || game.gas(player) < cost.1 {
++                // The game says so for the command.
++                return false;
++            }
++            game.set_minerals(player, game.minerals(player) - cost.0);
++            game.set_gas(player, game.gas(player) - cost.1);
++            debug!("{what:?} waits behind {waiting}, for {cost:?}");
++            state.research.push(Queued {
++                building,
++                what,
++                cost,
++                told: None,
++            });
++            true
++        }
++    }
++
++    unsafe fn call_off_research(&self, state: &mut State, at: usize, player: u8) {
++        unsafe {
++            let off = state.research.remove(at);
++            let game = Game::from_ptr(self.game());
++            game.set_minerals(player, game.minerals(player) + off.cost.0);
++            game.set_gas(player, game.gas(player) + off.cost.1);
++            debug!("{:?} is off, {:?} back", off.what, off.cost);
++        }
++    }
++
++    /// Calls off what is `place`th behind what a building is at work on.
++    pub(super) unsafe fn cancel_queued_research(&self, building: Unit, place: usize, player: u8) {
++        unsafe {
++            let state = &mut *self.offline_tweaks.state.lock();
++            let at = state
++                .research
++                .iter()
++                .enumerate()
++                .filter(|x| x.1.building.unit() == *building)
++                .nth(place)
++                .filter(|x| x.1.told.is_none())
++                .map(|x| x.0);
++            if let Some(at) = at {
++                self.call_off_research(state, at, player);
++            }
++        }
++    }
++
++    /// Has every building that is done with its research begin the next.
++    pub(super) unsafe fn run_research(&self, player: u8) {
++        unsafe {
++            let state = &mut *self.offline_tweaks.state.lock();
++            let frame = (*self.game()).frame_count;
++            state.told_research.retain(|x| frame < x.2 + COMMAND_DELAY);
++            let mut i = 0;
++            while i < state.research.len() {
++                let x = state.research[i];
++                let gone = !x.building.is_current()
++                    || (*x.building.unit()).player != player
++                    || (*x.building.unit()).order == bw_dat::order::DIE.0;
++                // The game took the command and not what it is for.
++                let refused = x.told.is_some_and(|x| frame >= x + 4 * COMMAND_DELAY);
++                if gone || refused {
++                    self.call_off_research(state, i, player);
++                    continue;
++                }
++                i += 1;
++            }
++            let mut begun: Vec<SelectedUnit> = Vec::new();
++            for i in 0..state.research.len() {
++                let x = state.research[i];
++                let Some(unit) = Unit::from_ptr(x.building.unit()) else {
++                    continue;
++                };
++                if begun.iter().any(|y| y.unit() == *unit) {
++                    continue;
++                }
++                begun.push(x.building);
++                let told = state.told_research.iter().any(|y| y.0.unit() == *unit);
++                if x.told.is_some() || told || is_researching(unit) || !is_able(unit) {
++                    continue;
++                }
++                state.research[i].told = Some(frame);
++                state.told_research.push((x.building, x.what, frame));
++                let shown = self.unique_ids(&self.game_selection());
++                let lot = self.unique_ids(&[x.building]);
++                debug!("Next in the queue: {:?}", x.what);
++                state
++                    .queue
++                    .extend(order_everyone(&x.what.command(), &shown, false, &[lot]));
++            }
++        }
++    }
++
++    /// Gives back what was taken for research that a command of the player's now begins, right before
++    /// the game takes it.
++    pub(super) unsafe fn pay_for_research(&self, state: &mut State, command: &[u8], player: u8) {
++        unsafe {
++            let Some(what) = Research::of(command) else {
++                return;
++            };
++            if let Some(at) = state
++                .research
++                .iter()
++                .position(|x| x.what == what && x.told.is_some())
++            {
++                self.call_off_research(state, at, player);
++            }
++        }
++    }
++
++    /// What each building has queued.
++    pub(super) unsafe fn queued_research(&self) -> Vec<(Unit, Research)> {
++        let state = self.offline_tweaks.state.lock();
++        state
++            .research
++            .iter()
++            .filter(|x| x.building.is_current())
++            .filter_map(|x| Some((unsafe { Unit::from_ptr(x.building.unit()) }?, x.what)))
++            .collect()
++    }
++
++    /// Asks the game about a button for research. For a building that is at work on some, as if it
++    /// weren't, so that more can be ordered.
++    pub(in crate::bw_scr) unsafe fn with_lab_free(
++        &self,
++        param: usize,
++        unit: *mut crate::bw::Unit,
++        is_upgrade: bool,
++        ask: impl FnOnce() -> usize,
++    ) -> usize {
++        /// The button is there, but can't be used.
++        const OFF: usize = u32::MAX as usize;
++        unsafe {
++            let own = self
++                .tweaked_player()
++                .filter(|_| {
++                    !self
++                        .offline_tweaks
++                        .in_step
++                        .load(std::sync::atomic::Ordering::Relaxed)
++                })
++                .and_then(|player| Unit::from_ptr(unit).filter(|x| x.player() == player));
++            let Some(lab) = own.filter(|x| x.id().is_building()) else {
++                return ask();
++            };
++            let building = &raw mut (**lab).unit_specific.building;
++            let (tech, upgrade) = ((*building).tech, (*building).upgrade);
++            (*building).tech = NO_TECH.into();
++            (*building).upgrade = NO_UPGRADE.into();
++            let answer = ask();
++            (*building).tech = tech;
++            (*building).upgrade = upgrade;
++            if answer as i32 != 1 {
++                return answer;
++            }
++            let what = match is_upgrade {
++                true => Research::Upgrade(UpgradeId(param as u16)),
++                false => Research::Tech(TechId(param as u16)),
++            };
++            let state = self.offline_tweaks.state.lock();
++            let ordered = state.research.iter().any(|x| x.what == what)
++                || state.told_research.iter().any(|x| x.1 == what);
++            let full = waiting_at(&state, &SelectedUnit::of(unit)) >= LONGEST;
++            if ordered || full { OFF } else { answer }
++        }
++    }
++
++    /// The functions that decide on the buttons for upgrades and for technologies.
++    pub(in crate::bw_scr) unsafe fn research_button_conditions(&self) -> [Option<usize>; 2] {
++        let find = |card: UnitId, param: u16| unsafe {
++            self.buttons_of_card(card.0.into())?
++                .iter()
++                .find(|x| x.condition_param == param && x.action_param == param)
++                .map(|x| x.condition)
++                .filter(|x| *x != 0)
++        };
++        let found = [
++            find(unit::ENGINEERING_BAT, bw_dat::upgrade::INFANTRY_WEAPONS.0),
++            find(unit::SCIENCE_FACILITY, bw_dat::tech::EMP_SHOCKWAVE.0),
++        ];
++        if found.contains(&None) || found[0] == found[1] {
++            warn!("Could not find what decides on research buttons: {found:x?}");
++            return [None, None];
++        }
++        found
++    }
++}
 diff --git a/game/src/bw_scr/offline_tweaks/response.rs b/game/src/bw_scr/offline_tweaks/response.rs
 new file mode 100644
 index 0000000..3b50a81
@@ -11000,12 +12589,252 @@ index 0000000..3b50a81
 +        }
 +    }
 +}
+diff --git a/game/src/bw_scr/offline_tweaks/routes.rs b/game/src/bw_scr/offline_tweaks/routes.rs
+new file mode 100644
+index 0000000..ebdb2de
+--- /dev/null
++++ b/game/src/bw_scr/offline_tweaks/routes.rs
+@@ -0,0 +1,234 @@
++//! The shortest way around what stands on a map, for units that can't go straight to where they are
++//! sent. The game's own ways go through a few points of each region of the map, and are now and then
++//! more than twice as long.
++//!
++//! They are looked for on a thread of their own, so that no frame has to wait for one: until a unit
++//! has its way it goes the game's.
++
++use std::cmp::Reverse;
++use std::collections::BinaryHeap;
++use std::sync::Arc;
++use std::sync::mpsc::{Receiver, Sender, channel};
++
++use super::movement::{Ground, Point, SQUARE, Size, distance};
++
++/// How many squares are looked at for one way before it is left to the game.
++const MOST_SQUARES: usize = 200_000;
++/// How far from what is in the way a unit stays where it can.
++const ROOM: i32 = 5;
++/// How close to a place that nothing can stand on counts as there.
++const NEAR: f32 = 48.0;
++
++pub(super) struct Request {
++    /// Which unit it is for.
++    pub unit: usize,
++    pub size: Size,
++    pub from: Point,
++    pub to: Point,
++    pub ground: Arc<Ground>,
++    /// What stands on the ground and stays: left, top, right and bottom.
++    pub buildings: Arc<Vec<[i32; 4]>>,
++}
++
++pub(super) struct Route {
++    pub unit: usize,
++    pub to: Point,
++    /// Where it turns, without where it starts. None if there is no way.
++    pub points: Vec<Point>,
++}
++
++/// The thread that looks for ways.
++pub(super) struct Finder {
++    requests: Sender<Request>,
++    pub routes: Receiver<Route>,
++}
++
++impl Finder {
++    pub fn new() -> Finder {
++        let (requests, asked) = channel::<Request>();
++        let (found, routes) = channel();
++        let work = move || {
++            let mut last: Option<(Arc<Ground>, Arc<Vec<[i32; 4]>>, Ground)> = None;
++            while let Ok(request) = asked.recv() {
++                let known = last.as_ref().is_some_and(|x| {
++                    Arc::ptr_eq(&x.0, &request.ground) && Arc::ptr_eq(&x.1, &request.buildings)
++                });
++                if !known {
++                    let ground = request.ground.with(&request.buildings);
++                    last = Some((request.ground.clone(), request.buildings.clone(), ground));
++                }
++                let Some((_, _, ground)) = &last else {
++                    continue;
++                };
++                // Not too close around corners, where there is room for that.
++                let size = request.size;
++                let points = find(ground, &size.grown(ROOM), request.from, request.to)
++                    .or_else(|| find(ground, &size, request.from, request.to));
++                let route = Route {
++                    unit: request.unit,
++                    to: request.to,
++                    points: points.unwrap_or_default(),
++                };
++                if found.send(route).is_err() {
++                    break;
++                }
++            }
++        };
++        let thread = std::thread::Builder::new().name("Unit routes".into());
++        if let Err(e) = thread.spawn(work) {
++            warn!("No thread for the ways of units: {e}");
++        }
++        Finder { requests, routes }
++    }
++
++    pub fn ask(&self, request: Request) {
++        // Without the thread everyone goes the game's way.
++        let _ = self.requests.send(request);
++    }
++}
++
++/// The places to turn at on the shortest way, ending with `to` or close to it.
++pub(super) fn find(ground: &Ground, size: &Size, from: Point, to: Point) -> Option<Vec<Point>> {
++    const STRAIGHT: u32 = 10;
++    const DIAGONAL: u32 = 14;
++    const AROUND: [(i32, i32); 8] = [
++        (1, 0),
++        (0, 1),
++        (-1, 0),
++        (0, -1),
++        (1, 1),
++        (1, -1),
++        (-1, 1),
++        (-1, -1),
++    ];
++    let cell = |at: Point| (at.0 / SQUARE, at.1 / SQUARE);
++    let middle = |at: Point| (at.0 * SQUARE + SQUARE / 2, at.1 * SQUARE + SQUARE / 2);
++    let is_in = |at: Point| (0..ground.width).contains(&at.0) && (0..ground.height).contains(&at.1);
++    let index = |at: Point| (at.1 * ground.width + at.0) as usize;
++    let (start, end) = (cell(from), cell(to));
++    if !is_in(start) || !is_in(end) {
++        return None;
++    }
++    let can_stand = ground.is_free(size, middle(end));
++    let is_there = |at: Point| match can_stand {
++        true => at == end,
++        false => distance(middle(at), to) < NEAR,
++    };
++    let left = |at: Point| {
++        let (x, y) = ((at.0 - end.0).unsigned_abs(), (at.1 - end.1).unsigned_abs());
++        STRAIGHT * x.max(y) + (DIAGONAL - STRAIGHT) * x.min(y)
++    };
++    // Close to something a unit may stand where it couldn't go through with room to spare.
++    let is_free = |at: Point| {
++        ground.is_free(size, middle(at)) || distance(middle(at), from) < 2.0 * SQUARE as f32
++    };
++    let mut best = vec![(u32::MAX, 0u32); (ground.width * ground.height) as usize];
++    best[index(start)] = (0, index(start) as u32);
++    let mut open = BinaryHeap::from([Reverse((left(start), 0u32, start))]);
++    let mut looked_at = 0;
++    let mut there = None;
++    while let Some(Reverse((_, cost, at))) = open.pop() {
++        if cost > best[index(at)].0 {
++            continue;
++        }
++        if is_there(at) {
++            there = Some(at);
++            break;
++        }
++        looked_at += 1;
++        if looked_at > MOST_SQUARES {
++            return None;
++        }
++        for (dx, dy) in AROUND {
++            let next = (at.0 + dx, at.1 + dy);
++            if !is_in(next) {
++                continue;
++            }
++            let cost = cost
++                + match dx != 0 && dy != 0 {
++                    true => DIAGONAL,
++                    false => STRAIGHT,
++                };
++            // Not over a corner between two squares.
++            let cuts =
++                dx != 0 && dy != 0 && !(is_free((at.0 + dx, at.1)) && is_free((at.0, at.1 + dy)));
++            if cost < best[index(next)].0 && !cuts && is_free(next) {
++                best[index(next)] = (cost, index(at) as u32);
++                open.push(Reverse((cost + left(next), cost, next)));
++            }
++        }
++    }
++    let there = there?;
++    let mut way = vec![if can_stand { to } else { middle(there) }];
++    let mut at = index(there);
++    while at != index(start) {
++        at = best[at].1 as usize;
++        let at = at as i32;
++        way.push(middle((at % ground.width, at / ground.width)));
++    }
++    if let Some(first) = way.last_mut() {
++        *first = from;
++    }
++    way.reverse();
++    // Only where it has to turn.
++    let mut points = Vec::new();
++    let mut i = 0;
++    while i + 1 < way.len() {
++        let mut next = i + 1;
++        while next + 1 < way.len() && ground.is_line_free(size, way[i], way[next + 1]) {
++            next += 1;
++        }
++        points.push(way[next]);
++        i = next;
++    }
++    Some(points)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    const UNIT: Size = Size {
++        left: 11,
++        top: 11,
++        right: 11,
++        bottom: 11,
++    };
++
++    #[test]
++    fn the_way_goes_through_the_gap_nearest_by() {
++        // A wall down the middle with gaps near its top and at its bottom.
++        let ground = Ground::new(60, 60, |x, y| {
++            x != 30 || (6..12).contains(&y) || (52..58).contains(&y)
++        });
++        let points = find(&ground, &UNIT, (100, 240), (400, 240)).unwrap();
++        assert_eq!(points.last(), Some(&(400, 240)));
++        assert!(points.iter().all(|x| x.1 <= 240));
++        let (mut at, mut length) = ((100, 240), 0.0);
++        for &next in &points {
++            assert!(ground.is_line_free(&UNIT, at, next));
++            length += distance(at, next);
++            at = next;
++        }
++        // Hardly longer than right around both corners of the gap.
++        let best = distance((100, 240), (228, 84)) + 32.0 + distance((260, 84), (400, 240));
++        assert!(length < best * 1.02, "{length} for {best}: {points:?}");
++        // Straight if nothing is in the way.
++        let points = find(&ground, &UNIT, (100, 240), (100, 400)).unwrap();
++        assert_eq!(points, [(100, 400)]);
++    }
++
++    #[test]
++    fn a_way_leads_up_to_a_building_and_around_others() {
++        let open = Ground::new(60, 60, |_, _| true);
++        let ground = open.with(&[[200, 0, 260, 400]]);
++        let points = find(&ground, &UNIT, (100, 100), (400, 100)).unwrap();
++        assert!(points.iter().any(|x| x.1 > 400), "{points:?}");
++        let to = (230, 200);
++        let points = find(&ground, &UNIT, (100, 200), to).unwrap();
++        assert!(distance(*points.last().unwrap(), to) < NEAR);
++        // Walled in.
++        let ground = open.with(&[[200, 0, 260, 480]]);
++        assert!(find(&ground, &UNIT, (100, 100), (400, 100)).is_none());
++    }
++}
 diff --git a/game/src/bw_scr/offline_tweaks/self_test.rs b/game/src/bw_scr/offline_tweaks/self_test.rs
 new file mode 100644
-index 0000000..3a6af73
+index 0000000..adb0e97
 --- /dev/null
 +++ b/game/src/bw_scr/offline_tweaks/self_test.rs
-@@ -0,0 +1,1326 @@
+@@ -0,0 +1,1330 @@
 +//! A match that tries the tweaks out by itself, for a debug build started with
 +//! `SB_TWEAKS_TEST=1`: the local player gets an army and a Defiler, and what becomes of them is
 +//! logged.
@@ -11056,6 +12885,10 @@ index 0000000..3a6af73
 +                | "research"
 +        ) {
 +            unsafe { self.run_controls_test(&WHICH) };
++            return;
++        }
++        if super::self_test_army::has(&WHICH) {
++            unsafe { self.run_army_test(&WHICH) };
 +            return;
 +        }
 +        let consume_only = *WHICH == "consume";
@@ -12304,7 +14137,7 @@ index 0000000..3a6af73
 +    /// Creates a unit out of nothing. Asked for from outside, the game holds every one of its
 +    /// threads for half a second for it, and now and then never lets them go: a test that stops
 +    /// here has to be run again. Units the game itself makes don't do this.
-+    unsafe fn create_test_unit(&self, id: UnitId, x: i32, y: i32, player: u8) {
++    pub(super) unsafe fn create_test_unit(&self, id: UnitId, x: i32, y: i32, player: u8) {
 +        unsafe {
 +            let Some([create, pre, post]) = self.test_unit_creation else {
 +                return;
@@ -12329,6 +14162,525 @@ index 0000000..3a6af73
 +                id.0,
 +                started.elapsed()
 +            );
++        }
++    }
++}
+diff --git a/game/src/bw_scr/offline_tweaks/self_test_army.rs b/game/src/bw_scr/offline_tweaks/self_test_army.rs
+new file mode 100644
+index 0000000..a7d858b
+--- /dev/null
++++ b/game/src/bw_scr/offline_tweaks/self_test_army.rs
+@@ -0,0 +1,513 @@
++//! More matches that try the tweaks out by themselves, as those of `self_test`: how units walk and
++//! make room, spells of several casters, research in a queue, and the buttons after a key.
++
++use bw_dat::{Game, tech, upgrade};
++
++use super::*;
++use crate::debug_control::{DebugInputEvent as Event, DebugMouseButton as Button, post_input};
++
++/// What there was to walk for each unit that was sent off.
++struct Walk {
++    unit: SelectedUnit,
++    from: (i32, i32),
++    to: (i32, i32),
++    last: (i32, i32),
++    length: f32,
++    turns: u32,
++    facing: u8,
++    arrived: Option<u32>,
++}
++
++unsafe impl Send for Walk {}
++
++static WALKS: Mutex<Vec<Walk>> = Mutex::new(Vec::new());
++static START: Mutex<Option<(i32, i32)>> = Mutex::new(None);
++
++fn far(a: (i32, i32), b: (i32, i32)) -> f32 {
++    ((a.0 - b.0) as f32).hypot((a.1 - b.1) as f32)
++}
++
++fn key(vkey: u16) -> Vec<Event> {
++    vec![
++        Event::Key { vkey, down: true },
++        Event::Wait { ms: 30 },
++        Event::Key { vkey, down: false },
++    ]
++}
++
++fn post(events: Vec<Event>) {
++    std::thread::spawn(move || post_input(&events));
++}
++
++pub(super) fn has(which: &str) -> bool {
++    matches!(
++        which,
++        "walk" | "yield" | "stuck" | "energy" | "scans" | "upgrades" | "labs" | "counts"
++    )
++}
++
++fn player_race(bw: &BwScr, player: u8) -> u8 {
++    unsafe { (*bw.players().add(player.into())).race }
++}
++
++impl BwScr {
++    pub(super) unsafe fn run_army_test(&self, which: &str) {
++        unsafe {
++            let bw_game = &*self.game();
++            let game = Game::from_ptr(self.game());
++            let frame = bw_game.frame_count;
++            let player = self.local_unique_player_id.resolve() as u8;
++            let start = *START.lock().get_or_insert_with(|| {
++                self.active_units()
++                    .find(|x| x.player() == player && x.id().is_town_hall())
++                    .map(|x| (i32::from(x.position().x), i32::from(x.position().y)))
++                    .unwrap_or_default()
++            });
++            let side = match start.0 > i32::from(bw_game.map_width_tiles) * 16 {
++                true => -1,
++                false => 1,
++            };
++            let at = |unit: &Unit| {
++                let at = unit.position();
++                (i32::from(at.x), i32::from(at.y))
++            };
++            let own = |id: UnitId| -> Vec<Unit> {
++                self.active_units()
++                    .filter(|x| x.player() == player && x.id() == id)
++                    .collect()
++            };
++            let select = |units: Vec<Unit>| {
++                self.select_everyone(units.iter().map(|x| SelectedUnit::of(**x)).collect(), false);
++            };
++            let window = |(x, y): (i32, i32)| -> (i32, i32) {
++                let mut client: RECT = std::mem::zeroed();
++                if let Some(window) = crate::forge::debug_window_handle() {
++                    GetClientRect(window as HWND, &mut client);
++                }
++                let view = self.view_area();
++                let (scale, left) = self
++                    .view_in_window(client.right, client.bottom)
++                    .unwrap_or((1.0, 0.0));
++                (
++                    ((x - view[0]) as f32 / scale + left) as i32,
++                    ((y - view[1]) as f32 / scale) as i32,
++                )
++            };
++            let click = |place: (i32, i32)| {
++                let (x, y) = window(place);
++                let button = Button::Left;
++                let press = |down| Event::MouseButton { x, y, button, down };
++                vec![
++                    Event::MouseMove { x, y },
++                    Event::Wait { ms: 30 },
++                    press(true),
++                    Event::Wait { ms: 30 },
++                    press(false),
++                ]
++            };
++            let buttons = || -> Vec<(u16, u16, bool)> {
++                bw::iter_dialogs(self.resolve_first_dialog())
++                    .find(|x| x.as_control().string() == "StatBtn")
++                    .iter()
++                    .flat_map(|x| x.children())
++                    .filter(|x| !x.is_hidden())
++                    .filter_map(|x| {
++                        let button = x.user_pointer() as *const GameButton;
++                        (!button.is_null() && button.is_aligned()).then(|| {
++                            let on = (**x).flags & 0x2 == 0;
++                            ((*button).position, (*button).action_param, on)
++                        })
++                    })
++                    .collect()
++            };
++            let money = || (game.minerals(player), game.gas(player));
++            if frame == 20 {
++                game.set_minerals(player, 5000);
++                game.set_gas(player, 5000);
++            }
++            match which {
++                // Off from the base in twelve directions, each to where one can walk.
++                "walk" => {
++                    if frame == 24 {
++                        for i in 0..8 {
++                            let (x, y) = (
++                                start.0 + side * (100 + i % 4 * 30),
++                                start.1 + 90 + i / 4 * 30,
++                            );
++                            self.create_test_unit(unit::SCV, x, y, player);
++                        }
++                    }
++                    if frame == 60 {
++                        let pathing = self.pathing();
++                        let region = |x: i32, y: i32| {
++                            let paths = bw_dat::Pathing::from_ptr(pathing.cast());
++                            let point = bw::Point {
++                                x: x as i16,
++                                y: y as i16,
++                            };
++                            paths.region_for_point(&point).map(|x| (**x).group)
++                        };
++                        let home = region(start.0 + side * 100, start.1 + 90);
++                        let (width, height) = (
++                            i32::from(bw_game.map_width_tiles) * 32,
++                            i32::from(bw_game.map_height_tiles) * 32,
++                        );
++                        let mut places = Vec::new();
++                        for i in 0..40 {
++                            let turn = i as f32 * 2.399;
++                            let reach = 500.0 + i as f32 * 45.0;
++                            let (x, y) = (
++                                start.0 + (turn.cos() * reach) as i32,
++                                start.1 + (turn.sin() * reach) as i32,
++                            );
++                            let inside =
++                                (80..width - 80).contains(&x) && (80..height - 120).contains(&y);
++                            if inside && region(x, y) == home {
++                                places.push((x, y));
++                            }
++                        }
++                        let mut walks = WALKS.lock();
++                        for (unit, to) in own(unit::SCV).into_iter().zip(places) {
++                            let best = {
++                                let state = self.offline_tweaks.state.lock();
++                                let movement = &state.movement;
++                                movement.shortest(unit::SCV, at(&unit), to)
++                            };
++                            debug!("Best to {to:?}: {best:?}");
++                            self.order_now(unit, order::MOVE, to);
++                            walks.push(Walk {
++                                unit: SelectedUnit::of(*unit),
++                                from: at(&unit),
++                                to,
++                                last: at(&unit),
++                                length: 0.0,
++                                turns: 0,
++                                facing: (**unit).flingy.facing_direction,
++                                arrived: None,
++                            });
++                        }
++                    }
++                    for walk in WALKS.lock().iter_mut().filter(|x| x.arrived.is_none()) {
++                        let Some(unit) = Unit::from_ptr(walk.unit.unit()) else {
++                            continue;
++                        };
++                        let now = at(&unit);
++                        let facing = (**unit).flingy.facing_direction;
++                        walk.length += far(walk.last, now);
++                        let turn = facing.wrapping_sub(walk.facing) as i8;
++                        walk.turns += u32::from(turn.unsigned_abs());
++                        if frame > 60 && frame.is_multiple_of(12) {
++                            let bw = &**unit;
++                            let path = bw.path;
++                            let way = (!path.is_null()).then(|| {
++                                let way = (*path).header.allocated;
++                                (
++                                    (way.next_pos.x, way.next_pos.y),
++                                    (way.end.x, way.end.y),
++                                    (*path).dodge_unit_uid,
++                                    (*path).collision_recheck_timer,
++                                    (*path).unk1c,
++                                )
++                            });
++                            debug!(
++                                "Trace {:?} step {}: at {now:?}, speed {}, state {}, way {way:?}, waypoint {:?}",
++                                walk.to,
++                                frame - 60,
++                                bw.flingy.current_speed,
++                                bw.movement_state,
++                                (
++                                    bw.flingy.next_move_waypoint.x,
++                                    bw.flingy.next_move_waypoint.y
++                                ),
++                            );
++                        }
++                        walk.last = now;
++                        walk.facing = facing;
++                        if frame > 64 && unit.order() != order::MOVE {
++                            walk.arrived = Some(frame - 60);
++                            debug!(
++                                "Walk to {:?}: {} steps, {:.0} pixels for {:.0}, turned {} degrees, ended \
++                                 {:.0} away",
++                                walk.to,
++                                frame - 60,
++                                walk.length,
++                                far(walk.from, walk.to),
++                                walk.turns * 360 / 256,
++                                far(now, walk.to),
++                            );
++                        }
++                    }
++                }
++                // A tank through a crowd of marines that stand around.
++                "yield" => {
++                    if frame == 24 {
++                        for i in 0..9 {
++                            let (x, y) = (
++                                start.0 + side * (190 + i % 3 * 22),
++                                start.1 - 46 + i / 3 * 26,
++                            );
++                            self.create_test_unit(unit::MARINE, x, y, player);
++                        }
++                        self.create_test_unit(
++                            unit::GOLIATH,
++                            start.0 + side * 110,
++                            start.1 - 20,
++                            player,
++                        );
++                    }
++                    let Some(tank) = own(unit::GOLIATH).first().copied() else {
++                        return;
++                    };
++                    if frame == 60 {
++                        self.order_now(tank, order::MOVE, (start.0 + side * 420, start.1 - 20));
++                    }
++                    if frame == 200 {
++                        // All of them to one place, where they have to come to rest.
++                        for x in own(unit::MARINE) {
++                            self.order_now(x, order::MOVE, (start.0 + side * 330, start.1 + 100));
++                        }
++                    }
++                    if frame > 60 && frame < 400 && frame.is_multiple_of(8) {
++                        let moving = own(unit::MARINE)
++                            .iter()
++                            .filter(|x| x.order() == order::MOVE)
++                            .count();
++                        let passing = own(unit::MARINE)
++                            .iter()
++                            .filter(|x| (****x).flags & 0x80_0000 != 0)
++                            .count();
++                        debug!(
++                            "Yield, step {}: {passing} pass through, goliath at {:?} on order {:x}, {moving} marines move",
++                            frame - 60,
++                            (at(&tank).0 - start.0, at(&tank).1 - start.1),
++                            tank.order().0
++                        );
++                    }
++                }
++                // Clicks on how many workers are idle, and on how large the army is.
++                "counts" => {
++                    let soldier = match player_race(self, player) {
++                        bw::RACE_ZERG => unit::HYDRALISK,
++                        bw::RACE_PROTOSS => unit::ZEALOT,
++                        _ => unit::MARINE,
++                    };
++                    if frame == 24 {
++                        for i in 0..3 {
++                            self.create_test_unit(
++                                soldier,
++                                start.0 + side * (190 + i * 40),
++                                start.1 - 40,
++                                player,
++                            );
++                        }
++                    }
++                    let press = |x: i32| {
++                        let mut client: RECT = std::mem::zeroed();
++                        if let Some(window) = crate::forge::debug_window_handle() {
++                            GetClientRect(window as HWND, &mut client);
++                        }
++                        let (x, y) = (x * client.bottom / 1080, 690 * client.bottom / 1080);
++                        let button = Button::Left;
++                        vec![
++                            Event::MouseMove { x, y },
++                            Event::Wait { ms: 60 },
++                            Event::MouseButton {
++                                x,
++                                y,
++                                button,
++                                down: true,
++                            },
++                            Event::Wait { ms: 60 },
++                            Event::MouseButton {
++                                x,
++                                y,
++                                button,
++                                down: false,
++                            },
++                        ]
++                    };
++                    match frame {
++                        60 | 100 => post(press(75)),
++                        140 | 220 => post(press(210)),
++                        // The only one that is picked goes back to work, so it isn't counted.
++                        _ => (),
++                    }
++                    if matches!(frame, 50 | 90 | 130 | 170 | 250) {
++                        let selected: Vec<_> = self
++                            .game_selection()
++                            .iter()
++                            .filter_map(|x| Unit::from_ptr(x.unit()))
++                            .map(|x| (x.id().0, at(&x)))
++                            .collect();
++                        debug!("Counts, frame {frame}: selected {selected:?}");
++                    }
++                }
++                // An SCV that places buildings, and the army's key right then.
++                "stuck" => {
++                    if frame == 24 {
++                        for i in 0..3 {
++                            self.create_test_unit(
++                                unit::MARINE,
++                                start.0 + side * (170 + i * 30),
++                                start.1 + 120,
++                                player,
++                            );
++                        }
++                    }
++                    match frame {
++                        40 | 140 | 240 => select(own(unit::SCV)[..1].to_vec()),
++                        // Basic buildings, a depot.
++                        48 | 148 | 248 => post(key(0x42)),
++                        54 | 154 => post(key(0x53)),
++                        // Put up, so that the SCV is at work.
++                        254 => post(key(0x53)),
++                        262 => post(click((start.0 + side * 230, start.1 - 60))),
++                        62 | 330 => {
++                            debug!("Buttons before the army's key: {:?}", buttons());
++                            self.offline_tweaks
++                                .action
++                                .store(Action::Army as u8, Ordering::Relaxed);
++                        }
++                        162 => self.run_hud_action(
++                            crate::bw_scr::draw_overlay::tweaks_hud::HudAction::Army {
++                                center: false,
++                            },
++                        ),
++                        80 | 180 | 350 => debug!(
++                            "Buttons after it: {:?}, {} units selected, aiming {}",
++                            buttons(),
++                            self.game_selection().len(),
++                            self.is_aiming()
++                        ),
++                        _ => (),
++                    }
++                }
++                // Four templars, of which the first has no energy.
++                "energy" => {
++                    if frame == 24 {
++                        for i in 0..4 {
++                            self.create_test_unit(
++                                unit::HIGH_TEMPLAR,
++                                start.0 + side * (170 + i * 40),
++                                start.1 - 60,
++                                player,
++                            );
++                        }
++                        game.set_tech_level(player, tech::PSIONIC_STORM, 1);
++                    }
++                    let mut templars = own(unit::HIGH_TEMPLAR);
++                    templars.sort_by_key(|x| (at(x).0 - start.0).abs());
++                    if frame == 30 {
++                        for (x, energy) in templars.iter().zip([10, 80, 160, 80]) {
++                            (***x).energy = energy * 256;
++                        }
++                    }
++                    if frame == 40 {
++                        select(templars.clone());
++                    }
++                    // T five times over, each with a click, though there is energy for four.
++                    if (60..135).contains(&frame) && (frame - 60) % 15 == 0 {
++                        post(key(0x54));
++                    }
++                    if (66..141).contains(&frame) && (frame - 66) % 15 == 0 {
++                        let i = (frame as i32 - 66) / 15;
++                        post(click((start.0 + side * (170 + i * 45), start.1 + 90)));
++                    }
++                    if frame >= 56 && frame < 300 && frame.is_multiple_of(12) {
++                        debug!(
++                            "Energy, frame {frame}: {:?}, buttons {:?}",
++                            templars
++                                .iter()
++                                .map(|x| (x.energy() / 256, x.order().0))
++                                .collect::<Vec<_>>(),
++                            buttons()
++                        );
++                    }
++                }
++                // Three comsats, one spent.
++                "scans" => {
++                    if frame == 24 {
++                        for i in 0..3 {
++                            self.create_test_unit(
++                                unit::COMSAT_STATION,
++                                start.0 + side * (180 + i * 80),
++                                start.1 + 80,
++                                player,
++                            );
++                        }
++                    }
++                    let scans = own(unit::COMSAT_STATION);
++                    if frame == 40 {
++                        for (x, energy) in scans.iter().zip([12, 62, 120]) {
++                            (***x).energy = energy * 256;
++                        }
++                        select(scans.clone());
++                    }
++                    if (60..140).contains(&frame) && (frame - 60) % 20 == 0 {
++                        // With the game's own keys and StarCraft II's.
++                        post([key(0x53), key(0x43)].concat());
++                    }
++                    if (68..148).contains(&frame) && (frame - 68) % 20 == 0 {
++                        post(click((start.0 + side * 200, start.1 - 80)));
++                    }
++                    if frame >= 40 && frame < 200 && frame.is_multiple_of(10) {
++                        debug!(
++                            "Scans, frame {frame}: {:?}, buttons {:?}, aiming {}",
++                            scans.iter().map(|x| x.energy() / 256).collect::<Vec<_>>(),
++                            buttons(),
++                            self.is_aiming()
++                        );
++                    }
++                }
++                // One engineering bay with everything queued, or two that share the work.
++                "upgrades" | "labs" => {
++                    if frame == 24 {
++                        for i in 0..if which == "labs" { 2 } else { 1 } {
++                            self.create_test_unit(
++                                unit::ENGINEERING_BAT,
++                                start.0 + side * (200 + i * 140),
++                                start.1 + 60,
++                                player,
++                            );
++                        }
++                    }
++                    let bays = own(unit::ENGINEERING_BAT);
++                    let quick = || {
++                        self.offline_tweaks.state.lock().debug = Some(DebugTools {
++                            quick_building: true,
++                            ..Default::default()
++                        });
++                    };
++                    match frame {
++                        40 => select(bays.clone()),
++                        // Weapons, weapons again, and armor.
++                        60 | 72 => post(key(0x57)),
++                        90 => post(key(0x41)),
++                        // Armor off, and on again.
++                        130 if which == "upgrades" => post(key(0x1b)),
++                        160 if which == "upgrades" => post(key(0x41)),
++                        240 => quick(),
++                        _ => (),
++                    }
++                    if frame >= 50 && frame < 330 && frame.is_multiple_of(10) {
++                        let state = self.offline_tweaks.state.lock();
++                        let waiting: Vec<_> = state.research.iter().map(|x| x.what).collect();
++                        drop(state);
++                        debug!(
++                            "Labs, frame {frame}: {:?}, waiting {waiting:?}, levels {} and {}, money {:?}, \
++                             buttons {:?}",
++                            bays.iter()
++                                .map(|x| x.upgrade_in_progress().map(|x| x.0))
++                                .collect::<Vec<_>>(),
++                            game.upgrade_level(player, upgrade::INFANTRY_WEAPONS),
++                            game.upgrade_level(player, upgrade::INFANTRY_ARMOR),
++                            money(),
++                            buttons()
++                        );
++                    }
++                }
++                _ => (),
++            }
 +        }
 +    }
 +}
@@ -12539,7 +14891,7 @@ index 0000000..87587f3
 +    }
 +}
 diff --git a/game/src/bw_scr/patching.rs b/game/src/bw_scr/patching.rs
-index 8a4321a..3e2e094 100644
+index 8a4321a..8e7252e 100644
 --- a/game/src/bw_scr/patching.rs
 +++ b/game/src/bw_scr/patching.rs
 @@ -92,6 +92,9 @@ impl BwScr {
@@ -12565,7 +14917,7 @@ index 8a4321a..3e2e094 100644
                      self.is_processing_game_commands
                          .store(was_processing, Ordering::Relaxed);
                      if alliance_or_vision_seen && (command_user as usize) < 12 {
-@@ -646,6 +654,44 @@ impl BwScr {
+@@ -646,6 +654,62 @@ impl BwScr {
                  address,
              );
  
@@ -12595,6 +14947,24 @@ index 8a4321a..3e2e094 100644
 +                        address - base,
 +                    );
 +                }
++                for (address, is_upgrade) in self
++                    .research_button_conditions()
++                    .into_iter()
++                    .zip([true, false])
++                {
++                    let Some(address) = address else {
++                        continue;
++                    };
++                    exe.hook_closure_address(
++                        ButtonCondition,
++                        move |param, player, unit, orig| {
++                            self.with_lab_free(param, unit, is_upgrade, || {
++                                orig(param, player, unit)
++                            })
++                        },
++                        address - base,
++                    );
++                }
 +            }
 +            if let Some(address) = self.clamp_zoom {
 +                exe.hook_closure_address(
@@ -12610,7 +14980,7 @@ index 8a4321a..3e2e094 100644
              let address = self.update_game_screen_size as usize - base;
              exe.hook_closure_address(
                  UpdateGameScreenSize,
-@@ -1054,7 +1100,10 @@ impl BwScr {
+@@ -1054,7 +1118,10 @@ impl BwScr {
                  let address = self.sound.play_address() - base;
                  exe.hook_closure_address(
                      PlaySound,
@@ -12622,7 +14992,7 @@ index 8a4321a..3e2e094 100644
                          #[cfg(debug_assertions)]
                          crate::rollback_probe::note_play_sound();
                          // During a rollback tick the engine decides which requests are new once
-@@ -1120,7 +1169,9 @@ impl BwScr {
+@@ -1120,7 +1187,9 @@ impl BwScr {
                      exe.hook_closure_address(
                          ActivateSelectionHotkey,
                          move |group, orig| {
@@ -12633,7 +15003,7 @@ index 8a4321a..3e2e094 100644
                          },
                          address.0 as usize - base,
                      );
-@@ -1129,7 +1180,9 @@ impl BwScr {
+@@ -1129,7 +1198,9 @@ impl BwScr {
                      exe.hook_closure_address(
                          CenterAndActivateSelectionHotkey,
                          move |group, orig| {
@@ -12644,7 +15014,7 @@ index 8a4321a..3e2e094 100644
                          },
                          address.0 as usize - base,
                      );
-@@ -1143,6 +1196,11 @@ impl BwScr {
+@@ -1143,6 +1214,11 @@ impl BwScr {
                  exe.hook_closure_address(
                      SelectUnits,
                      move |count, units, play_sound, send_command, orig| {
@@ -12656,7 +15026,7 @@ index 8a4321a..3e2e094 100644
                          if !crate::rollback::simulation_running() {
                              let person_selecting =
                                  !self.selection.engine_selecting.load(Ordering::Relaxed);
-@@ -1497,7 +1555,11 @@ impl BwScr {
+@@ -1497,7 +1573,11 @@ impl BwScr {
                      Console_HitTest,
                      move |console, x, y, orig| match self.console_hidden() {
                          true => 0,
@@ -15644,6 +18014,19 @@ index 9542fd9..56e0dd4 100644
          let lobby_state = bw.lobby_state();
          if lobby_state != last_lobby_state {
              debug!("lobby_state changed {last_lobby_state} -> {lobby_state} during countdown");
+diff --git a/game/src/game_thread.rs b/game/src/game_thread.rs
+index 5ee9eda..93d5498 100644
+--- a/game/src/game_thread.rs
++++ b/game/src/game_thread.rs
+@@ -1,7 +1,7 @@
+ //! Hooks and other code that is running on the game/main thread (As opposed to async threads).
+ 
+ mod lobby_init;
+-mod pathing;
++pub(crate) mod pathing;
+ 
+ use std::cell::RefCell;
+ use std::path::PathBuf;
 diff --git a/game/src/lib.rs b/game/src/lib.rs
 index 03dcd8c..8a4965e 100644
 --- a/game/src/lib.rs
