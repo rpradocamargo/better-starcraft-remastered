@@ -14,8 +14,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Better StarCraft Remastered")]
 [assembly: AssemblyProduct("Better StarCraft Remastered")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyFileVersion("1.3.0.0")]
 
 static class SmoothMotion
 {
@@ -37,6 +37,12 @@ static class SmoothMotion
     [STAThread]
     static int Main(string[] args)
     {
+        // From the menu, for its window: where the page is, what the window keeps, and the page's color.
+        if (args.Length == 4 && args[0] == "--window")
+        {
+            Application.EnableVisualStyles();
+            return MenuWindow.Open(args[1], args[2], args[3]);
+        }
         SetProcessDPIAware();
         Application.EnableVisualStyles();
         try
@@ -70,11 +76,21 @@ static class SmoothMotion
     {
         if (Process.GetProcessesByName("StarCraft").Length > 0)
             throw new Exception("StarCraft is open. Close it, then try again.");
-        foreach (Process process in Process.GetProcessesByName("node"))
+        End("node", Node);
+        End(Name, Program); // Its window, which is this program too.
+        // What the menu starts for an online match. It ends with the menu, but maybe not at once.
+        foreach (string name in new[] { "link", "relay", "coordinator" })
+            End(name, Path.Combine(Root, "online", name + ".exe"));
+    }
+
+    static void End(string name, string file)
+    {
+        foreach (Process process in Process.GetProcessesByName(name))
         {
             try
             {
-                if (!string.Equals(process.MainModule.FileName, Node, StringComparison.OrdinalIgnoreCase)) continue;
+                if (process.Id == Process.GetCurrentProcess().Id) continue;
+                if (!string.Equals(process.MainModule.FileName, file, StringComparison.OrdinalIgnoreCase)) continue;
                 process.Kill();
                 process.WaitForExit(5000);
             }

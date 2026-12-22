@@ -1,0 +1,1526 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 2317ef8..b2108b5 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -23,7 +23,7 @@ version = "0.5.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "d122413f284cf2d62fb1b7db97e02edb8cda96d769b16e443a4f6195e35662b0"
+ dependencies = [
+- "crypto-common 0.1.7",
++ "crypto-common",
+  "generic-array",
+ ]
+ 
+@@ -175,7 +175,7 @@ dependencies = [
+  "proc-macro2",
+  "quote",
+  "syn 2.0.119",
+- "synstructure 0.13.2",
++ "synstructure",
+ ]
+ 
+ [[package]]
+@@ -290,437 +290,6 @@ version = "1.5.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
+ 
+-[[package]]
+-name = "aws-config"
+-version = "1.14.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "86856edf80d4bea9dbc2bd92da89fc2dbdf5f67d2cb2cd365f62da9bc15c71e9"
+-dependencies = [
+- "aws-credential-types",
+- "aws-runtime",
+- "aws-sdk-sts",
+- "aws-smithy-async",
+- "aws-smithy-http",
+- "aws-smithy-json",
+- "aws-smithy-runtime",
+- "aws-smithy-runtime-api",
+- "aws-smithy-schema",
+- "aws-smithy-types",
+- "aws-types",
+- "bytes",
+- "fastrand",
+- "http",
+- "time",
+- "tokio",
+- "tracing",
+- "url",
+-]
+-
+-[[package]]
+-name = "aws-credential-types"
+-version = "1.3.2"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "d13ca97060325a6f08feaad87d4a65c850192fd7b10372cd1f79d1f7d5a569e5"
+-dependencies = [
+- "aws-smithy-async",
+- "aws-smithy-runtime-api",
+- "aws-smithy-types",
+- "zeroize",
+-]
+-
+-[[package]]
+-name = "aws-runtime"
+-version = "1.11.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "6e19a9e6a500fd13da1d4393b018b22d499c49fa5cff09bd03499f603840d442"
+-dependencies = [
+- "aws-credential-types",
+- "aws-sigv4",
+- "aws-smithy-async",
+- "aws-smithy-eventstream",
+- "aws-smithy-http",
+- "aws-smithy-runtime",
+- "aws-smithy-runtime-api",
+- "aws-smithy-types",
+- "aws-types",
+- "bytes",
+- "bytes-utils",
+- "fastrand",
+- "http",
+- "http-body",
+- "percent-encoding",
+- "pin-project-lite",
+- "tracing",
+- "uuid",
+-]
+-
+-[[package]]
+-name = "aws-sdk-ec2"
+-version = "1.287.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "69eb020f5656b3bc5334321ec8b3553f96b11e0ececf3794e2b773c9ab6713df"
+-dependencies = [
+- "arc-swap",
+- "aws-credential-types",
+- "aws-runtime",
+- "aws-smithy-async",
+- "aws-smithy-http",
+- "aws-smithy-json",
+- "aws-smithy-observability",
+- "aws-smithy-query",
+- "aws-smithy-runtime",
+- "aws-smithy-runtime-api",
+- "aws-smithy-schema",
+- "aws-smithy-types",
+- "aws-smithy-xml",
+- "aws-types",
+- "fastrand",
+- "http",
+- "regex-lite",
+- "tracing",
+-]
+-
+-[[package]]
+-name = "aws-sdk-ecs"
+-version = "1.163.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "8c7af99d616c849e5416e2c976fac0e882d507d13a2c97fdf4c5b5a2c2c759b4"
+-dependencies = [
+- "arc-swap",
+- "aws-credential-types",
+- "aws-runtime",
+- "aws-smithy-async",
+- "aws-smithy-http",
+- "aws-smithy-json",
+- "aws-smithy-observability",
+- "aws-smithy-runtime",
+- "aws-smithy-runtime-api",
+- "aws-smithy-schema",
+- "aws-smithy-types",
+- "aws-types",
+- "fastrand",
+- "regex-lite",
+- "tracing",
+-]
+-
+-[[package]]
+-name = "aws-sdk-s3"
+-version = "1.164.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "3de5da4a69e5e11fe26283ea9059d183abf8211e848ba3a22e8c17f7434868f9"
+-dependencies = [
+- "arc-swap",
+- "aws-credential-types",
+- "aws-runtime",
+- "aws-sigv4",
+- "aws-smithy-async",
+- "aws-smithy-checksums",
+- "aws-smithy-eventstream",
+- "aws-smithy-http",
+- "aws-smithy-json",
+- "aws-smithy-observability",
+- "aws-smithy-runtime",
+- "aws-smithy-runtime-api",
+- "aws-smithy-schema",
+- "aws-smithy-types",
+- "aws-smithy-xml",
+- "aws-types",
+- "bytes",
+- "fastrand",
+- "hex",
+- "hmac",
+- "http",
+- "http-body",
+- "lru",
+- "percent-encoding",
+- "regex-lite",
+- "sha2",
+- "tracing",
+- "url",
+-]
+-
+-[[package]]
+-name = "aws-sdk-sts"
+-version = "1.132.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "f4c2bb966886d17587229c082020aac2327a8ae8565c425803e2ed5d3a4f8dc4"
+-dependencies = [
+- "arc-swap",
+- "aws-credential-types",
+- "aws-runtime",
+- "aws-smithy-async",
+- "aws-smithy-http",
+- "aws-smithy-json",
+- "aws-smithy-observability",
+- "aws-smithy-query",
+- "aws-smithy-runtime",
+- "aws-smithy-runtime-api",
+- "aws-smithy-schema",
+- "aws-smithy-types",
+- "aws-smithy-xml",
+- "aws-types",
+- "fastrand",
+- "http",
+- "regex-lite",
+- "tracing",
+-]
+-
+-[[package]]
+-name = "aws-sigv4"
+-version = "1.7.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "662b23f91d63437d26325d075a7415106cc5d92f5ae9a0352bbf76bf72dfd73c"
+-dependencies = [
+- "aws-credential-types",
+- "aws-smithy-eventstream",
+- "aws-smithy-http",
+- "aws-smithy-runtime-api",
+- "aws-smithy-types",
+- "bytes",
+- "form_urlencoded",
+- "hex",
+- "hmac",
+- "http",
+- "percent-encoding",
+- "sha2",
+- "time",
+- "tracing",
+-]
+-
+-[[package]]
+-name = "aws-smithy-async"
+-version = "1.3.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "de681a9df7ff79823b759ee17061076ec049cd61a8fa28ece4293d89c9f6964e"
+-dependencies = [
+- "futures-util",
+- "pin-project-lite",
+- "tokio",
+-]
+-
+-[[package]]
+-name = "aws-smithy-checksums"
+-version = "0.65.2"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "849385d8585731398fd5098a6fce07b0b22a6c82659ba6ba125ed85d93d508e1"
+-dependencies = [
+- "aws-smithy-http",
+- "aws-smithy-types",
+- "bytes",
+- "crc-fast",
+- "hex",
+- "http",
+- "http-body",
+- "http-body-util",
+- "md-5",
+- "pin-project-lite",
+- "sha1 0.11.0",
+- "sha2",
+- "tracing",
+-]
+-
+-[[package]]
+-name = "aws-smithy-eventstream"
+-version = "0.61.6"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "14c8a643d0e114cae39e45415e3225793a6396698b7779a0c9e3ede731d8fc71"
+-dependencies = [
+- "aws-smithy-types",
+- "bytes",
+- "crc32fast",
+-]
+-
+-[[package]]
+-name = "aws-smithy-http"
+-version = "0.64.3"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "19af609dd5edf8b056cd0bb001c706c8b3b1458055328b334ec13d7f46f6aaa8"
+-dependencies = [
+- "aws-smithy-eventstream",
+- "aws-smithy-runtime-api",
+- "aws-smithy-types",
+- "bytes",
+- "bytes-utils",
+- "futures-core",
+- "futures-util",
+- "http",
+- "http-body",
+- "http-body-util",
+- "percent-encoding",
+- "pin-project-lite",
+- "tracing",
+-]
+-
+-[[package]]
+-name = "aws-smithy-http-client"
+-version = "1.6.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "0e8d58c3b0b6428d32677f044970515b266fe2785a818ac0f1923d63a603fe9a"
+-dependencies = [
+- "aws-smithy-async",
+- "aws-smithy-runtime-api",
+- "aws-smithy-types",
+- "h2",
+- "http",
+- "hyper",
+- "hyper-rustls",
+- "hyper-util",
+- "pin-project-lite",
+- "rustls",
+- "rustls-native-certs",
+- "rustls-pki-types",
+- "tokio",
+- "tokio-rustls",
+- "tower",
+- "tracing",
+-]
+-
+-[[package]]
+-name = "aws-smithy-json"
+-version = "0.65.2"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "caaaa5586fea705e8a3991d099a1af2c460bae77421f56c8c3416361de8de983"
+-dependencies = [
+- "aws-smithy-runtime-api",
+- "aws-smithy-schema",
+- "aws-smithy-types",
+-]
+-
+-[[package]]
+-name = "aws-smithy-observability"
+-version = "0.3.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "a416257d7b1b0f32a517a470a8c1dd354d8c4aa697ccab81a11a1e6cfb7418e3"
+-dependencies = [
+- "aws-smithy-runtime-api",
+- "aws-smithy-types",
+- "tracing",
+-]
+-
+-[[package]]
+-name = "aws-smithy-query"
+-version = "0.64.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "7c072afe2ac571725f9b43506c5ffbb80af420568f19d886af626b5532c860bb"
+-dependencies = [
+- "aws-smithy-runtime-api",
+- "aws-smithy-schema",
+- "aws-smithy-types",
+- "aws-smithy-xml",
+- "urlencoding",
+-]
+-
+-[[package]]
+-name = "aws-smithy-runtime"
+-version = "1.17.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "cf738cff98d05f8f26714c6a42d09e44ff60b9c050cedcf2150c5039263474ea"
+-dependencies = [
+- "aws-smithy-async",
+- "aws-smithy-http",
+- "aws-smithy-observability",
+- "aws-smithy-runtime-api",
+- "aws-smithy-schema",
+- "aws-smithy-types",
+- "bytes",
+- "fastrand",
+- "http",
+- "http-body",
+- "http-body-util",
+- "pin-project-lite",
+- "tokio",
+- "tracing",
+-]
+-
+-[[package]]
+-name = "aws-smithy-runtime-api"
+-version = "1.22.2"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "3929e35cba9b94cb64a97201dfa553c9e9f6660d2124d51e0e4f16d7e828bf3a"
+-dependencies = [
+- "aws-smithy-async",
+- "aws-smithy-runtime-api-macros",
+- "aws-smithy-types",
+- "bytes",
+- "http",
+- "pin-project-lite",
+- "tokio",
+- "tracing",
+- "zeroize",
+-]
+-
+-[[package]]
+-name = "aws-smithy-runtime-api-macros"
+-version = "1.2.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "ce237f890a2283c9b328955c3b0918d2d5bf66a1cb6ceccd36a0047246fbc6e6"
+-dependencies = [
+- "proc-macro2",
+- "quote",
+- "syn 2.0.119",
+-]
+-
+-[[package]]
+-name = "aws-smithy-schema"
+-version = "1.3.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "896a7548c96117e20aa11e505f9c3942496d24bc6e9e07aec6c4ce43c3f360d1"
+-dependencies = [
+- "aws-smithy-runtime-api",
+- "aws-smithy-types",
+- "http",
+-]
+-
+-[[package]]
+-name = "aws-smithy-types"
+-version = "1.10.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "f4f15a68c087d4e2337db70fe46101cf578ed2e61944cbd76d51d90ef5ede759"
+-dependencies = [
+- "base64-simd",
+- "bytes",
+- "bytes-utils",
+- "futures-core",
+- "http",
+- "http-body",
+- "http-body-util",
+- "indexmap",
+- "itoa",
+- "pin-project-lite",
+- "ryu",
+- "serde",
+- "time",
+- "tokio",
+- "tokio-util",
+-]
+-
+-[[package]]
+-name = "aws-smithy-xml"
+-version = "0.64.2"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "a7509b4ab7eb1f0e900a03e4acc04f65b2a421be0fc186c1986abfcd7b0f91b4"
+-dependencies = [
+- "aws-smithy-runtime-api",
+- "aws-smithy-schema",
+- "aws-smithy-types",
+- "xmlparser",
+-]
+-
+-[[package]]
+-name = "aws-types"
+-version = "1.8.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "2dfcdb13a8067e5df12559411770b3bda63b202525cd265bdcf5d13ede2ce0a4"
+-dependencies = [
+- "aws-credential-types",
+- "aws-smithy-async",
+- "aws-smithy-runtime-api",
+- "aws-smithy-schema",
+- "aws-smithy-types",
+- "rustc_version",
+- "tracing",
+-]
+-
+ [[package]]
+ name = "axum"
+ version = "0.8.9"
+@@ -745,7 +314,7 @@ dependencies = [
+  "serde_core",
+  "serde_json",
+  "serde_path_to_error",
+- "sha1 0.10.7",
++ "sha1",
+  "sync_wrapper",
+  "tokio",
+  "tokio-tungstenite",
+@@ -821,16 +390,6 @@ version = "0.23.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
+ 
+-[[package]]
+-name = "base64-simd"
+-version = "0.8.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "339abbe78e73178762e23bea9dfd08e697eb3f3301cd4be981c0f78ba5859195"
+-dependencies = [
+- "outref",
+- "vsimd",
+-]
+-
+ [[package]]
+ name = "bit-vec"
+ version = "0.9.1"
+@@ -855,15 +414,6 @@ dependencies = [
+  "generic-array",
+ ]
+ 
+-[[package]]
+-name = "block-buffer"
+-version = "0.12.2"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "b0f73270c90b44a606fe795a9343b4dcdde2ba004e100a2657480afc6c70dfd7"
+-dependencies = [
+- "hybrid-array",
+-]
+-
+ [[package]]
+ name = "blocking"
+ version = "1.7.0"
+@@ -889,16 +439,6 @@ version = "1.12.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
+ 
+-[[package]]
+-name = "bytes-utils"
+-version = "0.1.4"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "7dafe3a8757b027e2be6e4e5601ed563c55989fcf1546e933c66c8eb3a058d35"
+-dependencies = [
+- "bytes",
+- "either",
+-]
+-
+ [[package]]
+ name = "cast"
+ version = "0.3.0"
+@@ -984,7 +524,7 @@ version = "0.4.4"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "773f3b9af64447d2ce9850330c473515014aa235e6a783b02db81ff39e4a3dad"
+ dependencies = [
+- "crypto-common 0.1.7",
++ "crypto-common",
+  "inout",
+ ]
+ 
+@@ -1028,12 +568,6 @@ version = "1.1.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "e0921b3876b3a1df8a1c9f912e7f94342458022c2e84288015893d83c4d62a79"
+ 
+-[[package]]
+-name = "cmov"
+-version = "0.5.4"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
+-
+ [[package]]
+ name = "color-eyre"
+ version = "0.6.5"
+@@ -1076,12 +610,6 @@ dependencies = [
+  "crossbeam-utils",
+ ]
+ 
+-[[package]]
+-name = "const-oid"
+-version = "0.10.3"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "be95d4a884358a21a199689323c29e9256b4a1b315e22f183d155422041d3a9a"
+-
+ [[package]]
+ name = "convert_case"
+ version = "0.10.0"
+@@ -1091,16 +619,6 @@ dependencies = [
+  "unicode-segmentation",
+ ]
+ 
+-[[package]]
+-name = "core-foundation"
+-version = "0.10.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "b2a6cd9ae233e7f62ba4e9353e81a88df7fc8a5987b8d445b4d90c879bd156f6"
+-dependencies = [
+- "core-foundation-sys",
+- "libc",
+-]
+-
+ [[package]]
+ name = "core-foundation-sys"
+ version = "0.8.7"
+@@ -1125,25 +643,6 @@ dependencies = [
+  "libc",
+ ]
+ 
+-[[package]]
+-name = "crc-fast"
+-version = "1.10.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "e75b2483e97a5a7da73ac68a05b629f9c53cff58d8ed1c77866079e18b00dba5"
+-dependencies = [
+- "digest 0.10.7",
+- "spin",
+-]
+-
+-[[package]]
+-name = "crc32fast"
+-version = "1.5.6"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "fd9ae8fcb3ea71b0b26338b4ffb13006bb175de8fd07921089a906ce7e5e6945"
+-dependencies = [
+- "cfg-if",
+-]
+-
+ [[package]]
+ name = "criterion"
+ version = "0.8.2"
+@@ -1199,15 +698,6 @@ dependencies = [
+  "typenum",
+ ]
+ 
+-[[package]]
+-name = "crypto-common"
+-version = "0.2.2"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "ce6e4c961d6cd6c9a86db418387425e8bdeaf05b3c8bc1411e6dca4c252f1453"
+-dependencies = [
+- "hybrid-array",
+-]
+-
+ [[package]]
+ name = "ctr"
+ version = "0.9.2"
+@@ -1217,15 +707,6 @@ dependencies = [
+  "cipher",
+ ]
+ 
+-[[package]]
+-name = "ctutils"
+-version = "0.4.9"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "46e5308b8efe0682b61acf9a49226e64aadfad52dfe9d6e21566550b0bc3ae13"
+-dependencies = [
+- "cmov",
+-]
+-
+ [[package]]
+ name = "data-encoding"
+ version = "2.11.1"
+@@ -1292,20 +773,8 @@ version = "0.10.7"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "9ed9a281f7bc9b7576e61468ba615a66a5c8cfdff42420a70aa82701a3b1e292"
+ dependencies = [
+- "block-buffer 0.10.4",
+- "crypto-common 0.1.7",
+-]
+-
+-[[package]]
+-name = "digest"
+-version = "0.11.3"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "f1dd6dbb5841937940781866fa1281a1ff7bd3bf827091440879f9994983d5c2"
+-dependencies = [
+- "block-buffer 0.12.2",
+- "const-oid",
+- "crypto-common 0.2.2",
+- "ctutils",
++ "block-buffer",
++ "crypto-common",
+ ]
+ 
+ [[package]]
+@@ -1427,18 +896,9 @@ checksum = "d9c4f5dac5e15c24eb999c26181a6ca40b39fe946cbe4c263c7209467bc83af2"
+ 
+ [[package]]
+ name = "foldhash"
+-version = "0.2.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
+-
+-[[package]]
+-name = "form_urlencoded"
+-version = "1.2.3"
++version = "0.2.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "afa489199eaffb1211795df1c6236ce1ad0d41a6fa45250add73e3b02420f06e"
+-dependencies = [
+- "percent-encoding",
+-]
++checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
+ 
+ [[package]]
+ name = "fs-err"
+@@ -1702,15 +1162,6 @@ version = "0.4.3"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
+ 
+-[[package]]
+-name = "hmac"
+-version = "0.13.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "6303bc9732ae41b04cb554b844a762b4115a61bfaa81e3e83050991eeb56863f"
+-dependencies = [
+- "digest 0.11.3",
+-]
+-
+ [[package]]
+ name = "http"
+ version = "1.6.0"
+@@ -1756,15 +1207,6 @@ version = "1.0.3"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "df3b46402a9d5adb4c86a0cf463f42e19994e3ee891101b1841f30a545cb49a9"
+ 
+-[[package]]
+-name = "hybrid-array"
+-version = "0.4.15"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "27f864f10dfb56725ce5ce5472bc52252c8f93a4ab86327122cebf62c5f59a17"
+-dependencies = [
+- "typenum",
+-]
+-
+ [[package]]
+ name = "hyper"
+ version = "1.13.1"
+@@ -1797,7 +1239,6 @@ dependencies = [
+  "hyper",
+  "hyper-util",
+  "rustls",
+- "rustls-native-certs",
+  "tokio",
+  "tokio-rustls",
+  "tower-service",
+@@ -1810,7 +1251,6 @@ version = "0.1.21"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "ddc03d96684f9226b8a787cdb71488417b53ab5ea8fdb1dac946cb9431cc8bff"
+ dependencies = [
+- "base64 0.23.1",
+  "bytes",
+  "futures-channel",
+  "futures-util",
+@@ -1818,9 +1258,7 @@ dependencies = [
+  "http-body",
+  "httparse",
+  "hyper",
+- "ipnet",
+  "libc",
+- "percent-encoding",
+  "pin-project-lite",
+  "socket2",
+  "tokio",
+@@ -1852,116 +1290,12 @@ dependencies = [
+  "cc",
+ ]
+ 
+-[[package]]
+-name = "icu_collections"
+-version = "2.4.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "fe090a42a0d3140fed8c63263ed1fecc02422cb2f4bfe55cd8de2de1b8e105dd"
+-dependencies = [
+- "displaydoc",
+- "potential_utf",
+- "utf8_iter",
+- "yoke",
+- "zerofrom",
+- "zerovec",
+-]
+-
+-[[package]]
+-name = "icu_locale_core"
+-version = "2.4.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "25d29b57c17c6528d0dc4c2141cfa2d08200465acb537a3909c8b9b8a4a984c0"
+-dependencies = [
+- "displaydoc",
+- "litemap",
+- "tinystr",
+- "writeable",
+- "zerovec",
+-]
+-
+-[[package]]
+-name = "icu_normalizer"
+-version = "2.4.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "404a3b8c486f205c87fe7f23ab6894d84a4ad76d6e4671ae1981ba7def87c599"
+-dependencies = [
+- "icu_collections",
+- "icu_normalizer_data",
+- "icu_properties",
+- "icu_provider",
+- "smallvec",
+- "zerovec",
+-]
+-
+-[[package]]
+-name = "icu_normalizer_data"
+-version = "2.4.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "20f0088bfb7441f7a37fa0c9e20cb1e9cba1cac6b9ce8cd2a6dc44294f8e8cbc"
+-
+-[[package]]
+-name = "icu_properties"
+-version = "2.4.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "2ea83d991c56158f7cf898bf86436c1dfe7c07ee82fe88951f2695c9f37a379f"
+-dependencies = [
+- "displaydoc",
+- "icu_collections",
+- "icu_locale_core",
+- "icu_properties_data",
+- "icu_provider",
+- "zerotrie",
+- "zerovec",
+-]
+-
+-[[package]]
+-name = "icu_properties_data"
+-version = "2.4.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "b98f29af82d02b163fe50161388350e743bb3107cc8e8c2f7314cb505faddfcf"
+-
+-[[package]]
+-name = "icu_provider"
+-version = "2.4.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "413099315636c588ee8f011190b329b971a09a8fae9d157e01dcae8379468514"
+-dependencies = [
+- "displaydoc",
+- "icu_locale_core",
+- "writeable",
+- "yoke",
+- "zerofrom",
+- "zerotrie",
+- "zerovec",
+-]
+-
+ [[package]]
+ name = "identity-hash"
+ version = "0.1.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "dfdd7caa900436d8f13b2346fe10257e0c05c1f1f9e351f4f5d57c03bd5f45da"
+ 
+-[[package]]
+-name = "idna"
+-version = "1.1.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "3b0875f23caa03898994f6ddc501886a45c7d3d62d04d2d90788d47be1b1e4de"
+-dependencies = [
+- "idna_adapter",
+- "smallvec",
+- "utf8_iter",
+-]
+-
+-[[package]]
+-name = "idna_adapter"
+-version = "1.2.2"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "cb68373c0d6620ef8105e855e7745e18b0d00d3bdb07fb532e434244cdb9a714"
+-dependencies = [
+- "icu_normalizer",
+- "icu_properties",
+-]
+-
+ [[package]]
+ name = "indenter"
+ version = "0.3.4"
+@@ -1987,12 +1321,6 @@ dependencies = [
+  "generic-array",
+ ]
+ 
+-[[package]]
+-name = "ipnet"
+-version = "2.12.3"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "007d6e6b91097094791302ccc6cd0588e0700ddac5c6829035bcd71eff4dc433"
+-
+ [[package]]
+ name = "is_terminal_polyfill"
+ version = "1.70.2"
+@@ -2073,12 +1401,6 @@ version = "0.12.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
+ 
+-[[package]]
+-name = "litemap"
+-version = "0.8.3"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
+-
+ [[package]]
+ name = "lock_api"
+ version = "0.5.0"
+@@ -2126,15 +1448,6 @@ dependencies = [
+  "logos-codegen",
+ ]
+ 
+-[[package]]
+-name = "lru"
+-version = "0.18.5"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "ef9ac18847474e638e3702b76c65d4eb93428471a74778ef0f1be711717f89b5"
+-dependencies = [
+- "hashbrown 0.17.2",
+-]
+-
+ [[package]]
+ name = "lru-slab"
+ version = "0.1.3"
+@@ -2156,16 +1469,6 @@ version = "0.8.4"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "47e1ffaa40ddd1f3ed91f717a33c8c0ee23fff369e3aa8772b9605cc1d22f4c3"
+ 
+-[[package]]
+-name = "md-5"
+-version = "0.11.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "69b6441f590336821bb897fb28fc622898ccceb1d6cea3fde5ea86b090c4de98"
+-dependencies = [
+- "cfg-if",
+- "digest 0.11.3",
+-]
+-
+ [[package]]
+ name = "memchr"
+ version = "2.8.4"
+@@ -2388,18 +1691,6 @@ version = "0.3.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "c08d65885ee38876c4f86fa503fb49d7b507c2b62552df7c70b2fce627e06381"
+ 
+-[[package]]
+-name = "openssl-probe"
+-version = "0.2.2"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "7e036b411754132fd6b74e94b74e9a13c5cf606fa93d1885c35860d3060820b1"
+-
+-[[package]]
+-name = "outref"
+-version = "0.5.2"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "1a80800c0488c3a21695ea981a54918fbb37abf04f4d0720c453632255e2ff0e"
+-
+ [[package]]
+ name = "owo-colors"
+ version = "4.4.2"
+@@ -2530,15 +1821,6 @@ dependencies = [
+  "universal-hash",
+ ]
+ 
+-[[package]]
+-name = "potential_utf"
+-version = "0.1.6"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "d83eb9bc6d8e5cf568e7a1101d60ee05e81ed50ea106026f3d18deeb046d7661"
+-dependencies = [
+- "zerovec",
+-]
+-
+ [[package]]
+ name = "powerfmt"
+ version = "0.2.1"
+@@ -2703,11 +1985,6 @@ dependencies = [
+ name = "rally-point-coordinator"
+ version = "0.1.0"
+ dependencies = [
+- "aws-config",
+- "aws-sdk-ec2",
+- "aws-sdk-ecs",
+- "aws-sdk-s3",
+- "aws-smithy-http-client",
+  "axum",
+  "axum-server",
+  "base64 0.23.1",
+@@ -2941,12 +2218,6 @@ dependencies = [
+  "regex-syntax",
+ ]
+ 
+-[[package]]
+-name = "regex-lite"
+-version = "0.1.9"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "cab834c73d247e67f4fae452806d17d3c7501756d98c8808d7c9c7aa7d18f973"
+-
+ [[package]]
+ name = "regex-syntax"
+ version = "0.8.12"
+@@ -3078,18 +2349,6 @@ dependencies = [
+  "x509-parser",
+ ]
+ 
+-[[package]]
+-name = "rustls-native-certs"
+-version = "0.8.5"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "4a073f5dc7469f984c52ad2752b63b0807745133b6de880b7b64c1ac4c48aec4"
+-dependencies = [
+- "openssl-probe",
+- "rustls-pki-types",
+- "schannel",
+- "security-framework",
+-]
+-
+ [[package]]
+ name = "rustls-pki-types"
+ version = "1.16.0"
+@@ -3117,12 +2376,6 @@ version = "1.0.23"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
+ 
+-[[package]]
+-name = "ryu"
+-version = "1.0.23"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
+-
+ [[package]]
+ name = "same-file"
+ version = "1.0.6"
+@@ -3132,41 +2385,12 @@ dependencies = [
+  "winapi-util",
+ ]
+ 
+-[[package]]
+-name = "schannel"
+-version = "0.1.31"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "9d6a5ee0111f29595ffb95fc780133e0761a4482075b081b45b35a75aa526078"
+-
+ [[package]]
+ name = "scopeguard"
+ version = "1.2.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
+ 
+-[[package]]
+-name = "security-framework"
+-version = "3.7.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "b7f4bc775c73d9a02cde8bf7b2ec4c9d12743edf609006c7facc23998404cd1d"
+-dependencies = [
+- "bitflags",
+- "core-foundation",
+- "core-foundation-sys",
+- "libc",
+- "security-framework-sys",
+-]
+-
+-[[package]]
+-name = "security-framework-sys"
+-version = "2.17.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "6ce2691df843ecc5d231c0b14ece2acc3efb62c0a398c7e1d875f3983ce020e3"
+-dependencies = [
+- "core-foundation-sys",
+- "libc",
+-]
+-
+ [[package]]
+ name = "semver"
+ version = "1.0.28"
+@@ -3235,29 +2459,7 @@ checksum = "a978451301f4db1d02937a4ab3ccce137717b81826e79b7d49ffe3244a13c3b8"
+ dependencies = [
+  "cfg-if",
+  "cpufeatures 0.2.17",
+- "digest 0.10.7",
+-]
+-
+-[[package]]
+-name = "sha1"
+-version = "0.11.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "aacc4cc499359472b4abe1bf11d0b12e688af9a805fa5e3016f9a386dc2d0214"
+-dependencies = [
+- "cfg-if",
+- "cpufeatures 0.3.1",
+- "digest 0.11.3",
+-]
+-
+-[[package]]
+-name = "sha2"
+-version = "0.11.3"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "820083d430c52864bf834423fc988cbcf61685d6f9d22a765a64e3f6cfe3521c"
+-dependencies = [
+- "cfg-if",
+- "cpufeatures 0.3.1",
+- "digest 0.11.3",
++ "digest",
+ ]
+ 
+ [[package]]
+@@ -3307,12 +2509,6 @@ dependencies = [
+  "windows-sys 0.61.2",
+ ]
+ 
+-[[package]]
+-name = "spin"
+-version = "0.10.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "023a211cb3138dbc438680b32560ad89f699977624c9f8dbb95a47d5b4c07dd3"
+-
+ [[package]]
+ name = "sqlite-wasm-rs"
+ version = "0.6.3"
+@@ -3323,12 +2519,6 @@ dependencies = [
+  "rsqlite-vfs",
+ ]
+ 
+-[[package]]
+-name = "stable_deref_trait"
+-version = "1.2.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
+-
+ [[package]]
+ name = "strsim"
+ version = "0.11.1"
+@@ -3380,17 +2570,6 @@ dependencies = [
+  "syn 2.0.119",
+ ]
+ 
+-[[package]]
+-name = "synstructure"
+-version = "0.14.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "901704edd0dfe137f1987838ee4f259e4e063c31371bdb423f7ae38ec6f77f02"
+-dependencies = [
+- "proc-macro2",
+- "quote",
+- "syn 3.0.10",
+-]
+-
+ [[package]]
+ name = "tempfile"
+ version = "3.27.0"
+@@ -3462,16 +2641,6 @@ dependencies = [
+  "time-core",
+ ]
+ 
+-[[package]]
+-name = "tinystr"
+-version = "0.8.5"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "abc840c238154d58f9e86b2792261edfde565a17696e1cda1a449de27979801a"
+-dependencies = [
+- "displaydoc",
+- "zerovec",
+-]
+-
+ [[package]]
+ name = "tinytemplate"
+ version = "1.2.1"
+@@ -3687,7 +2856,7 @@ dependencies = [
+  "rand 0.9.5",
+  "rustls",
+  "rustls-pki-types",
+- "sha1 0.10.7",
++ "sha1",
+  "thiserror",
+ ]
+ 
+@@ -3727,7 +2896,7 @@ version = "0.5.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "fc1de2c688dc15305988b563c3854064043356019f97a4b46276fe734c4f07ea"
+ dependencies = [
+- "crypto-common 0.1.7",
++ "crypto-common",
+  "subtle",
+ ]
+ 
+@@ -3737,55 +2906,12 @@ version = "0.9.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
+ 
+-[[package]]
+-name = "url"
+-version = "2.5.9"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "f00cd2407bb42c0ef17be88d4cf020f5cceffd121665bac9b8b9493a369b3b1a"
+-dependencies = [
+- "form_urlencoded",
+- "idna",
+- "percent-encoding",
+- "serde",
+-]
+-
+-[[package]]
+-name = "urlencoding"
+-version = "2.1.3"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "daf8dba3b7eb870caf1ddeed7bc9d2a049f3cfdfae7cb521b087cc33ae4c49da"
+-
+-[[package]]
+-name = "utf8_iter"
+-version = "1.1.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "af3bd9d3e571c26fcce9d033b87ea5ab061b8d2ffe9b7a5675d810d68f03edf0"
+-dependencies = [
+- "utf_types",
+-]
+-
+ [[package]]
+ name = "utf8parse"
+ version = "0.2.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "06abde3611657adf66d383f00b093d7faecc7fa57071cce2578660c9f1010821"
+ 
+-[[package]]
+-name = "utf_types"
+-version = "1.0.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "3a3b425286980a367278453f3b6d28cdcb134b574e5a35824a6ff5eebad50bb6"
+-
+-[[package]]
+-name = "uuid"
+-version = "1.29.3"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "3c14b15dffa2f4bd712103e857140aa04a4f2ff6e955c77d7eb8e53ee02a3b64"
+-dependencies = [
+- "js-sys",
+- "wasm-bindgen",
+-]
+-
+ [[package]]
+ name = "valuable"
+ version = "0.1.1"
+@@ -3804,12 +2930,6 @@ version = "0.9.5"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
+ 
+-[[package]]
+-name = "vsimd"
+-version = "0.8.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "5c3082ca00d5a5ef149bb8b555a72ae84c9c59f7250f013ac822ac2e49b19c64"
+-
+ [[package]]
+ name = "walkdir"
+ version = "2.5.1"
+@@ -4109,12 +3229,6 @@ version = "0.57.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
+ 
+-[[package]]
+-name = "writeable"
+-version = "0.6.4"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
+-
+ [[package]]
+ name = "x509-parser"
+ version = "0.18.1"
+@@ -4133,12 +3247,6 @@ dependencies = [
+  "time",
+ ]
+ 
+-[[package]]
+-name = "xmlparser"
+-version = "0.13.6"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "66fee0b777b0f5ac1c69bb06d361268faafa61cd4682ae064a171c16c433e9e4"
+-
+ [[package]]
+ name = "yasna"
+ version = "0.5.2"
+@@ -4158,29 +3266,6 @@ dependencies = [
+  "time",
+ ]
+ 
+-[[package]]
+-name = "yoke"
+-version = "0.8.4"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "417ef3fcf6c300b7dbd25c85531a746931c02ad536f3cf4786ed1e88223340b3"
+-dependencies = [
+- "stable_deref_trait",
+- "yoke-derive",
+- "zerofrom",
+-]
+-
+-[[package]]
+-name = "yoke-derive"
+-version = "0.8.4"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "ec8ebde2db3681e8c9980cc27822030e68752690ddfa9473e739aeb4dbde6d71"
+-dependencies = [
+- "proc-macro2",
+- "quote",
+- "syn 3.0.10",
+- "synstructure 0.14.0",
+-]
+-
+ [[package]]
+ name = "zerocopy"
+ version = "0.8.66"
+@@ -4201,66 +3286,12 @@ dependencies = [
+  "syn 2.0.119",
+ ]
+ 
+-[[package]]
+-name = "zerofrom"
+-version = "0.1.8"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "0ec05a11813ea801ff6d75110ad09cd0824ddba17dfe17128ea0d5f68e6c5272"
+-dependencies = [
+- "zerofrom-derive",
+-]
+-
+-[[package]]
+-name = "zerofrom-derive"
+-version = "0.1.8"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "f75b4683f6c7f45248d4d64056a24298c6281e0993356d7d1b4a1a962ef10d4a"
+-dependencies = [
+- "proc-macro2",
+- "quote",
+- "syn 3.0.10",
+- "synstructure 0.14.0",
+-]
+-
+ [[package]]
+ name = "zeroize"
+ version = "1.9.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa"
+ 
+-[[package]]
+-name = "zerotrie"
+-version = "0.2.5"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "4ea269c3bd32f0a32c321907a2ae912ba6f4649bb0fc764a15627e99a7095a3f"
+-dependencies = [
+- "displaydoc",
+- "yoke",
+- "zerofrom",
+-]
+-
+-[[package]]
+-name = "zerovec"
+-version = "0.11.9"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "f58a2799cfe9a1670c7ea8edbd52ef8edb93cb37a7f83bf31ba9e35d9dae6a40"
+-dependencies = [
+- "yoke",
+- "zerofrom",
+- "zerovec-derive",
+-]
+-
+-[[package]]
+-name = "zerovec-derive"
+-version = "0.11.7"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "c3743ddbf47738d929cd1ae2e199d40d0162979dfe31aef8ae646d2bf00bf97a"
+-dependencies = [
+- "proc-macro2",
+- "quote",
+- "syn 3.0.10",
+-]
+-
+ [[package]]
+ name = "zmij"
+ version = "1.0.23"
+diff --git a/Cargo.toml b/Cargo.toml
+index 5143588..e6df0aa 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -262,10 +262,11 @@ unsafe_code = "deny"
+ [profile.release]
+ # Keep line tables in release builds for usable prod stack traces / flight
+ # recorder symbolication (matches `shieldbattery/game` + `server-rs`).
+-debug = 1
++debug = 0
++strip = true
+ # Release builds can afford slower compilation in exchange for giving LLVM the
+ # whole crate at once, improving its opportunities to optimize and deduplicate.
+-codegen-units = 1
++codegen-units = 16
+ # Cross-crate LTO (thin and fat) was measured on the relay in 2026-10 and left
+ # off: hot-path microbenchmarks moved within noise, end-to-end relay CPU per
+ # delivered turn did not improve (~40% of it is kernel time in the UDP path,
+diff --git a/coordinator/Cargo.toml b/coordinator/Cargo.toml
+index 445300f..d3dca33 100644
+--- a/coordinator/Cargo.toml
++++ b/coordinator/Cargo.toml
+@@ -59,15 +59,10 @@ rusqlite = { workspace = true }
+ # addresses from the attached EC2 network interface. Coordinator-only, ring-only
+ # TLS (see the workspace manifest). `aws-smithy-http-client` supplies the ring
+ # HTTPS connector the SDK clients are built with.
+-aws-config = { workspace = true }
+-aws-sdk-ecs = { workspace = true }
+-aws-sdk-ec2 = { workspace = true }
+ # The flight-recorder durable sink: stores relay-shipped observability blobs into a
+ # DigitalOcean Spaces bucket over the S3 API, and serves tenant-authenticated reads
+ # over them. Ring-only TLS via the shared `aws-smithy-http-client` connector, the same
+ # isolation the ECS/EC2 clients hold.
+-aws-sdk-s3 = { workspace = true }
+-aws-smithy-http-client = { workspace = true }
+ # Decompresses a stored recording (zstd-of-JSON, the encoding the relay uploads) on the
+ # tenant read path, so `flight_blob` serves the original JSON. Decode side only — the
+ # coordinator never compresses; the relay does that before uploading.
+diff --git a/coordinator/src/flight_store/mod.rs b/coordinator/src/flight_store/mod.rs
+index 7df355a..39bfd39 100644
+--- a/coordinator/src/flight_store/mod.rs
++++ b/coordinator/src/flight_store/mod.rs
+@@ -44,12 +44,10 @@ use rally_point_proto::control::TenantId;
+ use rally_point_proto::ids::{RelayId, SessionId};
+ 
+ mod config;
+-mod s3;
+ #[cfg(test)]
+ mod tests;
+ 
+ pub use config::{FlightStoreConfig, FlightStoreConfigError, ResolvedFlightStore, from_json, load};
+-pub use s3::S3FlightStore;
+ 
+ /// The key prefix for the normal retention class — the bucket lifecycle expires it on
+ /// the shorter schedule. Disjoint from [`DESYNC_PREFIX`] by construction.
+@@ -413,3 +411,35 @@ pub async fn fetch_recording<S: FlightStore>(
+         None => Ok(None),
+     }
+ }
++
++/// Stands in for the cloud storage, which this build of the coordinator is without. There is never
++/// one of these.
++pub enum S3FlightStore {}
++
++impl FlightStore for S3FlightStore {
++    async fn put(&self, _: &str, _: Vec<u8>) -> Result<(), FlightStoreError> {
++        match *self {}
++    }
++    async fn get(&self, _: &str) -> Result<Option<Vec<u8>>, FlightStoreError> {
++        match *self {}
++    }
++    async fn list(&self, _: &str) -> Result<Vec<ObjectInfo>, FlightStoreError> {
++        match *self {}
++    }
++    async fn copy(&self, _: &str, _: &str) -> Result<(), FlightStoreError> {
++        match *self {}
++    }
++    async fn delete(&self, _: &str) -> Result<(), FlightStoreError> {
++        match *self {}
++    }
++}
++
++impl S3FlightStore {
++    pub async fn presign_put(
++        &self,
++        _key: &str,
++        _content_length: u64,
++    ) -> Result<String, FlightStoreError> {
++        match *self {}
++    }
++}
+diff --git a/coordinator/src/main.rs b/coordinator/src/main.rs
+index 8706d95..39216f7 100644
+--- a/coordinator/src/main.rs
++++ b/coordinator/src/main.rs
+@@ -15,7 +15,7 @@ use rally_point_coordinator::api::{self, ControlAuth, CoordinatorState};
+ use rally_point_coordinator::ledger::RelayLedger;
+ use rally_point_coordinator::persist::SessionStore;
+ use rally_point_coordinator::provision::{
+-    EcsConfig, EcsProvisioner, ProcessConfig, ProcessProvisioner, ProvisionConfig, ProvisionLoop,
++    ProcessConfig, ProcessProvisioner, ProvisionConfig, ProvisionLoop,
+     Provisioner, WarmTargets,
+ };
+ use rally_point_coordinator::session::SessionSetup;
+@@ -185,29 +185,8 @@ async fn main() -> Result<()> {
+     // must not silently drop every one, the same fail-closed posture as the tenant
+     // registry. Absent = no store, and shipped recordings are dropped with a
+     // rate-limited warn.
+-    let flight_store = match &cli.flight_store {
+-        Some(path) => {
+-            let config = flight_store::load(path)
+-                .with_context(|| format!("loading flight store config {}", path.display()))?;
+-            let resolved = config
+-                .resolve_secrets(|name| std::env::var(name).ok())
+-                .context("resolving flight store credentials from the environment")?;
+-            let store = flight_store::S3FlightStore::connect(resolved)
+-                .await
+-                .with_context(|| {
+-                    format!(
+-                        "connecting to the flight store configured at {}",
+-                        path.display()
+-                    )
+-                })?;
+-            tracing::info!(path = %path.display(), "flight store configured");
+-            Some(std::sync::Arc::new(store))
+-        }
+-        None => {
+-            tracing::info!("no --flight-store configured; shipped flight recordings are dropped");
+-            None
+-        }
+-    };
++    // Recordings need the cloud storage, which this build of the coordinator is without.
++    let flight_store: Option<std::sync::Arc<flight_store::S3FlightStore>> = None;
+ 
+     // Capture the handles the provisioning loop reconciles over before they move
+     // into the served state: it shares the same setup, ledger, and region list the
+@@ -339,28 +318,6 @@ async fn main() -> Result<()> {
+                 provisioner,
+                 shutdown.clone(),
+             );
+-        } else if let Some(ecs_config_path) = cli.provision_ecs_config {
+-            let ecs_config = EcsConfig::load(&ecs_config_path).with_context(|| {
+-                format!(
+-                    "loading ECS provisioner config {}",
+-                    ecs_config_path.display()
+-                )
+-            })?;
+-            tracing::info!(
+-                started_by = %ecs_config.started_by,
+-                aws_regions = ecs_config.regions.len(),
+-                "provisioning substrate: AWS Fargate (ECS)",
+-            );
+-            let provisioner = EcsProvisioner::new(ecs_config).await;
+-            spawn_provision_loop(
+-                config,
+-                provision_setup,
+-                provision_ledger,
+-                warm.clone(),
+-                provision_pair_rtts.clone(),
+-                provisioner,
+-                shutdown.clone(),
+-            );
+         }
+     } else {
+         tracing::info!("no provisioning substrate configured; the provisioning loop is off");
+diff --git a/coordinator/src/provision/mod.rs b/coordinator/src/provision/mod.rs
+index 96e7515..ea1fdc7 100644
+--- a/coordinator/src/provision/mod.rs
++++ b/coordinator/src/provision/mod.rs
+@@ -23,13 +23,11 @@ use rally_point_proto::control::RegionId;
+ use rally_point_proto::ids::RelayId;
+ 
+ mod coverage;
+-mod ecs;
+ mod process;
+ mod reconcile;
+ mod warm;
+ 
+ pub use coverage::CoverageStatus;
+-pub use ecs::{EcsConfig, EcsConfigError, EcsProvisioner};
+ pub use process::{ProcessConfig, ProcessProvisioner};
+ pub use reconcile::{ProvisionConfig, ProvisionLoop};
+ pub use warm::WarmTargets;

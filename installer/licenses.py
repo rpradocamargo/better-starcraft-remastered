@@ -1,23 +1,31 @@
 """Writes THIRD-PARTY-LICENSES.txt: the licenses of all that the installer contains.
 
-licenses.py <ShieldBattery's game folder> <launcher folder with node_modules> <Node.js license> <out>"""
+licenses.py <ShieldBattery's game folder> <rally-point2's folder> <link folder> <launcher folder with node_modules>
+    <Node.js license> <out>"""
 import json, re, subprocess, sys
 from pathlib import Path
 
-game, launcher, node, out = map(Path, sys.argv[1:])
+game, relay, link, launcher, node, out = map(Path, sys.argv[1:])
 TARGET = 'x86_64-pc-windows-msvc'
-data = json.loads(subprocess.run(
-    ['cargo', 'metadata', '--locked', '--offline', '--format-version', '1', '--filter-platform', TARGET],
-    cwd=game, capture_output=True, check=True, encoding='utf-8').stdout)
-packages = {x['id']: x for x in data['packages']}
-nodes = {x['id']: x for x in data['resolve']['nodes']}
-seen, todo = set(), [data['resolve']['root']]
-while todo:
-    x = todo.pop()
-    if x in seen: continue
-    seen.add(x)
-    # What is only for building or testing isn't in the module.
-    todo += [d['pkg'] for d in nodes[x]['deps'] if any(k['kind'] is None for k in d['dep_kinds'])]
+packages, seen = {}, set()
+def crates(folder, roots=()):
+    data = json.loads(subprocess.run(
+        ['cargo', 'metadata', '--locked', '--offline', '--format-version', '1', '--filter-platform', TARGET],
+        cwd=folder, capture_output=True, check=True, encoding='utf-8').stdout)
+    packages.update({x['id']: x for x in data['packages']})
+    nodes = {x['id']: x for x in data['resolve']['nodes']}
+    todo = [x['id'] for x in data['packages'] if x['name'] in roots] or [data['resolve']['root']]
+    here = set()
+    while todo:
+        x = todo.pop()
+        if x in here: continue
+        here.add(x)
+        # What is only for building or testing isn't in the program.
+        todo += [d['pkg'] for d in nodes[x]['deps'] if any(k['kind'] is None for k in d['dep_kinds'])]
+    seen.update(here)
+crates(game)
+crates(relay, ('rally-point-relay', 'rally-point-coordinator'))
+crates(link)
 
 NAMES = ('license', 'licence', 'copying', 'notice', 'copyright', 'unlicense')
 def texts(folder):
@@ -39,9 +47,12 @@ def add(name, license, folder, parents=(), authors=()):
     if not found: missing.append(f"{name} ({license}), {', '.join(re.sub(r' *<.*?>', '', x) for x in authors) or 'its contributors'}")
     for x in found: by_text.setdefault(x, []).append(f'{name} ({license})')
 
+done = set()
 for x in sorted(seen, key=lambda x: packages[x]['name']):
     p = packages[x]
-    if p['source'] is None: continue # ShieldBattery's own
+    # ShieldBattery's own and this project's, and what more than one of the programs has.
+    if p['source'] is None or (p['name'], p['version']) in done: continue
+    done.add((p['name'], p['version']))
     folder = Path(p['manifest_path']).parent
     add(f"{p['name']} {p['version']}", p['license'] or 'see below', folder, list(folder.parents)[:2] if 'git+' in p['source'] else (),
         p['authors'])
@@ -51,6 +62,8 @@ for f in sorted((launcher / 'node_modules').glob('**/package.json')):
 for f in sorted((game / 'files').glob('**/*-LICENSE.txt')):
     by_text.setdefault(f.read_text('utf-8').strip(), []).append(f.name.removesuffix('-LICENSE.txt'))
 by_text[node.read_text('utf-8').strip()] = ['Node.js']
+for x in ('LICENSE-MIT', 'LICENSE-APACHE'):
+    by_text.setdefault((relay / x).read_text('utf-8').strip(), []).append('rally-point2 (MIT OR Apache-2.0), changed as patches/0002 says')
 
 line = '=' * 80
 MIT = '''MIT License

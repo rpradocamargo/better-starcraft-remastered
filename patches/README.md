@@ -1,4 +1,4 @@
-# The game module
+# The game module and the relay
 
 `0001-smooth-motion-and-offline-tweaks.patch` holds every change to [ShieldBattery](https://github.com/ShieldBattery/ShieldBattery)'s game module, for its commit `eceefc27990d3374a1f410ac4489ead91a9e5465`.
 
@@ -24,4 +24,8 @@ Where things are, in `game/src/bw_scr`:
 | `counters.rs`, `draw_overlay/tweaks_hud.rs` | The console's black panel, the time, actions a minute and control groups |
 | `offline_tweaks/self_test.rs` | Matches that play themselves to test all of this, in debug builds |
 
-The gameplay changes run only when a match has nobody else in it and isn't a replay. Please keep that limit: with other people they would be unfair, and would put the players' games out of step.
+Changes to the rules run only when a match has nobody else in it and isn't a replay. Please keep that limit: with other people they would put the players' games out of step. With others, only what turns into StarCraft's own commands is on.
+
+## The relay for online matches
+
+`0002-relay-without-cloud.patch` is for [rally-point2](https://github.com/ShieldBattery/rally-point2), ShieldBattery's network programs, at commit `39d4af51dd602c98b7abcadf89c27cf3206b80dd`. It leaves out what only a cloud server needs. `installer/build.ps1` builds its relay and coordinator, and `link`.

@@ -6,7 +6,7 @@
 
 <p align="center">
   StarCraft: Remastered with units, scrolling and gas that move on every frame your monitor shows, up to 280 Hz and beyond.<br>
-  Plus StarCraft II style controls, for matches against the computer. Free and open source.
+  Plus StarCraft II style controls, online matches with friends and the whole campaign. Free and open source.
 </p>
 
 <p align="center">
@@ -39,9 +39,15 @@ The menu finds StarCraft by itself, and lets you choose the folder if it can't. 
 
 **Light.** Shots, explosions, lasers and spells light up the ground and the units around them. So do pylons, buildings that are warped in, and the sparks of an SCV at work.
 
-**Selection without a limit.** Drag a box, double-click, and save control groups of any size, buildings too. Several buildings train and rally together.
+**Selection without a limit.** Drag a box, double-click or Ctrl-click, and save control groups of any size, buildings too. Several buildings train and rally together. What you use most comes first, in StarCraft II's order: Marines before Siege Tanks before Medics, High Templar before Carriers. One that is busy or full doesn't take the buttons away from the others.
 
 **Orders in a queue.** Hold Shift to queue moves, attacks, buildings, sieging and more. Buildings to come are shown see-through with numbers, and lines show where units will go. A worker takes new orders for later while it is building, and a right click without Shift cancels the buildings to come and gives their cost back. Buildings to come can't overlap.
+
+**Buildings in the dark.** Order a building where nobody has looked yet. The worker goes there and starts it, or calls it off and gives the cost back if something is in the way. Your own units on the spot step aside.
+
+**Work that goes on by itself.** SCVs repair what is damaged near them, Shield Batteries recharge units, and Carriers and Reavers make their Interceptors and Scarabs, until you right-click that button. Lights running round the button show that it is on, and quiet corners that it is off.
+
+**Siege Tanks with both buttons.** Siege Mode and Tank Mode are always there, so a mixed group can be sieged or unsieged at once. The one that no selected tank can use is greyed.
 
 **Costs like StarCraft II's.** Minerals and gas are taken when you order a building, and given back if you cancel it.
 
@@ -49,23 +55,50 @@ The menu finds StarCraft by itself, and lets you choose the folder if it can't. 
 
 **Faster response.** Orders arrive after about 2 of the game's steps instead of 4 to 6, and units turn faster. This goes for every player in the match.
 
-**Hold a key to repeat it.** Hold a unit's key to fill the queue of one building or of many, or A to attack with every click.
+**Hold a key to repeat it.** Hold a unit's key to fill the queue of one building or of many, or to turn larvae into units as minerals come in. Hold M or A to move or attack where the cursor is.
+
+**Rally points for each.** Hatcheries have one for Drones and one for everything else, and a single larva or egg can have its own. Workers can be sent to a gas building that is still going up, or to minerals nobody has seen yet, and start work by themselves.
 
 **Straighter ways, and room to walk.** Units take a short way around what is between them and their goal, and idle units of yours step aside for those that walk.
 
-**One spell at a time.** With several casters or Comsat Stations selected, each use of a spell is cast by the nearest with enough energy. Use it again and the next one casts.
+**One spell at a time.** With several casters or Comsat Stations selected, each use of a spell is cast by the nearest with enough energy. Use it again and the next one casts. When nobody has the energy, the spell can't be aimed and you are told so.
+
+**Units in a queue without supply.** Order units while supply is short, and they start when there is enough, those ordered first before the others. At 200 of 200 nothing more is queued.
+
+**Addons at once.** An addon starts next to its building when there is room. Only when there isn't, or the building is in the air, do you choose the place.
 
 **Upgrades in a queue.** A building takes up to five upgrades and technologies, one after another. The next level of an upgrade can be ordered once the one before it is done. With several buildings selected, all that can still be researched is shown, and goes to one that is free.
 
-**Smaller things.** The mouse wheel zooms. New workers mine when the rally point is on minerals. One key selects idle workers, another the whole army, and so do the two counters over the minimap. The unit keys can be StarCraft II's. A Defiler's Consume can give energy by the cost of the unit eaten.
+**Smaller things.** The mouse wheel zooms. New workers mine when the rally point is on minerals, and the first base starts with it there. A slider sets how fast the mouse scrolls the map at the edges of the screen. One key selects the nearest idle worker, or all of them with Ctrl. Another selects the whole army, and goes to your oldest unit when pressed twice. The two counters over the minimap do the same. There is no limit to pauses, E resumes, and Esc in the countdown cancels the match. The unit keys can be StarCraft II's. A Defiler's Consume can give energy by the cost of the unit eaten.
 
 **Test mode.** A window in the match with free resources, quick building, training and upgrades, the whole map and more, to try things out.
 
-Everything can be changed in the menu, and *Original gameplay* turns off all but the smooth motion and pictures. The menu is in 59 languages and starts in the one Windows uses.
+Everything can be changed in the menu, which shows the chosen map with its starting places, and *Original gameplay* turns off all but the smooth motion and pictures. The menu is in 59 languages and starts in the one Windows uses.
+
+## Play with friends
+
+There is nothing to set up in a router.
+
+1. One player opens **Online**, presses **Create** and sends the invite code to the others.
+2. The others paste it under **Join a match**. They get the map by itself if they don't have it.
+3. The host adds computers if wanted, and presses **Play**.
+
+Up to eight people can play. Everyone needs the same version of the mod and of StarCraft. The match runs through the host's PC, so the host's connection counts most, and the match ends for the others if the host turns the PC off. If Windows asks whether `link.exe` may use the network, it works with either answer in most homes; allowing it makes a direct connection likelier.
+
+Online, StarCraft's own rules apply to everyone. Selection without a limit, queued orders, your keys, the panel and smooth motion still work. Units in a queue without supply, paying when you order, faster turning, shorter ways and test mode are only for matches against the computer.
+
+The players' PCs connect to each other, so players can find out each other's internet address. Play with people you trust.
+
+## Campaign
+
+All 59 missions of StarCraft and Brood War, with this mod's motion and controls. Open **Campaign** and press **Prepare**: the missions are read from your own StarCraft, once, and stay on your PC. They take 420 MB. Missions you win are marked.
+
+Missions start without the briefings and films between them, and can't be saved halfway.
 
 ## Limits
 
-- **Only matches against the computer.** The mod never signs in to Battle.net, and there is no online play.
+- **Not on Battle.net.** The mod never signs in, and its online matches are only with others who have it.
+- StarCraft can't run in a web browser, so neither can this.
 - Made for StarCraft: Remastered 1.23.10 (build 13515). An update to the game can break the mod until it is updated too.
 - Pictures in between are worked out from two drawings. Where those differ a lot, such as a mutalisk folding its wings, a frame can look soft or change quickly.
 - The first time a unit moves in a way that is new to your computer, it takes a moment until it is smooth. After that it is remembered.
@@ -88,7 +121,7 @@ On an RTX 4070 with a 1920×1080 monitor at 280 Hz, in offline matches:
 ## Is this allowed?
 
 - **Never use it on Battle.net.** Blizzard's license agreement forbids changing the game without permission. Read literally, that includes playing offline. Decide for yourself whether to use it.
-- You need your own copy of the game. The mod contains none of Blizzard's files, and gives no advantage over other people, since there are none in the match.
+- You need your own copy of the game. The mod contains none of Blizzard's files. In online matches everyone has the same mod and the same rules.
 - Not affiliated with or endorsed by Blizzard Entertainment or ShieldBattery. StarCraft is a trademark of Blizzard Entertainment.
 
 ## Command line
@@ -104,13 +137,14 @@ Each language is a file in [`launcher/lang`](launcher/lang). To fix a translatio
 The mod is a fork of [ShieldBattery](https://github.com/ShieldBattery/ShieldBattery)'s game module, whose work on StarCraft: Remastered makes this possible. [`patches`](patches) has the changes and how to build it. Then, in `launcher`, run `npm ci`, and in `installer`:
 
 ```powershell
-.\build.ps1 -ShieldBattery <folder> -NodeLicense <file>
+.\build.ps1 -ShieldBattery <folder> -RallyPoint <folder> -NodeLicense <file>
 ```
 
 | Folder | What it is |
 | --- | --- |
 | `launcher/` | The menu, and the program that starts a match |
-| `patches/` | The changes to ShieldBattery's game module |
+| `link/` | Connects the players' PCs for online matches, with [iroh](https://github.com/n0-computer/iroh) |
+| `patches/` | The changes to ShieldBattery's game module, and to its relay |
 | `installer/` | The installer |
 
 ## Licenses

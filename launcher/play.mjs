@@ -28,6 +28,8 @@ const HELP = `node play.mjs [options]
                                     voice and text, only the text, or nothing (text)
   --zoom <n>                        how much of the map a match starts showing, 0.5 to 1.5: 1 is
                                     StarCraft's own view, less shows more (0.75)
+  --scroll <n>                      how fast the mouse scrolls at the edges of the screen, 25 to 300
+                                    percent of what StarCraft itself does (100)
   --response fast|original          how fast units turn when sent somewhere, every player's (fast)
   --debug                           a window in the match with tools to try things out
   --original-gameplay               play with StarCraft's own selection limit, keys and Consume
@@ -36,6 +38,9 @@ const HELP = `node play.mjs [options]
   --opponent-races <t,z,p,r>        their races, in order (random)
   --watch                           watch the computers play each other
   --map <file>                      map to play
+  --map-name <name>                 what to call it
+  --mission                         the map is a mission of the campaign, from campaign.mjs
+  --session <file.json>             an online match, from online.mjs
   --game <folder>                   StarCraft's folder (found by itself)
   --module <file>                   the game module
   --windowed                        play in a window
@@ -56,6 +61,7 @@ const { values: opt } = parseArgs({
     hotkeys: { type: 'string', default: 'classic' },
     warnings: { type: 'string', default: 'text' },
     zoom: { type: 'string', default: '0.75' },
+    scroll: { type: 'string', default: '100' },
     response: { type: 'string', default: 'fast' },
     debug: { type: 'boolean', default: false },
     'original-gameplay': { type: 'boolean', default: false },
@@ -64,6 +70,9 @@ const { values: opt } = parseArgs({
     'opponent-races': { type: 'string', default: '' },
     watch: { type: 'boolean', default: false },
     map: { type: 'string' },
+    'map-name': { type: 'string' },
+    session: { type: 'string' },
+    mission: { type: 'boolean', default: false },
     game: { type: 'string' },
     module: { type: 'string' },
     windowed: { type: 'boolean', default: false },
@@ -90,6 +99,7 @@ if (!['on', 'off'].includes(opt.animation)) fail(`Unknown --animation ${opt.anim
 if (!['scaled', 'original'].includes(opt.consume)) fail(`Unknown --consume ${opt.consume}`)
 if (!['classic', 'sc2'].includes(opt.hotkeys)) fail(`Unknown --hotkeys ${opt.hotkeys}`)
 if (!['all', 'text', 'none'].includes(opt.warnings)) fail(`Unknown --warnings ${opt.warnings}`)
+if (!(Number(opt.scroll) >= 25 && Number(opt.scroll) <= 300)) fail('--scroll must be 25 to 300')
 if (!['fast', 'original'].includes(opt.response)) fail(`Unknown --response ${opt.response}`)
 if (!(Number(opt.zoom) >= 0.5 && Number(opt.zoom) <= 1.5)) fail('--zoom must be 0.5 to 1.5')
 let saved = 0
@@ -115,11 +125,11 @@ for (const file of [exe, mapPath, modulePath]) {
 const running = execFileSync('tasklist', ['/FI', 'IMAGENAME eq StarCraft.exe', '/FO', 'CSV', '/NH'], {
   encoding: 'utf8',
 })
-if (running.toLowerCase().includes('starcraft.exe')) {
+if (running.toLowerCase().includes('starcraft.exe') && !process.env.SC_SECOND_COPY) {
   fail('StarCraft is already running. Close it first, so your Battle.net game is never open alongside the mod.')
 }
 
-const dataDir = path.join(os.homedir(), '.sc-smooth-motion', 'data')
+const dataDir = process.env.SC_DATA_DIR ?? path.join(os.homedir(), '.sc-smooth-motion', 'data')
 fs.mkdirSync(path.join(dataDir, 'logs'), { recursive: true })
 
 // The keys, which the player can change: F1 to F12, Tab, Space, `, Insert, Home and End alone, or
@@ -177,41 +187,51 @@ const showsClock = game.GameTimer === true
 if (!opt['original-gameplay']) game.apm_Showing = game.GameTimer = true
 fs.writeFileSync(settingsFile, JSON.stringify(game, null, 2))
 
-const ME = 1
+// What the players of an online match agreed on, from online.mjs.
+const session = opt.session ? JSON.parse(fs.readFileSync(opt.session, 'utf8')) : undefined
+const ME = session?.me ?? 1
 const opponents = Math.min(7, Math.max(opt.watch ? 2 : 1, Number(opt.opponents) || 1))
 const opponentRaces = opt['opponent-races'].split(',')
 if (opponentRaces.some(x => x && !'tzpr'.includes(x))) fail('Unknown --opponent-races')
 const slots = []
 const add = slot => slots.push({ id: `s${slots.length}`, playerId: slots.length, teamId: 0, ...slot })
-if (!opt.watch) add({ type: 'human', typeId: 6, race: opt.race, userId: ME })
-for (let i = 0; i < opponents; i++) add({ type: 'computer', typeId: 5, race: opponentRaces[i] || 'r' })
-if (opt.watch) add({ type: 'observer', typeId: 6, race: 'r', userId: ME })
+// A mission of the campaign, whose players are written down beside its map.
+const mission = opt.mission ? JSON.parse(fs.readFileSync(`${mapPath}.json`, 'utf8')) : undefined
+if (session ?? mission) for (const x of (session ?? mission).slots) add(x)
+else if (!opt.watch) add({ type: 'human', typeId: 6, race: opt.race, userId: ME })
+for (let i = 0; i < opponents && !session && !mission; i++) add({ type: 'computer', typeId: 5, race: opponentRaces[i] || 'r' })
+if (opt.watch && !session && !mission) add({ type: 'observer', typeId: 6, race: 'r', userId: ME })
 const me = slots.find(s => s.userId === ME)
-const gameId = randomUUID()
+const gameId = session?.gameId ?? randomUUID()
 const setup = {
   name: 'Smooth motion',
   map: {
     id: 'local',
     hash: 'local',
-    name: path.parse(mapPath).name.replace(/^\(\d\)\s*/, ''),
+    name: opt['map-name'] ?? session?.mapName ?? path.parse(mapPath).name.replace(/^\(\d\)\s*/, ''),
     description: '',
     mapData: {
-      height: 128, width: 128, umsSlots: 8, slots: 8, tileset: 0, umsForces: [], isEud: false,
+      height: 128, width: 128, umsSlots: 8, slots: 8, tileset: 0, isEud: false,
+      umsForces: mission ? [{ players: slots.map(x => ({ id: x.playerId, race: x.race })) }] : [],
     },
     imageVersion: 0,
   },
   mapPath,
-  gameType: 'melee',
+  gameType: mission ? 'ums' : 'melee',
   slots,
-  host: me,
-  users: [{ id: ME, name: 'Player' }],
-  seed: opt['run-seconds'] ? 305419896 : randomInt(2 ** 31),
+  host: session ? slots.find(x => x.userId === session.host) : me,
+  users: session?.users ?? [{ id: ME, name: 'Player' }],
+  seed: session ? session.seed : opt['run-seconds'] ? 305419896 : randomInt(2 ** 31),
   gameId,
   // How often commands reach the units: at every step of the game, or 8 times a second as usual.
-  ...(opt.response === 'fast' ? { turnRate: 24, userLatency: 0 } : {}),
+  ...(session || opt.response === 'fast' ? { turnRate: 24, userLatency: 0 } : {}),
 }
 const local = {
   framePacing: { display: 'display', vrr: 'variableRefresh' }[opt.fps] ?? 'off',
+}
+if (process.env.SC_WINDOW_SIZE) {
+  const [width, height] = process.env.SC_WINDOW_SIZE.split('x').map(Number)
+  Object.assign(local, { gameWinX: 40, gameWinY: 40, gameWinWidth: width, gameWinHeight: height })
 }
 const scr = {
   selectedSkin: game.selectedSkin ?? '',
@@ -245,22 +265,28 @@ server.on('connection', (ws, request) => {
         fs.writeFileSync(file, Buffer.from(payload.screenshot.pngBase64, 'base64'))
         console.log(`Saved ${file}`)
       } else if (payload.error) console.warn(`Screenshot failed: ${payload.error}`)
+    } else if (name === '/game/result') {
+      const { result } = payload.results?.[ME] ?? {}
+      console.log(`Result: ${['none', 'disconnected', 'defeat', 'victory'][result] ?? 'none'}`)
     } else if (name === '/game/setupProgress') {
       console.log(`Game status ${payload.status.state} ${payload.status.extra ?? ''}`)
     }
   })
-  command('localUser', { id: ME, name: 'Player' })
+  command('localUser', setup.users.find(x => x.id === ME))
   command('blockedUsers', [])
   // Nothing listens here: an offline game has nothing to report to.
   command('serverConfig', { serverUrl: 'http://127.0.0.1:9' })
   command('settings', { local, scr, settingsFilePath: settingsFile })
+  if (session) command('netcodeV2Setup', session.netcodeV2Setup)
   command('setupGame', setup)
 })
 
 process.env.SB_SMOOTH_MOTION = opt.motion
 process.env.SB_SMOOTH_ANIMATION = opt.animation
-process.env.SB_OFFLINE_TWEAKS = opt['original-gameplay'] ? '0' : '1'
+process.env.SB_OFFLINE_TWEAKS = opt['original-gameplay'] && !session ? '0' : '1'
 process.env.SB_CONSUME = opt.consume
+// In a match with others, only what helps the player: the rules stay StarCraft's own for everyone.
+process.env.SB_ONLINE = session ? '1' : '0'
 process.env.SB_KEY_IDLE_WORKERS = String(keyCode(keys.idleWorkers))
 process.env.SB_KEY_ARMY = String(keyCode(keys.army))
 process.env.SB_KEY_SUBGROUP = String(keyCode(keys.subgroup))
@@ -270,6 +296,7 @@ process.env.SB_HOTKEYS = opt.hotkeys
 process.env.SB_HIDE_DEBUG_UI ??= '1'
 process.env.SB_WARNINGS = opt.warnings
 process.env.SB_ZOOM = opt.zoom
+process.env.SB_SCROLL_SPEED = opt.scroll
 process.env.SB_RESPONSE = opt.response
 process.env.SB_SHOW_APM = showsApm ? '1' : '0'
 process.env.SB_SHOW_CLOCK = showsClock ? '1' : '0'

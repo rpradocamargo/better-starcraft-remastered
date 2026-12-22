@@ -12,7 +12,7 @@
   --fill:#ffffff0f; --fill-hover:#ffffff18; --track:#ffffff1f; --edge:#ffffff8a;
   --text:#fff; --dim:#ffffffc5; --muted:#ffffff9d;
   --accent:#5ee38a; --accent-hover:#77e89c; --accent-pressed:#4fc477; --on-accent:#0b2615; --accent-soft:#5ee38a26;
-  --danger:#ff99a4;
+  --top:48px; --danger:#ff99a4; --start:#5ee38a;
 }
 :root[data-theme=light]{
   color-scheme:light;
@@ -29,17 +29,31 @@ body{background:var(--bg);color:var(--text);font:14px/20px "Segoe UI Variable Te
 h1,h2,h3,p{margin:0;font-weight:600}
 p{font-weight:400}
 button,input,select{font:inherit;color:inherit;margin:0}
-button{border:0;background:none;padding:0}
+button{border:0;background:none;padding:0;transition:background-color .12s,color .12s,border-color .12s}
+::-webkit-scrollbar{width:12px;height:12px}
+::-webkit-scrollbar-thumb{border:4px solid transparent;border-radius:6px;background:var(--edge) content-box;min-height:40px}
+::-webkit-scrollbar-thumb:hover{border-width:3px}
+::-webkit-scrollbar-corner{background:none}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--text);outline-offset:1px}
 .icon{font:16px/1 "Segoe Fluent Icons","Segoe MDL2 Assets";flex:none}
 .small{font-size:12px;line-height:16px;color:var(--muted)}
 .bad{color:var(--danger)}
 
-aside{display:flex;flex-direction:column;padding:20px 12px 0;position:relative;overflow:hidden}
-.brand{display:flex;align-items:center;gap:12px;padding:0 8px 24px;font-size:16px;line-height:20px}
-.brand svg{width:32px;height:32px;flex:none}
+aside{display:flex;flex-direction:column;padding:0 12px 8px;position:relative;overflow:hidden}
+/* One line from the brand to the window's buttons, --top high. Icons are centered 32px in, texts start at 54px. */
+.brand{display:flex;align-items:center;gap:10px;height:var(--top);padding-inline-start:8px;margin-bottom:8px;font-weight:600;line-height:16px;position:relative;flex:none}
+.brand .small{font-weight:400;display:block;line-height:14px}
+.brand svg{width:24px;height:24px;flex:none}
 nav{display:grid;gap:4px;position:relative}
+nav hr{border:0;border-top:1px solid var(--divider);margin:8px 12px;width:auto}
+.home{display:grid;grid-template-columns:16px minmax(0,1fr);gap:0 14px;white-space:nowrap;align-content:center;align-items:center;height:56px;margin-top:auto;padding-inline:12px;border-radius:4px;text-align:start;position:relative}
+.home:hover{background:var(--fill)}
+.home i{justify-self:center;width:8px;height:8px;border-radius:4px;background:var(--accent)}
+.home.bad i{background:var(--danger)}
+.home>.small{grid-column:2;overflow:hidden;text-overflow:ellipsis;padding-inline-end:20px}
+.home>.icon{position:absolute;inset-inline-end:12px;bottom:12px;opacity:0;transition:opacity .12s;color:var(--dim)}
+.home:hover>.icon,.home:focus-visible>.icon{opacity:1}
 nav button{display:flex;align-items:center;gap:14px;height:36px;padding-inline:12px;border-radius:4px;position:relative;text-align:start}
 nav button:hover{background:var(--fill)}
 nav button[aria-selected=true]{background:var(--fill)}
@@ -50,9 +64,24 @@ nav button[aria-selected=true]::before{transform:none}
 :root[data-theme=light] .stars{display:none}
 
 main{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-height:0}
-header{display:flex;align-items:center;gap:8px;padding:20px 24px 16px}
-header h1{font:600 24px/32px "Segoe UI Variable Display","Segoe UI",sans-serif;flex:1}
-section{min-height:0;overflow:auto;padding:0 24px 24px}
+.bar{grid-row:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:12px;height:var(--top);padding-inline:24px;margin-bottom:8px}
+.bar>div{display:flex;align-items:center;gap:16px;min-width:0}
+.bar h1{font:600 20px/28px "Segoe UI Variable Display","Segoe UI",sans-serif;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .switch{width:208px;height:32px;flex:none}
+.bar .switch span{height:26px}
+.theme{display:flex;align-items:center;gap:8px;white-space:nowrap;margin-inline-start:auto}
+.theme .icon{color:var(--muted);transition:color .12s}
+.theme:has(:checked) .moon,.theme:not(:has(:checked)) .sun{color:var(--accent)}
+.caption{display:none}
+.framed .caption{display:flex;margin-inline-end:-24px}
+.caption button{width:46px;height:var(--top);font:10px/1 "Segoe Fluent Icons","Segoe MDL2 Assets"}
+.caption button:hover{background:var(--fill-hover)}
+.caption button:active{background:var(--fill)}
+.caption #close:hover{background:#c42b1c;color:#fff}
+.caption #close:active{background:#c42b1ce0;color:#ffffffb0}
+.away .caption button:not(:hover),.away .brand{color:var(--muted)}
+section{min-height:0;overflow:auto;padding:0 24px 24px;padding-inline-end:12px;scrollbar-gutter:stable;grid-row:2;animation:arrive .2s cubic-bezier(.1,.9,.2,1)}
+@keyframes arrive{from{opacity:0;transform:translateY(8px)}}
 .card{background:var(--card);border-radius:8px}
 .round{display:grid;place-items:center;width:32px;height:32px;border-radius:4px}
 .round:hover,.quiet:hover{background:var(--fill-hover)}
@@ -65,24 +94,37 @@ option{background:var(--popup);color:var(--text)}
 select:disabled{opacity:.45}
 .quiet{display:inline-flex;align-items:center;gap:8px}
 .quiet:disabled{opacity:.45;background:var(--fill)}
-.language{display:flex;align-items:center;position:relative}
+.language{flex:0 1 176px;min-width:0;display:flex;align-items:center;position:relative}
 .language .icon{position:absolute;inset-inline-start:10px;pointer-events:none}
-.language select{padding-inline-start:36px;max-width:240px;field-sizing:content;background-color:transparent;border-color:transparent}
-.language select:hover{background-color:var(--fill-hover)}
+.language select{padding-inline-start:36px;width:100%;text-overflow:ellipsis}
 [type=checkbox]{appearance:none;width:40px;height:20px;border-radius:10px;border:1px solid var(--edge);position:relative;flex:none;transition:background .12s}
 [type=checkbox]::before{content:"";position:absolute;top:3px;inset-inline-start:3px;width:12px;height:12px;border-radius:6px;background:var(--dim);transition:inset-inline-start .16s ease-out}
 [type=checkbox]:checked{background:var(--accent);border-color:var(--accent)}
 [type=checkbox]:checked::before{background:var(--on-accent);inset-inline-start:23px}
 
+[type=range]{appearance:none;width:200px;height:20px;background:none;flex:none}
+[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;
+  background:linear-gradient(to right,var(--accent) var(--at),var(--edge) var(--at))}
+[dir=rtl] [type=range]::-webkit-slider-runnable-track{background:linear-gradient(to left,var(--accent) var(--at),var(--edge) var(--at))}
+[type=range]::-webkit-slider-thumb{appearance:none;width:20px;height:20px;margin-top:-8px;border-radius:10px;
+  background:radial-gradient(circle,var(--accent) 5px,var(--popup) 6px);border:1px solid var(--popup-line);transition:background .12s}
+[type=range]:hover::-webkit-slider-thumb{background:radial-gradient(circle,var(--accent-hover) 6px,var(--popup) 7px)}
+[type=range]:disabled{opacity:.45}
+.slide{display:flex;align-items:center;gap:12px}
+.slide output{min-width:48px;text-align:end;font-variant-numeric:tabular-nums}
+
+.match,.story{padding-inline-end:24px;scrollbar-gutter:auto}
 .match{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:12px;overflow:hidden}
 .match>div{min-height:0}
 .maps{display:flex;flex-direction:column;overflow:hidden}
-.find{display:grid;padding:12px}
-.filters header{padding:0;height:20px;margin-bottom:12px}
+.find{display:grid;padding:12px;border-bottom:1px solid var(--divider);position:relative}
+.find input{padding-inline-end:56px}
+.find output{position:absolute;inset-inline-end:24px;top:20px;pointer-events:none}
+.filters header{display:flex;align-items:center;height:20px;margin-bottom:12px}
 .filters header h2{margin:0;flex:1}
 .filters header button{padding:4px 8px;margin-inline-end:-8px;border-radius:4px;color:var(--accent)}
 .filters header button:hover{background:var(--fill-hover)}
-.filter{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;align-items:center;margin-bottom:8px}
+.filter{display:grid;grid-template-columns:100px minmax(0,1fr);gap:12px;align-items:center;margin-bottom:8px}
 .filter>span{color:var(--dim);overflow:hidden;text-overflow:ellipsis}
 .chips{display:flex;gap:4px}
 .chips button{flex:1;min-width:0;height:32px;padding-inline:4px;border-radius:4px;background:var(--fill);border:1px solid var(--divider);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:background .12s}
@@ -91,17 +133,19 @@ select:disabled{opacity:.45}
 .chips button:disabled{opacity:.4}
 .filters .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .filters select{width:100%;min-width:0;text-overflow:ellipsis}
-.list{flex:1;overflow:auto;min-height:0;padding:0 8px 8px}
-.map{display:grid;grid-template-columns:minmax(0,1fr) auto 72px;gap:0 16px;width:100%;padding:7px 12px;align-items:center;text-align:start;border-radius:4px;position:relative}
+.list{flex:1;overflow:auto;min-height:0;padding:8px;padding-inline-end:0;scrollbar-gutter:stable}
+.map{display:grid;grid-template-columns:minmax(0,1fr) 72px 72px;gap:0 16px;width:100%;padding:7px 12px;align-items:center;text-align:start;border-radius:4px;position:relative}
 .map>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.map>span:last-child{text-align:end}
+.map>span+span{text-align:end;font-variant-numeric:tabular-nums}
 .map:hover{background:var(--fill)}
 .map[aria-checked=true]{background:var(--accent-soft)}
 .map[aria-checked=true]::before{content:"";position:absolute;inset-inline-start:0;width:3px;height:16px;border-radius:2px;background:var(--accent)}
 .map:focus-visible{outline-offset:-2px}
 .none{padding:20px 12px;color:var(--muted)}
 .setup{display:flex;flex-direction:column;gap:12px;overflow:auto}
-.setup .card{padding:16px}
+.setup .card{padding:16px;flex:none}
+.setup #foes-card{flex:1 0 auto}
+.setup .row{flex:none}
 .setup h2{font-size:14px;margin-bottom:12px}
 .switch{display:flex;background:var(--fill);border-radius:6px;padding:3px}
 .switch label,.races label{position:relative;flex:1}
@@ -116,15 +160,17 @@ select:disabled{opacity:.45}
 .races input:checked+span{background:var(--accent-soft);border-color:var(--accent);color:var(--text)}
 .races input:checked+span svg{color:var(--accent)}
 input:focus-visible+span{outline:2px solid var(--text);outline-offset:1px}
-.foe{display:grid;grid-template-columns:20px minmax(0,1fr) 150px 32px;gap:12px;align-items:center;margin-bottom:8px}
+.foe{display:grid;grid-template-columns:20px minmax(0,1fr) 180px 32px;gap:12px;align-items:center;margin-bottom:8px}
 .foe svg{width:20px;height:20px;color:var(--dim)}
-.foe .round:disabled{visibility:hidden}
+.foe .round:disabled{display:none}
+.foe:has(.round:disabled) select{grid-column:3/5}
 
 .rows{max-width:1000px;display:grid;gap:4px}
 .rows h2{font-size:14px;margin:20px 0 4px}
 .rows h2:first-child{margin-top:0}
 .row{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:60px;padding:10px 16px;background:var(--card);border-radius:6px}
-.row>:first-child{min-width:0}
+.row>:first-child{min-width:0;flex:1}
+.row[data-icon]::before{content:attr(data-icon);font:18px/1 "Segoe Fluent Icons","Segoe MDL2 Assets";color:var(--dim);flex:none;width:20px;margin-inline-end:-6px}
 .row select,.key{width:290px;flex:none}
 .row .path{overflow-wrap:anywhere;user-select:text}
 .key{text-align:center;font-weight:600}
@@ -132,32 +178,86 @@ input:focus-visible+span{outline:2px solid var(--text);outline-offset:1px}
 .note{padding:4px 16px}
 .tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px}
 .tips div{background:var(--card);border-radius:6px;padding:12px 16px}
-.tips p{color:var(--muted)}
+.tips h3{font-size:14px}
+.tips p{color:var(--muted);font-size:12px;line-height:16px;margin-top:2px}
 
-footer{display:flex;align-items:center;gap:24px;justify-content:space-between;padding:14px 24px;border-top:1px solid var(--divider)}
-footer>div{min-width:0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-block:8px}
+.two:first-child{margin-top:0}
+.two .card{padding:20px;display:flex;flex-direction:column;gap:4px}
+.two h2{font-size:16px;line-height:22px;margin:0}
+.two .action{display:flex;gap:8px;margin-top:auto;padding-top:16px}
+input[type=text]{height:32px;padding-inline:12px;background:var(--fill);border:1px solid var(--divider);border-radius:4px;min-width:0;user-select:text}
+input[type=text]:hover{background:var(--fill-hover)}
+.action input{flex:1}.row input[type=text]{width:290px;flex:none}
+.main{display:inline-flex;align-items:center;justify-content:center;height:32px;padding-inline:20px;border-radius:4px;background:var(--accent);color:var(--on-accent);font-weight:600;flex:none}
+.main:hover:not(:disabled){background:var(--accent-hover)}.main:active:not(:disabled){background:var(--accent-pressed)}
+.main:disabled{background:var(--track);color:var(--muted)}
+.match.alone{grid-template-columns:minmax(0,720px)}
+.lobby h2{margin-bottom:8px}
+.lobby .action{display:flex;gap:8px;margin:8px 0 16px}
+.lobby .action input{font-family:Consolas,monospace;font-size:13px;color:var(--dim)}
+.who{display:grid;grid-template-columns:20px minmax(0,1fr) auto 32px;gap:12px;align-items:center;min-height:40px}
+.who svg{width:20px;height:20px;color:var(--dim)}
+.who b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who .round{margin-inline-end:-6px}
+.who+.who{border-top:1px solid var(--divider)}
+.story{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px;overflow:hidden}
+.story .tale{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;padding:12px 14px;margin-bottom:4px;background:var(--card);border-radius:6px;text-align:start;border:1px solid transparent}
+.tale:hover{background:var(--fill-hover)}
+.tale svg{width:32px;height:32px;color:var(--dim)}
+.tale b{font-weight:600;display:block}
+.tale[aria-checked=true]{background:var(--accent-soft);border-color:var(--accent)}
+.tale[aria-checked=true] svg{color:var(--accent)}
+.story>div{overflow:auto;min-height:0}
+.story .card{padding:8px}
+.mission{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:12px;width:100%;align-items:center;padding:10px 12px;border-radius:4px;text-align:start}
+.mission:hover{background:var(--fill)}
+.mission[aria-checked=true]{background:var(--accent-soft)}
+.mission>:first-child{color:var(--muted);text-align:end}
+.mission .won{color:var(--accent);display:flex;align-items:center;gap:6px;font-size:12px}
+progress{appearance:none;width:100%;height:4px;border:0;border-radius:2px;overflow:hidden;background:var(--track);margin-top:16px}
+progress::-webkit-progress-bar{background:var(--track)}
+progress::-webkit-progress-value{background:var(--accent);transition:width .3s}
+
+footer{grid-row:3;display:flex;align-items:center;gap:16px;height:73px;padding:0 24px;border-top:1px solid var(--divider)}
+footer>div{min-width:0;flex:1}
+.ground svg{display:block;width:100%;aspect-ratio:1;border-radius:6px;background:#0004;border:1px solid var(--popup-line)}
+.ground image{filter:brightness(1.35)}
+.ground .ore{fill:#4fd8f0}
+.ground .start{fill:var(--start);stroke:#0b2615;stroke-width:1.500}
+.land{position:relative;background:var(--bg);margin-top:16px;animation:arrive .2s cubic-bezier(.1,.9,.2,1)}
+.land .small{display:flex;justify-content:space-between;gap:8px;padding-top:8px;color:var(--dim)}
+footer .ground{display:none;width:52px;flex:none}
 footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 #status{color:var(--dim)}
 #status.bad{color:var(--danger);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.play:active:not(:disabled) .icon{transform:scale(.9)}
+.play .icon{transition:transform .12s}
 .play{display:flex;align-items:center;justify-content:center;gap:10px;height:44px;min-width:176px;padding-inline:28px;font-size:16px;font-weight:600;background:var(--accent);color:var(--on-accent);border-radius:6px;flex:none}
 .play:hover:not(:disabled){background:var(--accent-hover)}
 .play:active:not(:disabled){background:var(--accent-pressed)}
 .play:disabled{background:var(--track);color:var(--muted)}
 @media (max-width:900px){
   body{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
-  aside{padding:12px 12px 0}.brand,.sky{display:none}
+  aside{padding:0 12px}.brand,.sky,.home,.land,nav hr{display:none}
+  footer .ground{display:block}
   nav{display:flex;overflow:auto}
+  aside{padding-top:var(--top)}.bar{position:absolute;inset:0 0 auto}
+  main{padding-top:12px}
 }
+@media (max-height:680px){.land{display:none}footer .ground{display:block}}
+@media (max-width:1200px){.theme span:last-child{display:none}}
 @media (max-width:700px){
-  .match{grid-template-columns:minmax(0,1fr);overflow:auto}
+  .match,.match.alone,.story{grid-template-columns:minmax(0,1fr);overflow:auto}
+  .story>div{overflow:visible}
   .maps{height:300px}.setup{overflow:visible}
   .races{grid-template-columns:1fr 1fr}
-  .row{flex-direction:column;align-items:stretch;gap:8px}.row select,.key{width:100%}
+  .row{flex-direction:column;align-items:stretch;gap:8px}.row select,.key,.row input[type=text]{width:100%}
   .row:has([type=checkbox]){flex-direction:row;align-items:center}
   .foe{grid-template-columns:20px minmax(0,1fr) 110px 32px}
   .play{min-width:0}
 }
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -177,34 +277,53 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
     <circle cx="150" cy="420" r="260" fill="url(#air)"/>
     <circle cx="150" cy="420" r="198" fill="var(--bg)"/><circle cx="150" cy="420" r="198" fill="url(#ground)" stroke="var(--accent)" stroke-opacity=".55"/>
   </svg>
-  <div class="brand"><svg viewBox="0 0 256 256" aria-hidden="true"><rect x="2" y="2" width="252" height="252" rx="54" fill="#242424" stroke="#454545" stroke-width="4"/><path d="M128 40 58 170l70-32zM58 202l70-32v18l-70 32z" fill="#7df0a6"/><path d="m128 40 70 130-70-32zM198 202l-70-32v18l70 32z" fill="#35c26b"/></svg><span>Better StarCraft<br>Remastered</span></div>
+  <div class="brand"><svg viewBox="0 0 256 256" aria-hidden="true"><rect x="2" y="2" width="252" height="252" rx="54" fill="#242424" stroke="#454545" stroke-width="4"/><path d="M128 40 58 170l70-32zM58 202l70-32v18l-70 32z" fill="#7df0a6"/><path d="m128 40 70 130-70-32zM198 202l-70-32v18l70 32z" fill="#35c26b"/></svg><span>Better StarCraft<span class="small">Remastered</span></span></div>
   <nav role="tablist">
     <button role="tab" data-tab="match" aria-selected="true"><span class="icon" aria-hidden="true">&#xE768;</span><span data-t="navPlay"></span></button>
+    <button role="tab" data-tab="online" aria-selected="false"><span class="icon" aria-hidden="true">&#xE716;</span><span data-t="navOnline"></span></button>
+    <button role="tab" data-tab="campaign" aria-selected="false"><span class="icon" aria-hidden="true">&#xE7C1;</span><span data-t="navCampaign"></span></button>
+    <hr>
     <button role="tab" data-tab="controls" aria-selected="false"><span class="icon" aria-hidden="true">&#xE765;</span><span data-t="navControls"></span></button>
     <button role="tab" data-tab="video" aria-selected="false"><span class="icon" aria-hidden="true">&#xE7F4;</span><span data-t="navVideo"></span></button>
     <button role="tab" data-tab="rules" aria-selected="false"><span class="icon" aria-hidden="true">&#xE7FC;</span><span data-t="navGameplay"></span></button>
   </nav>
+  <div class="land" id="land" hidden><div class="ground"></div><p class="small"><span id="land-terrain"></span><span id="land-size" dir="ltr"></span></p></div>
+  <button class="home" id="home" data-folder><i></i><span>StarCraft: Remastered</span><span class="small" id="folder" dir="ltr"></span><span class="icon" aria-hidden="true">&#xE8B7;</span></button>
 </aside>
 <main>
-  <header>
-    <h1 id="title"></h1>
-    <div class="language"><span class="icon" aria-hidden="true">&#xE774;</span><select id="language" data-label="language"></select></div>
-    <button class="round" id="theme" data-label="darkTheme"><span class="icon" aria-hidden="true"></span></button>
-  </header>
-
-  <section id="match" class="match">
-    <div class="card maps">
-      <div class="find">
-        <input type="search" id="search" data-hint="search">
-      </div>
-      <div class="list" id="maps" role="radiogroup" data-label="map"></div>
-    </div>
-    <div class="setup">
+  <header class="bar">
+    <div>
+      <h1 id="title"></h1>
       <div class="switch" id="mode">
         <label><input type="radio" name="mode" value="play"><span data-t="modePlay"></span></label>
         <label><input type="radio" name="mode" value="watch"><span data-t="modeWatch"></span></label>
       </div>
-      <div class="card filters">
+      <button class="quiet" id="leave" data-t="leave"></button>
+    </div>
+    <div>
+      <div class="language"><span class="icon" aria-hidden="true">&#xE774;</span><select id="language" data-label="language"></select></div>
+      <label class="theme"><span class="icon moon" aria-hidden="true">&#xE708;</span><input type="checkbox" role="switch" id="theme" data-label="darkTheme"><span class="icon sun" aria-hidden="true">&#xE706;</span><span data-t="darkTheme"></span></label>
+      <div class="caption"><button id="minimize" data-label="minimize">&#xE921;</button><button id="maximize">&#xE922;</button><button id="close" data-label="close">&#xE8BB;</button></div>
+    </div>
+  </header>
+
+  <section id="match" class="match">
+    <div class="card maps" id="choose">
+      <div class="find">
+        <input type="search" id="search"><output class="small" id="count" for="search"></output>
+      </div>
+      <div class="list" id="maps" role="radiogroup" data-label="map"></div>
+    </div>
+    <div class="setup">
+      <div class="card lobby" id="lobby">
+        <h2 data-t="playerCount"></h2>
+        <div id="invite">
+          <p class="small" data-t="inviteHint"></p>
+          <div class="action"><input type="text" id="code" readonly data-label="inviteCode" dir="ltr"><button class="main" id="copy"></button></div>
+        </div>
+        <div id="who"></div>
+      </div>
+      <div class="card filters" id="filters">
         <header><h2 data-t="mapFilters"></h2><button id="clear" data-t="clear"></button></header>
         <div class="filter"><span id="players-label" data-t="playerCount"></span><div class="chips" id="players" role="group" aria-labelledby="players-label"></div></div>
         <div class="filter"><span id="size-label" data-t="mapSize"></span><div class="chips" id="size" role="group" aria-labelledby="size-label"></div></div>
@@ -219,51 +338,72 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
           <label><input type="radio" name="race" value="r"><span><svg><use href="#race-r"/></svg><b data-t="random"></b></span></label>
         </div>
       </div>
-      <div class="card">
-        <h2 data-t="opponents"></h2>
+      <div class="card" id="foes-card">
+        <h2 id="foes-title"></h2>
         <div id="foes"></div>
         <button class="quiet" id="add"><span class="icon" aria-hidden="true">&#xE710;</span><span></span></button>
       </div>
-      <div class="row"><label for="debug"><span data-t="testMode"></span><p class="small" data-t="testHint"></p></label><input type="checkbox" role="switch" id="debug"></div>
+      <div class="row" id="test-row" data-icon="&#xEBE8;"><label for="debug"><span data-t="testMode"></span><p class="small" data-t="testHint"></p></label><input type="checkbox" role="switch" id="debug"></div>
     </div>
+  </section>
+
+  <section id="online" hidden><div class="rows">
+    <div class="row" data-icon="&#xE77B;"><label for="my-name" data-t="yourName"></label><input type="text" id="my-name" maxlength="20" autocomplete="off" spellcheck="false"></div>
+    <div class="two">
+      <div class="card"><h2 data-t="createMatch"></h2><p class="small" data-t="createHint"></p>
+        <div class="action"><button class="main" id="create" data-t="create"></button></div></div>
+      <div class="card"><h2 data-t="joinMatch"></h2><p class="small" data-t="joinHint"></p>
+        <form class="action" id="join"><input type="text" id="their-code" data-label="inviteCode" autocomplete="off" spellcheck="false" dir="ltr"><button class="main" data-t="join"></button></form></div>
+    </div>
+    <p class="small note" data-t="onlineNote"></p>
+    <p class="small note" data-t="onlineRules"></p>
+  </div></section>
+
+  <section id="campaign" hidden>
+    <div class="rows" id="prepare-row"><div class="two"><div class="card"><h2 data-t="campaignPrepare"></h2><p class="small" data-t="campaignHint"></p>
+      <progress id="prepared" max="1" data-label="campaignPrepare"></progress>
+      <div class="action"><button class="main" id="prepare" data-t="prepare"></button></div></div></div></div>
+    <div class="story" id="story"><div id="tales" role="radiogroup" data-label="navCampaign"></div><div class="card" id="missions" role="radiogroup" data-label="navCampaign"></div></div>
   </section>
 
   <section id="controls" hidden><div class="rows">
     <h2 data-t="keys"></h2>
-    <div class="row"><p data-t="idleWorkers"></p><button class="key" data-key="idleWorkers"></button></div>
-    <div class="row"><p data-t="army"></p><button class="key" data-key="army"></button></div>
-    <div class="row"><p data-t="nextType"></p><button class="key" data-key="subgroup"></button></div>
-    <div class="row"><p data-t="lastAlert"></p><button class="key" data-key="lastAlert"></button></div>
+    <div class="row" data-icon="&#xE77B;"><div><p data-t="idleWorkers"></p><p class="small" data-t="idleHint"></p></div><button class="key" data-key="idleWorkers"></button></div>
+    <div class="row" data-icon="&#xE902;"><div><p data-t="army"></p><p class="small" data-t="armyHint"></p></div><button class="key" data-key="army"></button></div>
+    <div class="row" data-icon="&#xE8AB;"><div><p data-t="nextType"></p></div><button class="key" data-key="subgroup"></button></div>
+    <div class="row" data-icon="&#xEA8F;"><div><p data-t="lastAlert"></p></div><button class="key" data-key="lastAlert"></button></div>
     <p class="small note" id="key-note" role="status"></p>
-    <div class="row"><label for="hotkeys" data-t="commandKeys"></label>
+    <div class="row" data-icon="&#xE765;"><label for="hotkeys" data-t="commandKeys"></label>
       <select id="hotkeys"><option value="classic" data-t="classic"></option><option value="sc2">StarCraft II</option></select></div>
     <h2 data-t="howTo"></h2>
     <div class="tips" id="tips"></div>
   </div></section>
 
   <section id="video" hidden><div class="rows">
-    <div class="row"><label for="fps" data-t="frameRate"></label>
-      <select id="fps"><option value="display" data-t="fpsDisplay"></option><option value="vrr" data-t="fpsVrr"></option><option value="unlimited" data-t="unlimited"></option><option value="240">240</option><option value="144">144</option><option value="120">120</option><option value="60">60</option></select></div>
-    <div class="row"><label for="motion"><span data-t="motion"></span><p class="small" data-t="motionHint"></p></label>
+    <div class="row" data-icon="&#xEC4A;"><label for="fps" data-t="frameRate"></label>
+      <select id="fps"><option value="display" data-t="fpsDisplay"></option><option value="vrr" data-t="fpsVrr"></option><option value="unlimited" data-t="unlimited"></option><option value="240">240 FPS</option><option value="144">144 FPS</option><option value="120">120 FPS</option><option value="60">60 FPS</option></select></div>
+    <div class="row" data-icon="&#xE805;"><label for="motion"><span data-t="motion"></span><p class="small" data-t="motionHint"></p></label>
       <select id="motion"><option value="smooth" data-t="motionSmooth"></option><option value="low-latency" data-t="motionLow"></option><option value="off" data-t="original"></option></select></div>
-    <div class="row"><label for="animation"><span data-t="animation"></span><p class="small" data-t="animationHint"></p></label><input type="checkbox" role="switch" id="animation"></div>
-    <div class="row"><label for="zoom"><span data-t="camera"></span><p class="small" data-t="cameraHint"></p></label>
+    <div class="row" data-icon="&#xE790;"><label for="animation"><span data-t="animation"></span><p class="small" data-t="animationHint"></p></label><input type="checkbox" role="switch" id="animation"></div>
+    <div class="row" data-icon="&#xE71E;"><label for="zoom"><span data-t="camera"></span><p class="small" data-t="cameraHint"></p></label>
       <select id="zoom"><option value="1"></option><option value="0.85"></option><option value="0.75"></option><option value="0.65"></option><option value="0.5"></option></select></div>
-    <div class="row"><label for="windowed" data-t="windowed"></label><input type="checkbox" role="switch" id="windowed"></div>
-    <div class="row"><div><span data-t="gameFolder"></span><p class="small path" id="folder" dir="ltr"></p></div><button class="quiet" data-folder><span class="icon" aria-hidden="true">&#xE8B7;</span><span data-t="chooseFolder"></span></button></div>
+    <div class="row" data-icon="&#xE7C2;"><label for="scroll"><span data-t="scrollSpeed"></span><p class="small" data-t="scrollSpeedHint"></p></label>
+      <div class="slide"><output id="scroll-now" for="scroll"></output><input type="range" id="scroll" min="25" max="300" step="5"></div></div>
+    <div class="row" data-icon="&#xE737;"><label for="windowed" data-t="windowed"></label><input type="checkbox" role="switch" id="windowed"></div>
   </div></section>
 
   <section id="rules" hidden><div class="rows">
-    <div class="row"><label for="response"><span data-t="response"></span><p class="small" data-t="responseHint"></p></label>
+    <div class="row" data-icon="&#xE945;"><label for="response"><span data-t="response"></span><p class="small" data-t="responseHint"></p></label>
       <select id="response"><option value="fast" data-t="responseFast"></option><option value="original" data-t="original"></option></select></div>
-    <div class="row"><label for="warnings" data-t="warnings"></label>
+    <div class="row" data-icon="&#xEA8F;"><label for="warnings" data-t="warnings"></label>
       <select id="warnings"><option value="all" data-t="warningsAll"></option><option value="text" data-t="warningsText"></option><option value="none" data-t="warningsNone"></option></select></div>
-    <div class="row"><label for="consume" data-t="consume"></label>
+    <div class="row" data-icon="&#xE83F;"><label for="consume" data-t="consume"></label>
       <select id="consume"><option value="scaled" data-t="consumeScaled"></option><option value="original" data-t="consumeOriginal"></option></select></div>
-    <div class="row"><label for="originalGameplay"><span data-t="originalGameplay"></span><p class="small" data-t="originalGameplayHint"></p></label><input type="checkbox" role="switch" id="originalGameplay"></div>
+    <div class="row" data-icon="&#xE81C;"><label for="originalGameplay"><span data-t="originalGameplay"></span><p class="small" data-t="originalGameplayHint"></p></label><input type="checkbox" role="switch" id="originalGameplay"></div>
   </div></section>
 
   <footer>
+    <span class="ground" hidden></span>
     <div><strong id="name"></strong><p id="status" role="status"></p></div>
     <button class="quiet" id="find" data-folder hidden><span class="icon" aria-hidden="true">&#xE8B7;</span><span data-t="chooseFolder"></span></button>
     <button class="play" id="play"><span class="icon" aria-hidden="true">&#xE768;</span><span></span></button>
@@ -290,18 +430,19 @@ const icon = race => {
   return svg
 }
 const RACES = { t: 'terran', z: 'zerg', p: 'protoss', r: 'random' }
-const TIPS = ['tipBox', 'tipDouble', 'tipGroup', 'tipQueue', 'tipRally', 'tipZoom', 'tipSkip']
+const TIPS = ['tipBox', 'tipDouble', 'tipGroup', 'tipQueue', 'tipRally', 'tipAuto', 'tipZoom', 'tipSkip', 'tipPause']
 const PICKS = ['fps', 'motion', 'zoom', 'response', 'warnings', 'consume', 'hotkeys']
 const SWITCHES = ['animation', 'windowed', 'originalGameplay', 'debug']
 // What original gameplay turns off.
-const TWEAKS = ['response', 'warnings', 'consume', 'hotkeys', 'zoom', 'debug']
+const TWEAKS = ['response', 'warnings', 'consume', 'hotkeys', 'zoom', 'scroll', 'debug']
 
 let maps = [], keys = {}, texts = {}, folder, playing = false
 // What went wrong and what was last said about the keys: the name of a text and what goes into it.
 let error, keyNote
 let look = { language: 'en', theme: 'dark' }
-let choice = { map: 'BroodWar\\(2)Astral Balance.scm', race: 'r', opponents: ['r'], watch: false, motion: 'smooth',
-  fps: 'display', animation: true, consume: 'scaled', hotkeys: 'classic', warnings: 'text', zoom: '0.75',
+let room, ready = false, preparing, won = [], campaigns = [], tale, mission, copied = false
+let choice = { name: '', map: 'BroodWar\\(2)Astral Balance.scm', race: 'r', opponents: ['r'], watch: false, motion: 'smooth',
+  fps: 'display', animation: true, consume: 'scaled', hotkeys: 'classic', warnings: 'text', zoom: '0.75', scroll: 100,
   response: 'fast', debug: false, windowed: false, originalGameplay: false }
 
 // What the list of maps is narrowed down to: nothing chosen is everything.
@@ -320,11 +461,14 @@ const MATCHES = {
 const t = (name, with_ = {}) => (texts[name] ?? name).replace(/\{(\w+)\}/g, (_, x) => with_[x] ?? '')
 const number = x => new Intl.NumberFormat(look.language).format(x)
 const map = () => maps.find(x => x.file === choice.map)
-const room = () => (map()?.players ?? 2) - (choice.watch ? 0 : 1)
+const seats = () => (map()?.players ?? 2) - (choice.watch ? 0 : 1)
 const least = () => (choice.watch ? 2 : 1)
+const tab = () => document.querySelector('[data-tab][aria-selected=true]').dataset.tab
+// In a room, the page to set up a match shows the room's match instead.
+const inRoom = () => tab() === 'online' && !!room && room.state !== 'closed'
 
 function fitOpponents() {
-  choice.opponents = choice.opponents.slice(0, room())
+  choice.opponents = choice.opponents.slice(0, seats())
   while (choice.opponents.length < least()) choice.opponents.push('r')
 }
 function drawTexts() {
@@ -332,7 +476,7 @@ function drawTexts() {
   document.documentElement.dir = ['ar', 'fa', 'he', 'ur'].includes(look.language) ? 'rtl' : 'ltr'
   for (const x of all('[data-t]')) x.textContent = t(x.dataset.t)
   for (const x of all('[data-label]')) x.setAttribute('aria-label', t(x.dataset.label).replace(/^\W+/, ''))
-  $('theme').title = t('darkTheme')
+  drawFrame()
   $('search').placeholder = t('search')
   $('search').setAttribute('aria-label', t('search'))
   const percent = new Intl.NumberFormat(look.language, { style: 'percent' })
@@ -374,11 +518,18 @@ function drawFilters() {
 function drawMaps() {
   drawFilters()
   const shown = found()
+  $('count').textContent = number(shown.length)
+  // Maps of the same name are told apart by their folders.
+  const names = Map.groupBy(maps, x => x.name)
   $('maps').scrollTop = 0
   $('maps').replaceChildren(...shown.map(x => {
-    const pick = () => { choice.map = x.file; error = undefined; fitOpponents(); draw(); markMap() }
+    const pick = () => {
+      choice.map = x.file; error = undefined; fitOpponents(); draw(); markMap()
+      if (room) online({ do: 'map', map: x.file })
+    }
     const row = make('button', { className: 'map', onclick: pick, title: [x.folder.replaceAll('\\', ' / '), x.terrain && t(x.terrain)].filter(Boolean).join('\n') },
-      make('span', { textContent: x.name, dir: 'auto' }),
+      make('span', {}, make('bdi', { textContent: x.name }),
+        make('bdi', { className: 'small', textContent: names.get(x.name).length > 1 ? `  ${x.folder.split('\\').at(-1)}` : '' })),
       make('span', { className: 'small', dir: 'ltr', textContent: x.width ? `${number(x.width)} × ${number(x.height)}` : '' }),
       make('span', { className: 'small', textContent: t('players', { n: number(x.players) }) }))
     row.dataset.file = x.file
@@ -391,71 +542,193 @@ function drawMaps() {
 function markMap() {
   for (const x of all('.map')) x.setAttribute('aria-checked', x.dataset.file === choice.map)
 }
+// How fast the mouse scrolls the map at the edges of the screen, for what StarCraft itself does.
+function drawScroll() {
+  const slider = $('scroll')
+  slider.value = choice.scroll
+  slider.style.setProperty('--at', `${(slider.value - slider.min) / (slider.max - slider.min) * 100}%`)
+  const now = new Intl.NumberFormat(look.language, { style: 'percent' }).format(slider.value / 100)
+  $('scroll-now').textContent = now
+  slider.setAttribute('aria-valuetext', now)
+}
 function draw() {
   document.documentElement.dataset.theme = look.theme
-  $('theme').firstElementChild.textContent = look.theme === 'dark' ? '\uE706' : '\uE708'
-  $('theme').setAttribute('aria-pressed', look.theme === 'dark')
-  const tab = document.querySelector('[data-tab][aria-selected=true]')
-  $('title').textContent = tab.lastElementChild.textContent
-  for (const x of all('[name=race]')) x.checked = x.value === choice.race
+  $('theme').checked = look.theme === 'dark'
+  const [at, shared] = [tab(), inRoom()]
+  $('title').textContent = document.querySelector('[data-tab][aria-selected=true]').lastElementChild.textContent
+  for (const x of all('section')) x.hidden = x.id !== (shared ? 'match' : at)
+  const self = shared ? room.players.find(x => x.id === room.me) : undefined
+  for (const x of all('[name=race]')) x.checked = x.value === (self?.race ?? choice.race)
   for (const x of all('[name=mode]')) x.checked = (x.value === 'watch') === choice.watch
-  $('mine').hidden = choice.watch
-  $('foes').replaceChildren(...choice.opponents.map((race, i) => {
+  $('mine').hidden = choice.watch && !shared
+  $('lobby').hidden = !shared
+  $('mode').hidden = at !== 'match'
+  $('leave').hidden = $('test-row').hidden = !shared
+  $('test-row').hidden = shared
+  $('choose').hidden = $('filters').hidden = $('foes-card').hidden = shared && !room.isHost
+  $('match').classList.toggle('alone', shared && !room.isHost)
+  if (shared) drawRoom()
+  drawCampaign()
+  $('foes-title').textContent = t(shared ? 'computers' : 'opponents')
+  // The computers of the room, or of the match on this PC.
+  const [foes, fewest, most] = shared
+    ? [room.computers, 0, (room.map?.players ?? 2) - room.players.length] : [choice.opponents, least(), seats()]
+  const changeFoes = list => {
+    if (shared) return online({ do: 'computers', computers: list })
+    choice.opponents = list
+    draw()
+  }
+  $('foes').replaceChildren(...foes.map((race, i) => {
     const name = t('computer', { n: number(i + 1) })
-    const pick = make('select', { onchange: e => { choice.opponents[i] = e.target.value; draw() } },
+    const pick = make('select', { onchange: e => changeFoes(foes.with(i, e.target.value)) },
       ...Object.entries(RACES).map(([value, x]) => make('option', { value, textContent: t(x), selected: value === race })))
     pick.setAttribute('aria-label', name)
-    const drop = make('button', { className: 'round', title: t('remove'), disabled: choice.opponents.length <= least(),
-      onclick: () => { choice.opponents.splice(i, 1); draw() } }, make('span', { className: 'icon', textContent: '\uE711' }))
+    const drop = make('button', { className: 'round', title: t('remove'), disabled: foes.length <= fewest,
+      onclick: () => changeFoes(foes.toSpliced(i, 1)) }, make('span', { className: 'icon', textContent: '\uE711' }))
     drop.setAttribute('aria-label', `${t('remove')}: ${name}`)
     return make('div', { className: 'foe' }, icon(race), make('span', { textContent: name }), pick, drop)
   }))
-  $('add').disabled = choice.opponents.length >= room()
+  $('add').disabled = foes.length >= most
+  $('add').onclick = () => changeFoes([...foes, 'r'])
   $('add').lastElementChild.textContent = $('add').disabled ? t('mapFull') : t('addComputer')
   for (const id of PICKS) $(id).value = choice[id]
+  drawScroll()
   for (const id of SWITCHES) $(id).checked = choice[id]
   for (const id of TWEAKS) $(id).disabled = choice.originalGameplay
   $('debug').checked &&= !choice.originalGameplay
   for (const x of all('.key')) x.textContent = x.classList.contains('wait') ? t('pressKey') : keys[x.dataset.key]
   $('key-note').textContent = keyNote ? t(...keyNote) : `${t('keyHint')} ${t('keyNeeds')}`
   $('key-note').classList.toggle('bad', !!keyNote && keyNote[0] !== 'keySwapped')
-  $('folder').textContent = folder ?? ''
-  const foes = choice.opponents.map(x => t(RACES[x])).join(', ')
-  const problem = error ?? (folder ? undefined : ['folderMissing'])
-  $('name').textContent = map()?.name ?? ''
+  $('folder').textContent = playing ? t('matchRunning') : folder ?? t('chooseFolder')
+  $('home').title = folder ? `${folder}\n${t('chooseFolder')}` : t('folderMissing')
+  $('home').classList.toggle('bad', !folder)
+  const against = choice.opponents.map(x => t(RACES[x])).join(', ')
+  const problem = error ?? (room?.error && at === 'online' ? [room.error.text, room.error] : folder ? undefined : ['folderMissing'])
+  const chosen = campaigns.flatMap(x => x.missions).find(([id]) => id === mission)
+  const { name, status, label, off } = {
+    online: !shared ? { name: '', status: '', off: true } : {
+      name: room.map?.name ?? '',
+      status: room.state === 'opening' ? t('connecting') : room.isHost ? (room.ready ? '' : t(waitingFor()))
+        : !room.map ? t('waitingHost') : room.map.has ? t('waitingHost') : t('gettingMap'),
+      label: room.isHost ? t('start') : undefined, off: !room.ready,
+    },
+    campaign: { name: ready && chosen ? chosen[1] : '', status: ready && chosen ? tale.name : '', label: ready ? t('start') : undefined },
+  }[at] ?? {
+    name: map()?.name ?? '', label: choice.watch ? t('startWatch') : t('start'),
+    status: choice.watch ? against : t('versus', { race: t(RACES[choice.race]), opponents: against }),
+  }
+  $('name').textContent = name
+  drawGround(shared ? maps.find(x => x.name === room.map?.name) : at === 'campaign' || at === 'online' ? undefined : map())
   $('status').className = problem ? 'bad' : ''
-  $('status').textContent = $('status').title = problem ? t(...problem) : playing ? t('matchRunning')
-    : choice.watch ? foes : t('versus', { race: t(RACES[choice.race]), opponents: foes })
+  $('status').textContent = $('status').title = problem ? t(...problem) : playing ? t('matchRunning') : status
   $('find').hidden = !!folder
-  $('play').hidden = !folder
-  $('play').lastElementChild.textContent = playing ? t('inMatch') : choice.watch ? t('startWatch') : t('start')
-  $('play').disabled = playing
+  document.querySelector('footer').hidden = !name && !problem
+  $('play').hidden = !folder || !label
+  $('play').lastElementChild.textContent = playing ? t('inMatch') : label ?? ''
+  $('play').disabled = playing || !!preparing || !!off
+}
+// The chosen map from above, with where players start, and the minerals and geysers.
+let ground
+function drawGround(x) {
+  const hidden = !x?.width
+  $('land').hidden = hidden
+  for (const y of all('.ground')) y.hidden = hidden
+  if (hidden) return
+  $('land-terrain').textContent = x.terrain ? t(x.terrain) : ''
+  $('land-size').textContent = `${number(x.width)} × ${number(x.height)}`
+  if (x === ground) return
+  ground = x
+  const places = (list, draw) => list.flatMap((_, i) => i % 2 ? [] : draw(list[i], list[i + 1])).join('')
+  const most = Math.max(x.width, x.height)
+  // As large on every map, whatever its size.
+  const dot = most * .028
+  const picture = `<svg viewBox="${(x.width - most) / 2} ${(x.height - most) / 2} ${most} ${most}" aria-hidden="true">`
+    + `<image href="/map.png?t=${token}&amp;file=${encodeURIComponent(x.file)}" width="${x.width}" height="${x.height}"/>`
+    + `<path class="ore" d="${places(x.resources, (x, y) => `M${x - 1} ${y - .5}h2v1h-2z`)}"/>`
+    + `<path class="start" style="stroke-width:${dot * .4}" d="${places(x.starts, (x, y) => `M${x - dot} ${y}a${dot} ${dot} 0 1 0 ${dot * 2} 0a${dot} ${dot} 0 1 0 ${-dot * 2} 0`)}"/></svg>`
+  for (const y of all('.ground')) y.innerHTML = picture
+}
+const waitingFor = () => room.players.some(x => x.playing) ? 'matchRunning' : room.players.length + room.computers.length < 2 ? 'onlineAlone' : 'onlineMapOnWay'
+function drawRoom() {
+  $('invite').hidden = !room.isHost
+  $('code').value = room.code ?? t('connecting')
+  $('copy').disabled = !room.code
+  $('copy').textContent = t(copied ? 'copied' : 'copy')
+  $('who').replaceChildren(...room.players.map(x => {
+    const mine = x.id === room.me
+    // How far away the player is: seen from the host, or the host seen from here.
+    const far = room.isHost ? x : x.id === 1 ? room : {}
+    const about = [
+      mine ? t('you') : x.id === 1 ? t('host') : '',
+      x.playing ? t('inMatch') : !x.has ? t('gettingMap') : '',
+      !mine && far.ping !== undefined ? t(far.relayed ? 'pingRelayed' : 'ping', { n: number(far.ping) }) : '',
+    ].filter(Boolean).join(' · ')
+    const drop = make('button', { className: 'round', title: t('remove'), hidden: !room.isHost || mine, onclick: () => online({ do: 'remove', id: x.id }) },
+      make('span', { className: 'icon', textContent: '\uE711' }))
+    drop.setAttribute('aria-label', `${t('remove')}: ${x.name}`)
+    return make('div', { className: 'who' }, icon(x.race), make('b', { textContent: x.name, dir: 'auto' }), make('span', { className: 'small', textContent: about }), drop)
+  }))
+}
+function drawCampaign() {
+  $('prepare-row').hidden = ready
+  $('story').hidden = !ready
+  $('prepare').disabled = !!preparing || playing || !folder
+  $('prepare').textContent = t(preparing ? 'preparing' : 'prepare')
+  $('prepared').hidden = !preparing
+  if (preparing) $('prepared').value = preparing.done / preparing.total
+  $('tales').replaceChildren(...campaigns.map((x, i) => {
+    const count = x.missions.filter(([id]) => won.includes(id)).length
+    const button = make('button', { className: 'tale', onclick: () => { pickTale(x); draw() } }, icon(x.race),
+      make('span', {}, make('b', { textContent: x.name }), make('span', { className: 'small', textContent: `${i < 3 ? 'StarCraft' : 'Brood War'} · ${t(RACES[x.race])}` })),
+      make('span', { className: 'small', textContent: `${number(count)} / ${number(x.missions.length)}` }))
+    button.setAttribute('role', 'radio')
+    button.setAttribute('aria-checked', x === tale)
+    return button
+  }))
+  $('missions').replaceChildren(...(tale?.missions ?? []).map(([id, name], i) => {
+    const done = make('span', { className: 'won', hidden: !won.includes(id) }, make('span', { className: 'icon', textContent: '\uE73E' }), t('missionWon'))
+    const button = make('button', { className: 'mission', onclick: () => { mission = id; error = undefined; draw() } },
+      make('span', { textContent: number(i + 1) }), make('span', { textContent: name }), done)
+    button.setAttribute('role', 'radio')
+    button.setAttribute('aria-checked', id === mission)
+    return button
+  }), make('p', { className: 'small note', textContent: t('campaignNote') }))
+}
+// A campaign, at the first mission that isn't won.
+function pickTale(x) {
+  tale = x
+  mission = (x.missions.find(([id]) => !won.includes(id)) ?? x.missions[0])[0]
 }
 function drawAll() {
   drawTexts(); draw(); drawMaps()
+  document.querySelector('.map[aria-checked=true]')?.scrollIntoView({ block: 'center' })
 }
 const tabs = [...all('[data-tab]')]
 for (const tab of tabs) {
   tab.onclick = () => {
-    for (const x of tabs) {
-      x.setAttribute('aria-selected', x === tab)
-      $(x.dataset.tab).hidden = x !== tab
-    }
+    for (const x of tabs) x.setAttribute('aria-selected', x === tab)
+    error = undefined
     draw()
   }
 }
 $('search').oninput = drawMaps
 for (const x of ['terrain', 'inside']) $(x).onchange = e => { filter[x] = e.target.value; drawMaps() }
 $('clear').onclick = () => { filter = { players: [], size: [], terrain: '', inside: '' }; drawMaps(); $('search').focus() }
-$('race').onchange = e => { choice.race = e.target.value; draw() }
+$('race').onchange = e => {
+  choice.race = e.target.value
+  if (inRoom()) online({ do: 'race', race: choice.race })
+  else draw()
+}
 $('mode').onchange = e => { choice.watch = e.target.value === 'watch'; fitOpponents(); draw() }
-$('add').onclick = () => { choice.opponents.push('r'); draw() }
 for (const id of PICKS) $(id).onchange = e => { choice[id] = e.target.value; draw() }
+$('scroll').oninput = e => { choice.scroll = Number(e.target.value); drawScroll() }
+$('scroll').onchange = draw
 for (const id of SWITCHES) $(id).onchange = e => { choice[id] = e.target.checked; draw() }
-$('theme').onclick = () => {
-  look.theme = look.theme === 'dark' ? 'light' : 'dark'
+$('theme').onchange = () => {
+  look.theme = $('theme').checked ? 'dark' : 'light'
   ask('/look', { theme: look.theme })
   draw()
+  tellColor()
 }
 $('language').onchange = async e => {
   look.language = e.target.value
@@ -504,23 +777,92 @@ for (const button of all('.key')) {
     stop()
   }
 }
+let last
 async function watchGame() {
   const state = await ask('/state').catch(() => undefined)
-  if (state && state.playing !== playing) {
-    playing = state.playing
-    error = state.ended && [state.ended.text, state.ended]
-    draw()
-  }
+  const now = JSON.stringify(state)
+  if (!state || now === last) return
+  last = now
+  if (state.playing !== playing || state.preparing || preparing) error = state.ended && [state.ended.text, state.ended]
+  const more = state.won.length !== won.length || state.ready !== ready
+  ;({ playing, room, ready, preparing, won } = state)
+  // On to the next mission after a win.
+  if (more && tale) pickTale(tale)
+  draw()
+}
+async function online(what) {
+  error = undefined
+  const answer = await ask('/online', { choices: choice, ...what }).catch(() => ({ error: 'lostMenu' }))
+  error = answer.error && [answer.error]
+  await watchGame()
+  draw()
+}
+const open = async code => {
+  await online({ do: 'open', code })
+  if (!error && !code && map()) await online({ do: 'map', map: choice.map })
+}
+$('my-name').oninput = e => { choice.name = e.target.value }
+$('create').onclick = () => open()
+$('join').onsubmit = e => { e.preventDefault(); open($('their-code').value) }
+$('leave').onclick = () => online({ do: 'leave' })
+$('copy').onclick = async () => {
+  $('code').select()
+  copied = await navigator.clipboard.writeText(room.code).then(() => true, () => document.execCommand('copy'))
+  draw()
+  setTimeout(() => { copied = false; draw() }, 2000)
+}
+$('prepare').onclick = async () => {
+  const answer = await ask('/campaign', { do: 'prepare' }).catch(() => ({ error: 'lostMenu' }))
+  await watchGame()
+  error = answer.error && [answer.error]
+  draw()
 }
 $('play').onclick = async () => {
+  if (inRoom()) return online({ do: 'start' })
   error = undefined; playing = true; draw()
-  const answer = await ask('/play', choice).catch(() => ({ error: 'lostMenu' }))
+  const answer = await (tab() === 'campaign' ? ask('/campaign', { do: 'play', mission, choices: choice }) : ask('/play', choice))
+    .catch(() => ({ error: 'lostMenu' }))
   if (answer.error) { playing = false; error = [answer.error] }
   draw()
+}
+// The program's own window has no title bar: the page is one, and tells the window what is done to it.
+const frame = window.chrome?.webview
+const wide = { whole: false, active: true }
+const tellColor = () => frame?.postMessage(`color ${look.theme === 'dark' ? '#202020' : '#f3f3f3'}`)
+function drawFrame() {
+  $('maximize').textContent = wide.whole ? '\uE923' : '\uE922'
+  for (const [id, name] of [['minimize', 'minimize'], ['maximize', wide.whole ? 'restore' : 'maximize'], ['close', 'close']]) {
+    $(id).title = t(name)
+    $(id).setAttribute('aria-label', t(name))
+  }
+  document.documentElement.classList.toggle('away', !wide.active)
+}
+if (frame) {
+  document.documentElement.classList.add('framed')
+  for (const id of ['minimize', 'maximize', 'close']) $(id).onclick = () => frame.postMessage(id)
+  frame.addEventListener('message', e => {
+    const [size, active] = e.data.split(' ')
+    Object.assign(wide, { whole: size === 'whole', active: active === 'active' })
+    drawFrame()
+  })
+  const edge = e => e.clientY < 5 && !wide.whole && !e.target.closest('.caption')
+  addEventListener('pointermove', e => { document.documentElement.style.cursor = edge(e) ? 'ns-resize' : '' })
+  addEventListener('pointerdown', e => {
+    if (e.button || !e.isPrimary) return
+    const held = e.target.closest('.bar,.brand') && !e.target.closest('button,select,input,label')
+    if (edge(e) || held) {
+      e.preventDefault()
+      document.activeElement?.blur()
+      frame.postMessage(edge(e) ? 'top' : 'drag')
+    }
+  })
+  frame.postMessage('ready')
 }
 const setup = await ask('/setup')
 maps = setup.maps; keys = setup.keys; folder = setup.folder; texts = setup.texts
 look = { language: setup.language, theme: setup.theme }
+campaigns = setup.campaigns
+document.querySelector('[data-tab=online]').hidden = !setup.hasOnline
 Object.assign(choice, setup.choices)
 // It was one of three words once.
 choice.animation = ![false, 'off'].includes(choice.animation)
@@ -534,8 +876,10 @@ const names = setup.languages.map(tag => {
   return [tag, name.charAt(0).toLocaleUpperCase(tag) + name.slice(1)]
 }).sort((a, b) => a[1].localeCompare(b[1], 'en'))
 $('language').replaceChildren(...names.map(([tag, name]) => new Option(name, tag, false, tag === look.language)))
+$('my-name').value = choice.name
+await watchGame()
+pickTale(campaigns[0])
 fitOpponents(); drawAll()
-document.querySelector('.map[aria-checked=true]')?.scrollIntoView({ block: 'center' })
 setInterval(watchGame, 1000)
 </script>
 </body>

@@ -1,5 +1,6 @@
-// What a map file says about itself: its size and its terrain. Maps are MPQ archives with one file
-// that matters here, whose sections "DIM " and "ERA " hold the two.
+// What a map file says about itself: its size, its terrain, and where players start and resources are.
+// Maps are MPQ archives with one file that matters here, whose sections "DIM ", "ERA " and "UNIT"
+// hold them.
 import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
@@ -154,26 +155,50 @@ function scenario(file) {
   return Buffer.concat(parts)
 }
 
-// `{ width, height, terrain }`, or nothing for a map that can't be read.
+const START = 214
+const RESOURCES = new Set([176, 177, 178, 188])
+
+// Each section of the map: its name, and its bytes.
+function* sections(file) {
+  const data = scenario(fs.readFileSync(file))
+  for (let at = 0; at + 8 <= data.length; ) {
+    const size = data.readInt32LE(at + 4)
+    yield [data.toString('latin1', at, at + 4), data.subarray(at + 8, size < 0 ? data.length : at + 8 + size)]
+    if (size < 0) break
+    at += 8 + size
+  }
+}
+
+/** The tiles of the ground, from the upper left on, as the game numbers them. */
+export function readTiles(file, count) {
+  const tiles = new Uint16Array(count)
+  for (const [name, data] of sections(file)) {
+    if (name === 'MTXM') for (let i = 0; i < Math.min(count, data.length >> 1); i++) tiles[i] = data.readUInt16LE(i * 2)
+  }
+  return tiles
+}
+
+// `{ width, height, terrain, starts, resources }`, or the last two alone for a map that can't be read.
+// Those are the places in tiles, one after the other: x, y, x, y...
 export function describeMap(file) {
   try {
-    const data = scenario(fs.readFileSync(file))
-    const found = {}
-    for (let at = 0; at + 8 <= data.length; ) {
-      const name = data.toString('latin1', at, at + 4)
-      const size = data.readInt32LE(at + 4)
-      at += 8
-      if (name === 'DIM ' && at + 4 <= data.length) {
-        found.width = data.readUInt16LE(at)
-        found.height = data.readUInt16LE(at + 2)
-      } else if (name === 'ERA ' && at + 2 <= data.length) {
-        found.terrain = TERRAINS[data.readUInt16LE(at) & 7]
+    const found = { starts: [], resources: [] }
+    for (const [name, data] of sections(file)) {
+      if (name === 'DIM ' && data.length >= 4) {
+        found.width = data.readUInt16LE(0)
+        found.height = data.readUInt16LE(2)
+      } else if (name === 'ERA ' && data.length >= 2) {
+        found.terrain = TERRAINS[data.readUInt16LE(0) & 7]
+      } else if (name === 'UNIT') {
+        for (let i = 0; i + 36 <= data.length; i += 36) {
+          const [x, y, kind] = [4, 6, 8].map(n => data.readUInt16LE(i + n))
+          const into = kind === START ? found.starts : RESOURCES.has(kind) ? found.resources : undefined
+          into?.push(Math.round(x / 32), Math.round(y / 32))
+        }
       }
-      if (size < 0) break
-      at += size
     }
     return found
   } catch {
-    return {}
+    return { starts: [], resources: [] }
   }
 }

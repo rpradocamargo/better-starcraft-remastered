@@ -1,0 +1,17 @@
+[package]
+name = "better-starcraft-link"
+version = "1.0.0"
+edition = "2024"
+license = "MIT"
+
+[dependencies]
+iroh = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "io-std", "sync", "time"] }
+anyhow = "1"
+bytes = "1"
+
+[profile.release]
+strip = true
+opt-level = "s"
+
+[workspace]

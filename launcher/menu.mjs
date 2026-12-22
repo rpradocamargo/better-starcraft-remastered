@@ -8,8 +8,15 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { CAMPAIGNS, countRead, isReady, missionFile, packMissions } from './campaign.mjs'
 import { SETTINGS_FILE, findStarcraft, isStarcraft, readJson, registry } from './folder.mjs'
-import { describeMap } from './maps.mjs'
+import { describeMap, readTiles } from './maps.mjs'
+import { codeOf, hashOf, nameOf, openRoom } from './online.mjs'
+import { paintMap } from './terrain.mjs'
+
+// A program from before the window was its own takes the call for that window as one for the menu,
+// which would open the next, and so on without end.
+if (process.env.SB_MENU_WINDOW) process.exit(0)
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.join(os.homedir(), '.sc-smooth-motion')
@@ -21,6 +28,10 @@ const OPEN_FILE = path.join(ROOT, 'data', 'menu-open.json')
 const MAPS_FILE = path.join(ROOT, 'data', 'maps.json')
 const KEYS_FILE = path.join(ROOT, 'keys.json')
 const DEFAULT_KEYS = { idleWorkers: 'F1', army: 'F6', subgroup: 'Tab', lastAlert: 'Space' }
+// The missions made out of the player's own StarCraft, and which of them are won.
+const MISSIONS = path.join(ROOT, 'campaign')
+const PROGRESS_FILE = path.join(ROOT, 'campaign.json')
+const TOOLS = path.join(ROOT, 'online')
 const token = randomBytes(24).toString('hex')
 
 // The language: what the player chose before, or else the one Windows is in.
@@ -105,7 +116,8 @@ function findMaps() {
     const full = path.join(root, file)
     const { size, mtimeMs } = fs.statSync(full)
     const key = `${full}|${size}|${mtimeMs}`
-    return (read[key] = known[key] ?? describeMap(full))
+    // An earlier version didn't look for the places on the map.
+    return (read[key] = known[key]?.starts ? known[key] : describeMap(full))
   }
   const look = inside => {
     for (const x of fs.readdirSync(path.join(root, inside), { withFileTypes: true })) {
@@ -122,7 +134,7 @@ function findMaps() {
   } catch (err) {
     console.error(err.message)
   }
-  if (Object.keys(read).some(x => !known[x])) {
+  if (Object.keys(read).some(x => !known[x]?.starts)) {
     try {
       fs.mkdirSync(path.dirname(MAPS_FILE), { recursive: true })
       fs.writeFileSync(MAPS_FILE, JSON.stringify(read))
@@ -137,94 +149,230 @@ let maps = findMaps()
 const edge = [process.env['ProgramFiles(x86)'], process.env.ProgramFiles]
   .map(folder => path.join(folder ?? '', 'Microsoft', 'Edge', 'Application', 'msedge.exe'))
   .find(file => fs.existsSync(file))
-const openWindow = url =>
-  // A profile of its own, so the window is the menu's and closing it ends the menu.
-  spawn(edge, [
+const ownWindow = [path.join(ROOT, 'Better StarCraft Remastered.exe')].find(file => fs.existsSync(file))
+/** Shows the page in the program's own window. Without the part of Windows that needs, in one of Edge's. */
+function openWindow(url) {
+  // As on the page, so that nothing flashes before it is there.
+  const color = settings.theme === 'light' ? '#f3f3f3' : '#202020'
+  const window = ownWindow && spawn(ownWindow, ['--window', url, path.join(ROOT, 'data', 'window'), color], {
+    stdio: ['pipe', 'ignore', 'ignore'],
+    env: { ...process.env, SB_MENU_WINDOW: '1' },
+  })
+  if (!window) return openInEdge(url)
+  return new Promise(resolve => {
+    window.on('error', () => resolve(3))
+    window.on('close', resolve)
+  }).then(code => (code === 3 ? openInEdge(url) : undefined))
+}
+// A profile of its own, so the window is the menu's and closing it ends the menu.
+const EDGE_PROFILE = path.join(ROOT, 'data', 'menu-window')
+const openInEdge = url => edge && new Promise(resolve => spawn(edge, [
     `--app=${url}`,
-    `--user-data-dir=${path.join(ROOT, 'data', 'menu-window')}`,
-    '--window-size=1240,820',
+    `--user-data-dir=${EDGE_PROFILE}`,
+    // Later on Edge knows where the window was.
+    ...(fs.existsSync(EDGE_PROFILE) ? [] : ['--window-size=1240,820']),
     '--no-first-run',
     '--no-default-browser-check',
     '--disable-sync',
     '--disable-background-mode',
-  ])
+  ]).on('close', resolve))
 
 const other = readJson(OPEN_FILE)
-if (edge && other.port && !process.env.MENU_TEST_URL_FILE) {
+if ((ownWindow || edge) && other.port && !process.env.MENU_TEST_URL_FILE) {
   const base = `http://127.0.0.1:${other.port}`
   const alive = await fetch(`${base}/state`, {
     headers: { 'x-token': other.token },
     signal: AbortSignal.timeout(2000),
   }).then(x => x.ok, () => false)
   if (alive) {
-    const window = openWindow(`${base}/?t=${other.token}`)
-    await new Promise(resolve => window.on('close', resolve))
+    await openWindow(`${base}/?t=${other.token}`)
     process.exit(0)
   }
 }
 
 let game
+// The window is closed. The menu stays for as long as something still needs it.
+let closing = false
+function exitIfDone() {
+  if (closing && !game && !preparing && !room?.isNeeded()) {
+    room?.leave()
+    setTimeout(() => process.exit(0), 300)
+  }
+}
 // What ended the last match, if something went wrong: the name of a text and what goes into it.
 let ended
 const starcraftIsOpen = () =>
   new Promise(resolve => {
     const args = ['/FI', 'IMAGENAME eq StarCraft.exe', '/FO', 'CSV', '/NH']
-    execFile('tasklist', args, (_, out) => resolve(/starcraft\.exe/i.test(out ?? '')))
+    execFile('tasklist', args, (_, out) => resolve(/starcraft\.exe/i.test(out ?? '') && !process.env.SC_SECOND_COPY))
   })
+
+const one = (value, of) => (of.includes(value) ? value : undefined)
+/** What play.mjs is told about the player's own settings. */
+const ownArgs = x => [
+  path.join(HERE, 'play.mjs'),
+  '--game', folder,
+  '--motion', one(x.motion, ['smooth', 'low-latency', 'off']) ?? 'smooth',
+  '--fps', one(x.fps, ['display', 'vrr', 'unlimited', '60', '120', '144', '240']) ?? 'display',
+  '--animation', x.animation === false ? 'off' : 'on',
+  '--consume', one(x.consume, ['scaled', 'original']) ?? 'scaled',
+  '--hotkeys', one(x.hotkeys, ['classic', 'sc2']) ?? 'classic',
+  '--warnings', one(x.warnings, ['all', 'text', 'none']) ?? 'text',
+  '--zoom', one(x.zoom, ['1', '0.85', '0.75', '0.65', '0.5']) ?? '0.75',
+  '--scroll', String(x.scroll >= 25 && x.scroll <= 300 ? Math.round(x.scroll) : 100),
+  '--response', one(x.response, ['fast', 'original']) ?? 'fast',
+  ...(x.windowed ? ['--windowed'] : []),
+  ...(process.env.MENU_TEST_SECONDS ? ['--run-seconds', process.env.MENU_TEST_SECONDS] : []),
+]
+const save = x => fs.writeFileSync(CHOICES_FILE, JSON.stringify(x, null, 2))
+
+/** Starts the game and waits until it is closed. Returns what went wrong, and how the match ended. */
+async function run(args, more = {}) {
+  let errors = ''
+  let result
+  const env = { ...process.env, ...more }
+  if (DRAWN.has(language())) {
+    const { terran, zerg, protoss, random, computer, players, skipCountdown, cancelCountdown } = texts(language())
+    env.SB_TEXTS = JSON.stringify({
+      terran, zerg, protoss, random, computer, players, skip: skipCountdown, cancel: cancelCountdown,
+    })
+  }
+  const child = (game = spawn(process.execPath, args, { cwd: HERE, windowsHide: true, env }))
+  child.stdout.on('data', data => {
+    process.stdout.write(data)
+    result = /Result: (\w+)/.exec(data)?.[1] ?? result
+  })
+  child.stderr.on('data', data => {
+    process.stderr.write(data)
+    errors = (errors + data).slice(-2000)
+  })
+  child.on('error', err => (errors += err.message))
+  const code = await new Promise(resolve => child.on('close', resolve))
+  game = undefined
+  setTimeout(exitIfDone, 0)
+  return { error: code ? { text: 'didNotStart', error: errors.trim() || String(code) } : undefined, result }
+}
+const cannotStart = async () =>
+  !folder ? 'folderMissing' : game ? 'matchRunning' : (await starcraftIsOpen()) ? 'alreadyOpen' : undefined
 
 /** Starts a match. Returns the name of the text for what is wrong with it, if anything is. */
 async function play(x) {
   const map = maps.find(m => m.file === x.map)
-  const one = (value, of) => (of.includes(value) ? value : undefined)
   const races = Array.isArray(x.opponents) ? x.opponents.filter(r => 'tzpr'.includes(r)) : []
   if (!folder) return 'folderMissing'
   if (!map) return 'chooseMap'
   if (!races.length || races.length > map.players - (x.watch ? 0 : 1)) return 'tooMany'
   if (x.watch && races.length < 2) return 'tooMany'
-  if (game) return 'matchRunning'
-  if (await starcraftIsOpen()) return 'alreadyOpen'
-  fs.writeFileSync(CHOICES_FILE, JSON.stringify(x, null, 2))
-  const args = [
-    path.join(HERE, 'play.mjs'),
-    '--game', folder,
+  const wrong = await cannotStart()
+  if (wrong) return wrong
+  save(x)
+  ended = undefined
+  run([
+    ...ownArgs(x),
     '--map', path.join(folder, 'Maps', map.file),
     '--race', one(x.race, ['t', 'z', 'p', 'r']) ?? 'r',
     '--opponents', String(races.length),
     '--opponent-races', races.join(','),
-    '--motion', one(x.motion, ['smooth', 'low-latency', 'off']) ?? 'smooth',
-    '--fps', one(x.fps, ['display', 'vrr', 'unlimited', '60', '120', '144', '240']) ?? 'display',
-    '--animation', x.animation === false ? 'off' : 'on',
-    '--consume', one(x.consume, ['scaled', 'original']) ?? 'scaled',
-    '--hotkeys', one(x.hotkeys, ['classic', 'sc2']) ?? 'classic',
-    '--warnings', one(x.warnings, ['all', 'text', 'none']) ?? 'text',
-    '--zoom', one(x.zoom, ['1', '0.85', '0.75', '0.65', '0.5']) ?? '0.75',
-    '--response', one(x.response, ['fast', 'original']) ?? 'fast',
     ...(x.watch ? ['--watch'] : []),
     ...(x.debug ? ['--debug'] : []),
-    ...(x.windowed ? ['--windowed'] : []),
     ...(x.originalGameplay ? ['--original-gameplay'] : []),
-    ...(process.env.MENU_TEST_SECONDS ? ['--run-seconds', process.env.MENU_TEST_SECONDS] : []),
-  ]
-  let errors = ''
-  ended = undefined
-  const env = { ...process.env }
-  if (DRAWN.has(language())) {
-    const { terran, zerg, protoss, random, computer, players, skipCountdown } = texts(language())
-    env.SB_TEXTS = JSON.stringify({
-      terran, zerg, protoss, random, computer, players, skip: skipCountdown,
+  ]).then(({ error }) => (ended = error))
+}
+
+// A match with players elsewhere: the room that is open, and what the player last chose here.
+let room
+let mine = readJson(CHOICES_FILE)
+let version
+const hasOnline = ['link.exe', 'relay.exe', 'coordinator.exe'].every(x => fs.existsSync(path.join(TOOLS, x)))
+function online(x) {
+  if (x.choices) mine = x.choices
+  if (x.do === 'open') {
+    const code = x.code === undefined ? undefined : codeOf(x.code)
+    if (x.code !== undefined && !code) return 'onlineCodeBad'
+    if (!folder) return 'folderMissing'
+    room?.leave()
+    save(mine)
+    // Everyone has to have the same mod and the same StarCraft, or the match would come apart.
+    version ??= `${hashOf(path.join(ROOT, 'shieldbattery_64.dll')).slice(0, 16)}-${fs.statSync(path.join(folder, 'x86_64', 'StarCraft.exe')).size}`
+    room = openRoom({
+      code, me: { name: mine.name, race: mine.race }, tools: TOOLS, version,
+      inbox: path.join(ROOT, 'data', 'online-maps'),
+      findMap: (name, hash) => maps.filter(m => path.basename(m.file) === name)
+        .map(m => path.join(folder, 'Maps', m.file)).find(file => hashOf(file) === hash),
+      play: async ({ map, session }) => {
+        const wrong = await cannotStart()
+        if (wrong) return { text: wrong }
+        const file = path.join(ROOT, 'data', 'session.json')
+        fs.writeFileSync(file, JSON.stringify(session))
+        const { error } = await run([...ownArgs(mine), '--map', map, '--session', file])
+        fs.rmSync(file, { force: true })
+        return error
+      },
+      changed: () => setTimeout(exitIfDone, 0),
+      log: text => process.env.MENU_TEST_LOG && fs.appendFileSync(process.env.MENU_TEST_LOG, `${text}\n`),
     })
+    return
   }
-  game = spawn(process.execPath, args, { cwd: HERE, windowsHide: true, env })
-  game.stdout.on('data', data => process.stdout.write(data))
-  game.stderr.on('data', data => {
-    process.stderr.write(data)
-    errors = (errors + data).slice(-2000)
-  })
-  game.on('error', err => (errors += err.message))
-  game.on('close', code => {
-    game = undefined
-    ended = code ? { text: 'didNotStart', error: errors.trim() || String(code) } : undefined
-    if (closing) process.exit(0)
+  if (!room) return 'onlineLost'
+  if (x.do === 'leave') {
+    room.leave()
+    room = undefined
+  } else if (x.do === 'race') room.setRace(x.race)
+  else if (x.do === 'computers' && Array.isArray(x.computers)) room.setComputers(x.computers)
+  else if (x.do === 'remove') room.remove(x.id)
+  else if (x.do === 'start') return room.start()
+  else if (x.do === 'map') {
+    const map = maps.find(m => m.file === x.map)
+    if (!map) return 'chooseMap'
+    room.setMap({ name: map.name, path: path.join(folder, 'Maps', map.file), players: map.players })
+  }
+}
+
+// The campaign. Its missions are read out of the player's own StarCraft once.
+const total = CAMPAIGNS.reduce((n, x) => n + x.missions.length, 0)
+let ready = isReady(MISSIONS)
+let preparing
+async function prepare() {
+  const wrong = await cannotStart()
+  if (wrong) return wrong
+  const from = path.join(ROOT, 'data', 'campaign-read')
+  fs.rmSync(from, { recursive: true, force: true })
+  fs.mkdirSync(from, { recursive: true })
+  ended = undefined
+  preparing = { done: 0, total: total * 2 }
+  const look = setInterval(() => (preparing.done = Math.min(total, countRead(from))), 500)
+  run([path.join(HERE, 'play.mjs'), '--game', folder, '--windowed'], { SB_CAMPAIGN_DIR: from })
+    .then(async ({ error }) => {
+      clearInterval(look)
+      if (!countRead(from)) throw new Error(error?.error ?? '')
+      await packMissions(from, MISSIONS, n => (preparing.done = total + n))
+      ready = isReady(MISSIONS)
+      if (!ready) throw new Error('')
+    })
+    .catch(err => (ended = { text: 'campaignFailed', error: err.message }))
+    .finally(() => {
+      clearInterval(look)
+      preparing = undefined
+      fs.rmSync(from, { recursive: true, force: true })
+      exitIfDone()
+    })
+}
+async function playMission(x) {
+  const mission = CAMPAIGNS.flatMap(c => c.missions).find(([id]) => id === x.mission)
+  if (!mission || !ready) return 'campaignFailed'
+  const wrong = await cannotStart()
+  if (wrong) return wrong
+  save(x.choices)
+  ended = undefined
+  run([
+    ...ownArgs(x.choices), '--map', missionFile(MISSIONS, mission[0]), '--mission', '--map-name', mission[1],
+    ...(x.choices.debug ? ['--debug'] : []),
+    ...(x.choices.originalGameplay ? ['--original-gameplay'] : []),
+  ]).then(({ error, result }) => {
+    ended = error
+    if (result !== 'victory') return
+    const { won = [] } = readJson(PROGRESS_FILE)
+    fs.writeFileSync(PROGRESS_FILE, JSON.stringify({ won: [...new Set([...won, mission[0]])] }, null, 2))
   })
 }
 
@@ -250,8 +398,22 @@ const server = http.createServer(async (request, response) => {
     const [file, type] = FILES[url.pathname]
     return send(200, fs.readFileSync(path.join(HERE, file)), type)
   }
+  if (request.method === 'GET' && url.pathname === '/map.png') {
+    const map = maps.find(x => x.file === url.searchParams.get('file'))
+    try {
+      const file = path.join(folder, 'Maps', map.file)
+      const picture = paintMap(folder, path.join(ROOT, 'data', 'terrain'), { ...map, tiles: readTiles(file, map.width * map.height) })
+      return send(200, picture, 'image/png')
+    } catch (err) {
+      // The places on the map still show without it.
+      console.error(err.message)
+      return send(404, '{}')
+    }
+  }
   if (request.method === 'GET' && url.pathname === '/state') {
-    return send(200, JSON.stringify({ playing: !!game, ended }))
+    return send(200, JSON.stringify({
+      playing: !!game && !preparing, ended, room: room?.show(), preparing, ready, won: readJson(PROGRESS_FILE).won ?? [],
+    }))
   }
   if (request.method === 'GET' && url.pathname === '/setup') {
     const keys = { ...DEFAULT_KEYS, ...readJson(KEYS_FILE) }
@@ -266,6 +428,9 @@ const server = http.createServer(async (request, response) => {
         language: language(),
         theme: settings.theme,
         texts: { ...texts('en'), ...texts(language()) },
+        campaigns: CAMPAIGNS,
+        hasOnline,
+        name: nameOf(readJson(CHOICES_FILE).name ?? ''),
       }),
     )
   }
@@ -283,6 +448,11 @@ const server = http.createServer(async (request, response) => {
   }
   if (url.pathname === '/play') {
     const error = await play(data)
+    return send(200, JSON.stringify({ error }))
+  }
+  if (url.pathname === '/online') return send(200, JSON.stringify({ error: await online(data) }))
+  if (url.pathname === '/campaign') {
+    const error = await (data.do === 'prepare' ? prepare() : playMission(data))
     return send(200, JSON.stringify({ error }))
   }
   if (url.pathname === '/folder') {
@@ -307,18 +477,15 @@ await new Promise((resolve, reject) =>
   server.listen(0, '127.0.0.1').once('listening', resolve).once('error', reject),
 )
 
-let closing = false
 const url = `http://127.0.0.1:${server.address().port}/?t=${token}`
 if (process.env.MENU_TEST_URL_FILE) {
   fs.writeFileSync(process.env.MENU_TEST_URL_FILE, url)
-} else if (edge) {
+} else if (ownWindow || edge) {
   fs.mkdirSync(path.dirname(OPEN_FILE), { recursive: true })
   fs.writeFileSync(OPEN_FILE, JSON.stringify({ port: server.address().port, token }))
-  const window = openWindow(url)
-  window.on('close', () => {
-    closing = true
-    if (!game) process.exit(0)
-  })
+  await openWindow(url)
+  closing = true
+  exitIfDone()
 } else {
   console.log(`Open this address in your browser: ${url}`)
 }
