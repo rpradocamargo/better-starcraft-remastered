@@ -9,6 +9,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { SETTINGS_FILE, findStarcraft, isStarcraft, readJson, registry } from './folder.mjs'
+import { describeMap } from './maps.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.join(os.homedir(), '.sc-smooth-motion')
@@ -16,6 +17,8 @@ let folder = findStarcraft()
 const CHOICES_FILE = path.join(ROOT, 'menu.json')
 // Where the menu that is open now can be reached, for a second click on the shortcut.
 const OPEN_FILE = path.join(ROOT, 'data', 'menu-open.json')
+// What was read from the map files, so that they are read once.
+const MAPS_FILE = path.join(ROOT, 'data', 'maps.json')
 const KEYS_FILE = path.join(ROOT, 'keys.json')
 const DEFAULT_KEYS = { idleWorkers: 'F1', army: 'F6', subgroup: 'Tab', lastAlert: 'Space' }
 const token = randomBytes(24).toString('hex')
@@ -96,18 +99,36 @@ function findMaps() {
   if (!folder) return []
   const root = path.join(folder, 'Maps')
   const maps = []
+  const known = readJson(MAPS_FILE)
+  const read = {}
+  const describe = file => {
+    const full = path.join(root, file)
+    const { size, mtimeMs } = fs.statSync(full)
+    const key = `${full}|${size}|${mtimeMs}`
+    return (read[key] = known[key] ?? describeMap(full))
+  }
   const look = inside => {
     for (const x of fs.readdirSync(path.join(root, inside), { withFileTypes: true })) {
       const file = path.join(inside, x.name)
       if (x.isDirectory()) look(file)
       const [, players, name] = /^\((\d)\)\s*(.+)\.sc[mx]$/i.exec(x.name) ?? []
-      if (x.isFile() && name) maps.push({ file, name, players: Number(players), folder: inside })
+      if (x.isFile() && name) {
+        maps.push({ file, name, players: Number(players), folder: inside, ...describe(file) })
+      }
     }
   }
   try {
     look('')
   } catch (err) {
     console.error(err.message)
+  }
+  if (Object.keys(read).some(x => !known[x])) {
+    try {
+      fs.mkdirSync(path.dirname(MAPS_FILE), { recursive: true })
+      fs.writeFileSync(MAPS_FILE, JSON.stringify(read))
+    } catch (err) {
+      console.error(err.message)
+    }
   }
   return maps.sort((a, b) => a.name.localeCompare(b.name) || a.folder.localeCompare(b.folder))
 }
@@ -187,7 +208,12 @@ async function play(x) {
   let errors = ''
   ended = undefined
   const env = { ...process.env }
-  if (DRAWN.has(language())) env.SB_TEXT_SKIP = texts(language()).skipCountdown
+  if (DRAWN.has(language())) {
+    const { terran, zerg, protoss, random, computer, players, skipCountdown } = texts(language())
+    env.SB_TEXTS = JSON.stringify({
+      terran, zerg, protoss, random, computer, players, skip: skipCountdown,
+    })
+  }
   game = spawn(process.execPath, args, { cwd: HERE, windowsHide: true, env })
   game.stdout.on('data', data => process.stdout.write(data))
   game.stderr.on('data', data => {

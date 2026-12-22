@@ -23,7 +23,7 @@ You need Windows 10 or 11 (64-bit) and your own copy of [StarCraft: Remastered](
 
 1. Download **`Better-StarCraft-Remastered-Setup.exe`** from the [latest release](../../releases/latest).
 2. Run it. It installs for your user only, without administrator rights, and opens the menu.
-3. Choose a map, your race and the opponents, then press **Play**. Later, open **Better StarCraft Remastered** from the Start menu.
+3. Choose a map (filters narrow the list by players, size, terrain and folder), your race and the opponents, then press **Play**. Later, open **Better StarCraft Remastered** from the Start menu.
 
 The menu finds StarCraft by itself, and lets you choose the folder if it can't. Your StarCraft files and settings are not changed: open StarCraft from Battle.net and it is the same as always.
 
@@ -41,7 +41,7 @@ The menu finds StarCraft by itself, and lets you choose the folder if it can't. 
 
 **Selection without a limit.** Drag a box, double-click, and save control groups of any size, buildings too. Several buildings train and rally together.
 
-**Orders in a queue.** Hold Shift to queue moves, attacks, buildings, sieging and more. Buildings to come are shown see-through with numbers, and lines show where units will go. A worker takes new orders for later while it is building.
+**Orders in a queue.** Hold Shift to queue moves, attacks, buildings, sieging and more. Buildings to come are shown see-through with numbers, and lines show where units will go. A worker takes new orders for later while it is building, and a right click without Shift cancels the buildings to come and gives their cost back. Buildings to come can't overlap.
 
 **Costs like StarCraft II's.** Minerals and gas are taken when you order a building, and given back if you cancel it.
 
@@ -49,11 +49,13 @@ The menu finds StarCraft by itself, and lets you choose the folder if it can't. 
 
 **Faster response.** Orders arrive after about 2 of the game's steps instead of 4 to 6, and units turn faster. This goes for every player in the match.
 
+**Hold a key to repeat it.** Hold a unit's key to fill the queue of one building or of many, or A to attack with every click.
+
 **One spell at a time.** With several casters selected, each use of a spell is cast by the nearest with enough energy.
 
 **Smaller things.** The mouse wheel zooms. New workers mine when the rally point is on minerals. One key selects idle workers, another the whole army. The unit keys can be StarCraft II's. A Defiler's Consume can give energy by the cost of the unit eaten.
 
-**Test mode.** A window in the match with free resources, quick building, the whole map and more, to try things out.
+**Test mode.** A window in the match with free resources, quick building, training and upgrades, the whole map and more, to try things out.
 
 Everything can be changed in the menu, and *Original gameplay* turns off all but the smooth motion and pictures. The menu is in 59 languages and starts in the one Windows uses.
 

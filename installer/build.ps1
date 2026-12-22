@@ -51,7 +51,7 @@ $files = [ordered]@{
     'LICENSE-ShieldBattery.txt' = "$ShieldBattery\LICENSE"
     'THIRD-PARTY-LICENSES.txt' = "$work\THIRD-PARTY-LICENSES.txt"
 }
-foreach ($x in 'menu.mjs', 'menu.html', 'play.mjs', 'folder.mjs', 'package.json') { $files["launcher/$x"] = "$project\launcher\$x" }
+foreach ($x in 'menu.mjs', 'menu.html', 'play.mjs', 'folder.mjs', 'maps.mjs', 'package.json') { $files["launcher/$x"] = "$project\launcher\$x" }
 foreach ($x in Get-ChildItem "$project\launcher\lang" -Filter *.json) { $files["launcher/lang/$($x.Name)"] = $x.FullName }
 foreach ($x in Get-ChildItem "$game\files\fonts\dynamic" -File) { $files["fonts/$($x.Name)"] = $x.FullName }
 $modules = (Resolve-Path $NodeModules).Path

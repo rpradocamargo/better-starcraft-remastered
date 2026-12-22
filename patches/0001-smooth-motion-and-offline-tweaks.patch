@@ -1,8 +1,32 @@
 diff --git a/game/Cargo.lock b/game/Cargo.lock
-index 4372d9b..01f3387 100644
+index 4372d9b..bea7f80 100644
 --- a/game/Cargo.lock
 +++ b/game/Cargo.lock
-@@ -4723,6 +4723,7 @@ dependencies = [
+@@ -1376,15 +1376,6 @@ dependencies = [
+  "resvg",
+ ]
+ 
+-[[package]]
+-name = "egui_flex"
+-version = "0.8.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "c0be0f33b6959fc44dc8b7775b0f949afcb52d509f9657a4427a2112c99d1b84"
+-dependencies = [
+- "egui",
+-]
+-
+ [[package]]
+ name = "egui_glow"
+ version = "0.36.2"
+@@ -4694,7 +4685,6 @@ dependencies = [
+  "directories",
+  "egui",
+  "egui_extras",
+- "egui_flex",
+  "fern",
+  "flate2",
+  "futures",
+@@ -4723,6 +4713,7 @@ dependencies = [
   "serde_repr",
   "serpent",
   "smallvec",
@@ -10,7 +34,7 @@ index 4372d9b..01f3387 100644
   "thiserror 2.0.21",
   "tokio",
   "tokio-debouncer",
-@@ -4900,6 +4901,10 @@ dependencies = [
+@@ -4900,6 +4891,10 @@ dependencies = [
   "serde",
  ]
  
@@ -22,10 +46,18 @@ index 4372d9b..01f3387 100644
  name = "socket2"
  version = "0.6.5"
 diff --git a/game/Cargo.toml b/game/Cargo.toml
-index 8e99e14..d772d8f 100644
+index 8e99e14..49f0727 100644
 --- a/game/Cargo.toml
 +++ b/game/Cargo.toml
-@@ -195,6 +195,9 @@ egui = { version = "0.36", features = ["bytemuck"] }
+@@ -46,7 +46,6 @@ ctr = "0.9"
+ directories = "6.0"
+ egui = { workspace = true }
+ egui_extras = { version = "0.36", features = ["file", "http", "image", "svg"] }
+-egui_flex = "0.8"
+ fern = "0.7"
+ futures = "0.3"
+ flate2 = "1.1"
+@@ -195,6 +194,9 @@ egui = { version = "0.36", features = ["bytemuck"] }
  [dependencies.overlay-ui]
  path = "./overlay-ui"
  
@@ -35,6 +67,1195 @@ index 8e99e14..d772d8f 100644
  [dependencies.scr-analysis]
  path = "./scr-analysis"
  
+diff --git a/game/overlay-ui/src/alliances.rs b/game/overlay-ui/src/alliances.rs
+index 125ed81..c0990ab 100644
+--- a/game/overlay-ui/src/alliances.rs
++++ b/game/overlay-ui/src/alliances.rs
+@@ -741,7 +741,7 @@ fn team_rule(ui: &mut Ui) {
+             pos2(rect.left(), rect.center().y),
+             pos2(rect.right(), rect.center().y),
+         ],
+-        egui::Stroke::new(theme::HAIRLINE, theme::alpha(BLUE70, 0.30)),
++        egui::Stroke::new(theme::HAIRLINE, theme::alpha(Color32::WHITE, 0.08)),
+     );
+ }
+ 
+diff --git a/game/overlay-ui/src/colors.rs b/game/overlay-ui/src/colors.rs
+index 03cf5a1..8e4d3ba 100644
+--- a/game/overlay-ui/src/colors.rs
++++ b/game/overlay-ui/src/colors.rs
+@@ -1,17 +1,20 @@
+ #![allow(dead_code)]
+ use egui::Color32;
+ 
+-pub const BLUE10: Color32 = Color32::from_rgb(16, 21, 30);
+-pub const BLUE20: Color32 = Color32::from_rgb(18, 32, 58);
+-pub const BLUE30: Color32 = Color32::from_rgb(16, 41, 91);
+-pub const BLUE40: Color32 = Color32::from_rgb(18, 58, 134);
+-pub const BLUE50: Color32 = Color32::from_rgb(26, 89, 198);
+-pub const BLUE60: Color32 = Color32::from_rgb(47, 119, 236);
+-pub const BLUE70: Color32 = Color32::from_rgb(76, 136, 234);
+-pub const BLUE80: Color32 = Color32::from_rgb(126, 177, 255);
+-pub const BLUE90: Color32 = Color32::from_rgb(145, 187, 249);
+-pub const BLUE95: Color32 = Color32::from_rgb(191, 217, 255);
+-pub const BLUE99: Color32 = Color32::from_rgb(230, 240, 255);
++// The names are those of ShieldBattery's app, whose overlays these are. The values are the look of
++// Better StarCraft Remastered: neutral greys for its blues' dark steps, green for the bright ones.
++
++pub const BLUE10: Color32 = Color32::from_rgb(23, 23, 23);
++pub const BLUE20: Color32 = Color32::from_rgb(36, 36, 36);
++pub const BLUE30: Color32 = Color32::from_rgb(46, 46, 46);
++pub const BLUE40: Color32 = Color32::from_rgb(58, 58, 58);
++pub const BLUE50: Color32 = Color32::from_rgb(47, 158, 92);
++pub const BLUE60: Color32 = Color32::from_rgb(70, 199, 120);
++pub const BLUE70: Color32 = Color32::from_rgb(94, 227, 138);
++pub const BLUE80: Color32 = Color32::from_rgb(138, 238, 171);
++pub const BLUE90: Color32 = Color32::from_rgb(165, 242, 191);
++pub const BLUE95: Color32 = Color32::from_rgb(200, 247, 216);
++pub const BLUE99: Color32 = Color32::from_rgb(236, 251, 241);
+ 
+ pub const AMBER10: Color32 = Color32::from_rgb(27, 21, 9);
+ pub const AMBER20: Color32 = Color32::from_rgb(65, 48, 1);
+@@ -37,38 +40,38 @@ pub const PURPLE90: Color32 = Color32::from_rgb(205, 166, 238);
+ pub const PURPLE95: Color32 = Color32::from_rgb(234, 206, 253);
+ pub const PURPLE99: Color32 = Color32::from_rgb(243, 235, 249);
+ 
+-pub const GREY_BLUE10: Color32 = Color32::from_rgb(16, 23, 37);
+-pub const GREY_BLUE20: Color32 = Color32::from_rgb(24, 32, 49);
+-pub const GREY_BLUE30: Color32 = Color32::from_rgb(32, 45, 71);
+-pub const GREY_BLUE40: Color32 = Color32::from_rgb(46, 62, 91);
+-pub const GREY_BLUE50: Color32 = Color32::from_rgb(73, 93, 130);
+-pub const GREY_BLUE60: Color32 = Color32::from_rgb(98, 120, 158);
+-pub const GREY_BLUE70: Color32 = Color32::from_rgb(116, 139, 179);
+-pub const GREY_BLUE80: Color32 = Color32::from_rgb(155, 177, 211);
+-pub const GREY_BLUE90: Color32 = Color32::from_rgb(171, 190, 218);
+-pub const GREY_BLUE95: Color32 = Color32::from_rgb(200, 215, 238);
+-pub const GREY_BLUE99: Color32 = Color32::from_rgb(220, 238, 255);
++pub const GREY_BLUE10: Color32 = Color32::from_rgb(26, 26, 26);
++pub const GREY_BLUE20: Color32 = Color32::from_rgb(34, 34, 34);
++pub const GREY_BLUE30: Color32 = Color32::from_rgb(46, 46, 46);
++pub const GREY_BLUE40: Color32 = Color32::from_rgb(66, 66, 66);
++pub const GREY_BLUE50: Color32 = Color32::from_rgb(95, 95, 95);
++pub const GREY_BLUE60: Color32 = Color32::from_rgb(150, 150, 150);
++pub const GREY_BLUE70: Color32 = Color32::from_rgb(163, 163, 163);
++pub const GREY_BLUE80: Color32 = Color32::from_rgb(184, 184, 184);
++pub const GREY_BLUE90: Color32 = Color32::from_rgb(200, 200, 200);
++pub const GREY_BLUE95: Color32 = Color32::from_rgb(218, 218, 218);
++pub const GREY_BLUE99: Color32 = Color32::from_rgb(240, 240, 240);
+ 
+-pub const GREY10: Color32 = Color32::from_rgb(22, 24, 31);
+-pub const GREY20: Color32 = Color32::from_rgb(37, 42, 49);
+-pub const GREY30: Color32 = Color32::from_rgb(53, 61, 69);
+-pub const GREY40: Color32 = Color32::from_rgb(80, 87, 98);
+-pub const GREY50: Color32 = Color32::from_rgb(104, 113, 124);
+-pub const GREY60: Color32 = Color32::from_rgb(145, 152, 161);
+-pub const GREY70: Color32 = Color32::from_rgb(178, 187, 199);
+-pub const GREY80: Color32 = Color32::from_rgb(211, 218, 228);
+-pub const GREY90: Color32 = Color32::from_rgb(224, 231, 240);
+-pub const GREY95: Color32 = Color32::from_rgb(235, 241, 250);
+-pub const GREY99: Color32 = Color32::from_rgb(237, 247, 254);
++pub const GREY10: Color32 = Color32::from_rgb(26, 26, 26);
++pub const GREY20: Color32 = Color32::from_rgb(42, 42, 42);
++pub const GREY30: Color32 = Color32::from_rgb(58, 58, 58);
++pub const GREY40: Color32 = Color32::from_rgb(86, 86, 86);
++pub const GREY50: Color32 = Color32::from_rgb(112, 112, 112);
++pub const GREY60: Color32 = Color32::from_rgb(150, 150, 150);
++pub const GREY70: Color32 = Color32::from_rgb(184, 184, 184);
++pub const GREY80: Color32 = Color32::from_rgb(214, 214, 214);
++pub const GREY90: Color32 = Color32::from_rgb(228, 228, 228);
++pub const GREY95: Color32 = Color32::from_rgb(238, 238, 238);
++pub const GREY99: Color32 = Color32::from_rgb(245, 245, 245);
+ 
+-pub const CONTAINER_LOWEST: Color32 = Color32::from_rgb(20, 29, 42);
+-pub const CONTAINER_LOW: Color32 = Color32::from_rgb(24, 34, 55);
+-pub const CONTAINER: Color32 = Color32::from_rgb(24, 39, 62);
+-pub const CONTAINER_HIGH: Color32 = Color32::from_rgb(28, 43, 70);
+-pub const CONTAINER_HIGHEST: Color32 = Color32::from_rgb(28, 48, 79);
+-pub const CONTAINER_HIGHEST_PLUS_1: Color32 = Color32::from_rgb(31, 51, 85);
+-pub const CONTAINER_HIGHEST_PLUS_2: Color32 = Color32::from_rgb(32, 55, 92);
+-pub const CONTAINER_HIGHEST_PLUS_3: Color32 = Color32::from_rgb(33, 57, 97);
++pub const CONTAINER_LOWEST: Color32 = Color32::from_rgb(26, 26, 26);
++pub const CONTAINER_LOW: Color32 = Color32::from_rgb(32, 32, 32);
++pub const CONTAINER: Color32 = Color32::from_rgb(36, 36, 36);
++pub const CONTAINER_HIGH: Color32 = Color32::from_rgb(42, 42, 42);
++pub const CONTAINER_HIGHEST: Color32 = Color32::from_rgb(48, 48, 48);
++pub const CONTAINER_HIGHEST_PLUS_1: Color32 = Color32::from_rgb(52, 52, 52);
++pub const CONTAINER_HIGHEST_PLUS_2: Color32 = Color32::from_rgb(56, 56, 56);
++pub const CONTAINER_HIGHEST_PLUS_3: Color32 = Color32::from_rgb(60, 60, 60);
+ 
+ pub const ZERG: Color32 = Color32::from_rgb(193, 163, 245);
+ pub const PROTOSS: Color32 = Color32::from_rgb(234, 211, 109);
+diff --git a/game/overlay-ui/src/disconnect.rs b/game/overlay-ui/src/disconnect.rs
+index b61b460..5c6688f 100644
+--- a/game/overlay-ui/src/disconnect.rs
++++ b/game/overlay-ui/src/disconnect.rs
+@@ -705,7 +705,7 @@ fn state_spec(row: &DisconnectRowView) -> TextSpec {
+ fn dot_color(state: PeerState) -> Color32 {
+     match state {
+         PeerState::Connected => theme::TEXT_POSITIVE,
+-        PeerState::Stalled | PeerState::LinkLost => theme::ACCENT,
++        PeerState::Stalled | PeerState::LinkLost => colors::AMBER60,
+     }
+ }
+ 
+diff --git a/game/overlay-ui/src/end_card.rs b/game/overlay-ui/src/end_card.rs
+index 0025b48..262d235 100644
+--- a/game/overlay-ui/src/end_card.rs
++++ b/game/overlay-ui/src/end_card.rs
+@@ -194,7 +194,7 @@ impl Rank {
+     /// The plate's fill and the light along its top: gold, silver and bronze.
+     fn tint(self) -> (Color32, Color32) {
+         match self {
+-            Rank::First => (theme::ACCENT, AMBER99),
++            Rank::First => (AMBER60, AMBER99),
+             Rank::Second => (GREY_BLUE90, GREY_BLUE99),
+             Rank::Third => (BRONZE, BRONZE_LIGHT),
+         }
+@@ -579,9 +579,9 @@ impl Look {
+                 light: AMBER50,
+                 light_alpha: 0.13,
+                 word: [AMBER80, AMBER60, AMBER50],
+-                glow: Some(theme::ACCENT),
+-                rule: theme::ACCENT.gamma_multiply(0.6),
+-                emblem: theme::ACCENT.gamma_multiply(0.08),
++                glow: Some(AMBER60),
++                rule: AMBER60.gamma_multiply(0.6),
++                emblem: AMBER60.gamma_multiply(0.08),
+             },
+             // The end of a game someone watched is neither a win nor a loss: the overlay's own cool
+             // blue, lit enough to read as an ending, with no gold and nothing red in it.
+diff --git a/game/overlay-ui/src/game_menu.rs b/game/overlay-ui/src/game_menu.rs
+index 9839a67..97c6c19 100644
+--- a/game/overlay-ui/src/game_menu.rs
++++ b/game/overlay-ui/src/game_menu.rs
+@@ -5,9 +5,9 @@
+ //! of its key (see [`OPTIONS_KEY`]). Everything here is a pure fn of plain data plus an
+ //! [`egui::Context`], so the same code renders in the injected game DLL and in the host preview.
+ 
+-use egui::{Align, Context, Id, Layout, Ui, Vec2, vec2};
++use egui::{Align, Context, Id, Response, Sense, Ui, pos2, vec2};
+ 
+-use crate::kit::text::{self, BodyWeight};
++use crate::kit::text;
+ use crate::kit::widgets::{self, ButtonPlate};
+ use crate::kit::{theme, tiers};
+ use crate::{tr, tr_plural};
+@@ -17,21 +17,20 @@ const MENU_WIDTH: f32 = 400.0;
+ 
+ /// The height of one of the menu's buttons, and the gap between two of them.
+ const BUTTON_HEIGHT: f32 = 44.0;
+-const BUTTON_GAP: f32 = 12.0;
++const BUTTON_GAP: f32 = 8.0;
+ 
+-/// Size of a button's label, and how far its capitals are tracked apart.
+-const BUTTON_LABEL_SIZE: f32 = 13.0;
+-const BUTTON_TRACKING: f32 = 1.8;
++/// Size of a button's label.
++const BUTTON_LABEL_SIZE: f32 = 15.0;
+ 
+ /// Size of the wordmark over the menu.
+-const WORDMARK_SIZE: f32 = 26.0;
++const WORDMARK_SIZE: f32 = 22.0;
+ 
+ /// Size of the clock in the header, which is a reminder rather than something to read off.
+-const CLOCK_SIZE: f32 = 18.0;
++const CLOCK_SIZE: f32 = 20.0;
+ 
+ /// The product's name, which is a name and not a phrase: it reads the same in every language the
+ /// overlay speaks, so it never goes through the translation catalogs.
+-const WORDMARK: &str = "ShieldBattery";
++const WORDMARK: &str = "Better StarCraft Remastered";
+ 
+ /// The keys the menu's buttons answer to, as their keycaps name them. SC:R's own where it has one:
+ /// `O` for Options and `E` for End Mission, which presses the leave button, so `F10`, `E`, `Q`
+@@ -98,80 +97,72 @@ pub fn render_game_menu(
+     })
+ }
+ 
+-/// The header: whose game this is, and how long it has been running.
++/// The header: the mod's name, and how long the game has been running at the other end.
+ fn draw_header(ui: &mut Ui, game_seconds: u64) {
+-    ui.vertical_centered(|ui| {
+-        ui.label(
+-            text::player_name(WORDMARK_SIZE)
+-                .with_letter_spacing(0.5)
+-                .job(WORDMARK),
+-        );
+-        ui.add_space(theme::SPACE_SM + 2.0);
+-        draw_clock(ui, game_seconds);
+-    });
++    let name = text::player_name(WORDMARK_SIZE).galley(ui, WORDMARK);
++    let clock = text::numeral(CLOCK_SIZE)
++        .with_color(theme::TEXT_SECONDARY)
++        .galley(ui, &clock_text(game_seconds));
++    let size = vec2(ui.available_width(), name.size().y.max(clock.size().y));
++    let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
++    let painter = ui.painter();
++    let at = |x: f32, height: f32| pos2(x, rect.center().y - height / 2.0);
++    let (name_size, clock_size) = (name.size(), clock.size());
++    painter.galley(at(rect.left(), name_size.y), name, theme::TEXT_PRIMARY);
++    painter.galley(
++        at(rect.right() - clock_size.x, clock_size.y),
++        clock,
++        theme::TEXT_SECONDARY,
++    );
+ }
+ 
+-/// How long the game has been running, as a label and a clock centered together rather than each on
+-/// its own.
+-fn draw_clock(ui: &mut Ui, game_seconds: u64) {
+-    let label_spec = text::body(13.0, BodyWeight::Regular).with_color(theme::TEXT_DIM);
+-    let label = tr!("gameMenu.gameTime", "Game time");
+-    let label_galley = label_spec.galley(ui, &label);
+-    let clock_spec = text::numeral(CLOCK_SIZE);
+-    let clock_galley = clock_spec.galley(ui, &clock_text(game_seconds));
+-    let gap = theme::SPACE_SM + 2.0;
+-    let size = vec2(
+-        label_galley.size().x + gap + clock_galley.size().x,
+-        label_galley.size().y.max(clock_galley.size().y),
++/// One of the menu's buttons: what it does from the left, and the key that does it at the right.
++fn menu_button(ui: &mut Ui, label: &str, key: &str, plate: ButtonPlate) -> Response {
++    let on_accent = plate.label == ButtonPlate::primary().label;
++    let button = widgets::plate_button_aligned(
++        ui,
++        &text::button_label(BUTTON_LABEL_SIZE),
++        label,
++        vec2(ui.available_width(), BUTTON_HEIGHT),
++        plate,
++        Align::LEFT,
++        theme::SPACE_LG,
+     );
+-    ui.allocate_ui_with_layout(size, Layout::left_to_right(Align::Center), |ui| {
+-        ui.spacing_mut().item_spacing = Vec2::ZERO;
+-        ui.label(label_spec.job(&label));
+-        ui.add_space(gap);
+-        ui.label(clock_galley);
+-    });
++    widgets::paint_button_kbd_on(ui, button.rect, key, on_accent);
++    button
+ }
+ 
+ /// The stack of things that can be done from here, in SC:R's order: Options first, then alliances
+ /// and chat, the mission objectives, pausing, then leaving, with the way back to the game at the
+ /// bottom where SC:R keeps it.
+ fn draw_actions(ui: &mut Ui, playing: bool, pause: Option<PauseControl>) -> GameMenuOutcome {
+-    let width = ui.available_width();
+-    let spec = text::button_label(BUTTON_LABEL_SIZE).with_letter_spacing(BUTTON_TRACKING);
+-    let size = vec2(width, BUTTON_HEIGHT);
+     let mut outcome = GameMenuOutcome::default();
+-    let options = widgets::plate_button(
++    let options = menu_button(
+         ui,
+-        &spec,
+         &tr!("gameMenu.options", "Options"),
+-        size,
++        OPTIONS_KEY,
+         ButtonPlate::standard(),
+     );
+-    widgets::paint_button_kbd(ui, options.rect, OPTIONS_KEY);
+     outcome.open_options = options.clicked();
+     // Someone watching has no alliances of their own to set, and their chat only ever goes to the
+     // other watchers.
+     if playing {
+         ui.add_space(BUTTON_GAP);
+-        let alliances = widgets::plate_button(
++        let alliances = menu_button(
+             ui,
+-            &spec,
+             &tr!("gameMenu.alliancesAndChat", "Alliances & chat"),
+-            size,
++            ALLIANCES_KEY,
+             ButtonPlate::standard(),
+         );
+-        widgets::paint_button_kbd(ui, alliances.rect, ALLIANCES_KEY);
+         outcome.open_alliances = alliances.clicked();
+         // The game has objectives only for the people playing it: a watcher's would be empty.
+         ui.add_space(BUTTON_GAP);
+-        let objectives = widgets::plate_button(
++        let objectives = menu_button(
+             ui,
+-            &spec,
+             &tr!("gameMenu.missionObjectives", "Mission objectives"),
+-            size,
++            OBJECTIVES_KEY,
+             ButtonPlate::standard(),
+         );
+-        widgets::paint_button_kbd(ui, objectives.rect, OBJECTIVES_KEY);
+         outcome.open_objectives = objectives.clicked();
+     }
+     if let Some(pause) = pause {
+@@ -189,8 +180,7 @@ fn draw_actions(ui: &mut Ui, playing: bool, pause: Option<PauseControl>) -> Game
+             PauseControl::Pause { left: None } => (tr!("gameMenu.pauseGame", "Pause game"), true),
+             PauseControl::Resume => (tr!("gameMenu.resumeGame", "Resume game"), false),
+         };
+-        let button = widgets::plate_button(ui, &spec, &label, size, ButtonPlate::standard());
+-        widgets::paint_button_kbd(ui, button.rect, PAUSE_KEY);
++        let button = menu_button(ui, &label, PAUSE_KEY, ButtonPlate::standard());
+         if button.clicked() {
+             outcome.set_paused = Some(pausing);
+         }
+@@ -199,6 +189,7 @@ fn draw_actions(ui: &mut Ui, playing: bool, pause: Option<PauseControl>) -> Game
+     outcome.leave = leave_button(ui, LEAVE_KEY);
+     ui.add_space(BUTTON_GAP);
+     outcome.return_to_game = return_button(ui);
++    ui.add_space(theme::SPACE_LG);
+     outcome
+ }
+ 
+@@ -211,33 +202,25 @@ pub fn leave_asks_first(replay: bool) -> bool {
+ 
+ /// The button that leaves the game, marked with `key`.
+ fn leave_button(ui: &mut Ui, key: &str) -> bool {
+-    let spec = text::button_label(BUTTON_LABEL_SIZE).with_letter_spacing(BUTTON_TRACKING);
+-    let size = vec2(ui.available_width(), BUTTON_HEIGHT);
+-    let button = widgets::plate_button(
++    let button = menu_button(
+         ui,
+-        &spec,
+         &tr!("gameMenu.leaveGame", "Leave game"),
+-        size,
++        key,
+         ButtonPlate::destructive(),
+     );
+-    widgets::paint_button_kbd(ui, button.rect, key);
+     button.clicked()
+ }
+ 
+ /// The button back to the game, which is what `Esc` does wherever the menu or its question is up,
+ /// and the one lit as either opens, as SC:R's menu opens with its own lit.
+ fn return_button(ui: &mut Ui) -> bool {
+-    let spec = text::button_label(BUTTON_LABEL_SIZE).with_letter_spacing(BUTTON_TRACKING);
+-    let size = vec2(ui.available_width(), BUTTON_HEIGHT);
+-    let button = widgets::plate_button(
++    let button = menu_button(
+         ui,
+-        &spec,
+         &tr!("gameMenu.returnToGame", "Return to game"),
+-        size,
++        RETURN_KEY,
+         ButtonPlate::primary(),
+     );
+     widgets::default_focus(&button);
+-    widgets::paint_button_kbd(ui, button.rect, RETURN_KEY);
+     button.clicked()
+ }
+ 
+@@ -279,9 +262,11 @@ fn draw_leave_actions(ui: &mut Ui, replay: bool) -> LeaveConfirmOutcome {
+     };
+     let leave = leave_button(ui, key);
+     ui.add_space(BUTTON_GAP);
++    let return_to_game = return_button(ui);
++    ui.add_space(theme::SPACE_LG);
+     LeaveConfirmOutcome {
+         leave,
+-        return_to_game: return_button(ui),
++        return_to_game,
+     }
+ }
+ 
+diff --git a/game/overlay-ui/src/kit/text.rs b/game/overlay-ui/src/kit/text.rs
+index dd7a521..733eae1 100644
+--- a/game/overlay-ui/src/kit/text.rs
++++ b/game/overlay-ui/src/kit/text.rs
+@@ -264,7 +264,7 @@ fn tabular_job(fonts: &mut FontsView<'_>, job: LayoutJob) -> LayoutJob {
+ 
+ /// The title of a modal dialog.
+ pub fn dialog_title() -> TextSpec {
+-    TextSpec::new(22.0, fonts::display(), theme::ACCENT)
++    TextSpec::new(22.0, fonts::display(), theme::TEXT_PRIMARY)
+ }
+ 
+ /// A headline in the display face, for the few moments the screen is meant to stop on.
+@@ -272,12 +272,11 @@ pub fn headline(size: f32) -> TextSpec {
+     TextSpec::new(size, fonts::display(), theme::ACCENT)
+ }
+ 
+-/// The title of a panel, in capitals with the tracking that keeps them from clumping.
++/// The title of a panel.
+ pub fn panel_title() -> TextSpec {
+     TextSpec {
+-        letter_spacing: 1.8,
+-        uppercase: true,
+-        ..TextSpec::new(13.0, fonts::display(), theme::TIER0_HEADER)
++        letter_spacing: 0.0,
++        ..TextSpec::new(14.0, fonts::body_semibold(), theme::TIER0_HEADER)
+     }
+ }
+ 
+@@ -332,18 +331,16 @@ pub fn ink_bounds(galley: &Galley) -> Rect {
+ /// The heading over a column of values.
+ pub fn column_label() -> TextSpec {
+     TextSpec {
+-        letter_spacing: 0.8,
+-        uppercase: true,
+-        ..TextSpec::new(11.0, fonts::body_medium(), theme::TEXT_DIM)
++        letter_spacing: 0.0,
++        ..TextSpec::new(12.0, fonts::body_medium(), theme::TEXT_DIM)
+     }
+ }
+ 
+ /// A button's single-verb label.
+ pub fn button_label(size: f32) -> TextSpec {
+     TextSpec {
+-        letter_spacing: 1.8,
+-        uppercase: true,
+-        ..TextSpec::new(size, fonts::display(), theme::TEXT_PRIMARY)
++        letter_spacing: 0.0,
++        ..TextSpec::new(size, fonts::body_semibold(), theme::TEXT_PRIMARY)
+     }
+ }
+ 
+diff --git a/game/overlay-ui/src/kit/theme.rs b/game/overlay-ui/src/kit/theme.rs
+index 5bdaa6f..071482d 100644
+--- a/game/overlay-ui/src/kit/theme.rs
++++ b/game/overlay-ui/src/kit/theme.rs
+@@ -7,8 +7,8 @@
+ use egui::{Color32, CornerRadius, Stroke};
+ 
+ use crate::colors::{
+-    AMBER60, AMBER70, BLUE10, BLUE60, BLUE70, BLUE80, GREY_BLUE10, GREY_BLUE40, GREY_BLUE50,
+-    GREY_BLUE60, GREY_BLUE70, GREY_BLUE80, GREY99, PROTOSS, RANDOM, TERRAN, ZERG,
++    AMBER60, AMBER70, BLUE10, BLUE20, BLUE70, GREY_BLUE10, GREY_BLUE40, GREY_BLUE50, GREY_BLUE60,
++    GREY_BLUE70, GREY_BLUE80, GREY99, PROTOSS, RANDOM, TERRAN, ZERG,
+ };
+ 
+ /// A token color at a fraction of full opacity, premultiplied the way egui wants it.
+@@ -33,11 +33,13 @@ pub const SPACE_LG: f32 = 16.0;
+ pub const SPACE_XL: f32 = 24.0;
+ 
+ /// Corner radius of modal chrome and of the small tiles inside panels.
+-pub const RADIUS_TIGHT: u8 = 2;
++pub const RADIUS_TIGHT: u8 = 6;
+ /// Corner radius of a keycap chip.
+-pub const RADIUS_CHIP: u8 = 3;
++pub const RADIUS_CHIP: u8 = 4;
++/// Corner radius of a modal dialog.
++pub const RADIUS_DIALOG: u8 = 12;
+ /// Corner radius of panels and buttons.
+-pub const RADIUS_PANEL: u8 = 4;
++pub const RADIUS_PANEL: u8 = 8;
+ 
+ /// Smallest height a control may take in a panel that sits over gameplay.
+ pub const HIT_PANEL: f32 = 34.0;
+@@ -72,12 +74,14 @@ pub const TEXT_WARNING: Color32 = AMBER70;
+ /// The label of a destructive control, which is lifted off [`TEXT_NEGATIVE`] so it reads against
+ /// the dark fill that control is drawn on.
+ pub const TEXT_DANGER: Color32 = Color32::from_rgb(0xFF, 0x8A, 0x8A);
+-pub const ACCENT: Color32 = AMBER60;
++pub const ACCENT: Color32 = BLUE70;
++/// Text on a fill of [`ACCENT`].
++pub const ON_ACCENT: Color32 = Color32::from_rgb(0x0c, 0x24, 0x15);
+ 
+ /// The ring drawn around whatever holds keyboard focus.
+ pub const FOCUS_RING: Stroke = Stroke {
+-    width: HAIRLINE,
+-    color: ACCENT,
++    width: 1.5,
++    color: alpha(Color32::WHITE, 0.85),
+ };
+ 
+ /// Per-player colors, in slot order. Slots past the sixth wrap around.
+@@ -103,7 +107,7 @@ pub const RESOURCE_GAS: Color32 = Color32::from_rgb(0x5A, 0xD6, 0x8A);
+ pub const RESOURCE_SUPPLY: Color32 = GREY_BLUE80;
+ 
+ /// The edge of a small outlined control over gameplay: a jump chip, a stepper end, a keycap.
+-pub const CHIP_STROKE: Color32 = alpha(BLUE80, 0.25);
++pub const CHIP_STROKE: Color32 = alpha(Color32::WHITE, 0.16);
+ 
+ // A scrollbar, in the same greys the app's own scrollbars wear: a dark rail with a grey-blue handle
+ // that steps one shade lighter under the pointer and one more while dragged. The steps are
+@@ -137,67 +141,42 @@ pub const PRESS_OVERLAY: Color32 = Color32::from_rgba_unmultiplied_const(0, 0, 0
+ pub const DISABLED_OPACITY: f32 = 0.38;
+ 
+ // Tier 0: ambient panels that sit over gameplay and must never compete with it.
+-pub const TIER0_FILL: Color32 = alpha(BLUE10, 0.86);
+-pub const TIER0_STROKE: Color32 = alpha(GREY_BLUE80, 0.16);
++pub const TIER0_FILL: Color32 = alpha(BLUE10, 0.90);
++pub const TIER0_STROKE: Color32 = alpha(Color32::WHITE, 0.10);
+ pub const TIER0_HEADER: Color32 = GREY_BLUE80;
+-pub const TIER0_DIVIDER: Color32 = alpha(GREY_BLUE80, 0.10);
++pub const TIER0_DIVIDER: Color32 = alpha(Color32::WHITE, 0.08);
+ 
+ // Tier 1: hero panels that carry the match's identity.
+-pub const TIER1_FILL_TOP: Color32 = alpha(Color32::from_rgb(0x18, 0x27, 0x3E), 0.95);
+-pub const TIER1_FILL_BOTTOM: Color32 = alpha(Color32::from_rgb(0x10, 0x15, 0x1E), 0.92);
+-pub const TIER1_STROKE: Color32 = alpha(BLUE60, 0.40);
++pub const TIER1_FILL_TOP: Color32 = alpha(BLUE20, 0.96);
++pub const TIER1_FILL_BOTTOM: Color32 = alpha(BLUE20, 0.96);
++pub const TIER1_STROKE: Color32 = alpha(Color32::WHITE, 0.12);
+ /// A light line just inside the top edge, which is what gives a tier-1 panel its lift.
+-pub const TIER1_BEVEL: Color32 = alpha(BLUE80, 0.22);
+-pub const TIER1_HEADER: Color32 = AMBER60;
++pub const TIER1_BEVEL: Color32 = Color32::TRANSPARENT;
++pub const TIER1_HEADER: Color32 = GREY99;
+ /// The rule between the sections of a hero surface: the tier's own blue edge, let down far enough
+ /// that it divides without boxing anything in.
+-pub const TIER1_DIVIDER: Color32 = alpha(BLUE60, 0.22);
+-
+-// Tier 2: modal chrome. It owns the screen, so it is allowed to glow.
+-pub const TIER2_FILL_TOP: Color32 = alpha(Color32::from_rgb(18, 34, 74), 0.96);
+-pub const TIER2_FILL_BOTTOM: Color32 = alpha(Color32::from_rgb(13, 22, 44), 0.97);
+-pub const TIER2_STROKE_INNER: Color32 = BLUE70;
+-pub const TIER2_STROKE_OUTER: Color32 = alpha(BLUE60, 0.75);
+-/// Distance between the inner and outer strokes of tier-2 chrome.
+-pub const TIER2_STROKE_GAP: f32 = 3.0;
+-/// Successive strokes outside the outer one, one point apart, standing in for a blur. The design's
+-/// glow spreads far enough that three rings read as a second edge rather than as a halo, so the
+-/// falloff is spread over enough of them that no single ring is visible on its own.
+-pub const TIER2_GLOW: [Color32; 8] = [
+-    alpha(BLUE60, 0.16),
+-    alpha(BLUE60, 0.13),
+-    alpha(BLUE60, 0.105),
+-    alpha(BLUE60, 0.08),
+-    alpha(BLUE60, 0.058),
+-    alpha(BLUE60, 0.040),
+-    alpha(BLUE60, 0.025),
+-    alpha(BLUE60, 0.013),
+-];
+-/// Successive strokes just inside the chrome, standing in for the inset shadow that settles a
+-/// dialog's fill away from its lit edge.
+-pub const TIER2_INNER_SHADOW: [Color32; 6] = [
+-    alpha(BLUE10, 0.22),
+-    alpha(BLUE10, 0.18),
+-    alpha(BLUE10, 0.14),
+-    alpha(BLUE10, 0.10),
+-    alpha(BLUE10, 0.06),
+-    alpha(BLUE10, 0.03),
+-];
++pub const TIER1_DIVIDER: Color32 = alpha(Color32::WHITE, 0.08);
++
++// Tier 2: modal chrome, which owns the screen.
++pub const TIER2_FILL_TOP: Color32 = alpha(Color32::from_rgb(0x20, 0x20, 0x20), 0.98);
++pub const TIER2_FILL_BOTTOM: Color32 = alpha(Color32::from_rgb(0x20, 0x20, 0x20), 0.98);
++/// The one edge of a modal and of the menus and controls in it.
++pub const TIER2_STROKE: Color32 = alpha(Color32::WHITE, 0.12);
+ /// The fill of a boxed row inside a dialog: the dialog's own bottom shade, let through enough that
+ /// the row reads as a well in the surface rather than as a card on top of it.
+-pub const TIER2_ROW_FILL: Color32 = alpha(Color32::from_rgb(13, 22, 44), 0.70);
++pub const TIER2_ROW_FILL: Color32 = Color32::from_rgb(0x2b, 0x2b, 0x2b);
+ /// The rule between a dialog's header, its body and its footer.
+-pub const TIER2_DIVIDER: Color32 = alpha(BLUE70, 0.50);
++pub const TIER2_DIVIDER: Color32 = alpha(Color32::WHITE, 0.08);
+ /// The halo a tier-2 control wears while it is the active one.
+-pub const TIER2_ACTIVE_HALO: Color32 = alpha(BLUE60, 0.50);
++pub const TIER2_ACTIVE_HALO: Color32 = alpha(BLUE70, 0.35);
+ /// A menu opened from a modal's control: the modal's fill, a shade lighter and almost opaque, since
+ /// the rows of the dialog under it must not read through its own.
+-pub const MENU_FILL_TOP: Color32 = alpha(Color32::from_rgb(20, 36, 76), 0.98);
+-pub const MENU_FILL_BOTTOM: Color32 = alpha(Color32::from_rgb(13, 22, 44), 0.98);
++pub const MENU_FILL_TOP: Color32 = Color32::from_rgb(0x2b, 0x2b, 0x2b);
++pub const MENU_FILL_BOTTOM: Color32 = Color32::from_rgb(0x2b, 0x2b, 0x2b);
+ /// The fill of a menu's row under the pointer, or of the row holding the current choice.
+-pub const MENU_ROW_LIT: Color32 = alpha(BLUE60, 0.25);
++pub const MENU_ROW_LIT: Color32 = alpha(Color32::WHITE, 0.08);
+ /// What a modal lays over the rest of the screen.
+-pub const SCRIM: Color32 = alpha(Color32::from_rgb(8, 11, 17), 0.62);
++pub const SCRIM: Color32 = alpha(Color32::BLACK, 0.58);
+ 
+ /// The same radius on every corner.
+ pub fn radius(value: u8) -> CornerRadius {
+diff --git a/game/overlay-ui/src/kit/tiers.rs b/game/overlay-ui/src/kit/tiers.rs
+index 85d1314..828448a 100644
+--- a/game/overlay-ui/src/kit/tiers.rs
++++ b/game/overlay-ui/src/kit/tiers.rs
+@@ -58,7 +58,7 @@ pub const PANEL_MARGIN_WIDTH: f32 = (PANEL_MARGIN.left + PANEL_MARGIN.right) as
+ /// Padding between a dialog's chrome and its contents, wider because a modal has the room. A
+ /// dialog is built from three bands that share these side margins and differ only in how much room
+ /// they leave above and below what they hold.
+-const DIALOG_PAD_X: i8 = 28;
++const DIALOG_PAD_X: i8 = 24;
+ 
+ const DIALOG_HEADER_MARGIN: Margin = Margin {
+     left: DIALOG_PAD_X,
+@@ -72,7 +72,7 @@ const DIALOG_HEADER_MARGIN: Margin = Margin {
+ const DIALOG_BODY_MARGIN: Margin = Margin {
+     left: DIALOG_PAD_X,
+     right: DIALOG_PAD_X,
+-    top: 18,
++    top: 20,
+     bottom: 8,
+ };
+ 
+@@ -285,77 +285,39 @@ pub fn tier1_chrome(rect: Rect, corner_radius: CornerRadius) -> Shape {
+     ])
+ }
+ 
+-/// The shapes a tier-2 surface is built from: a gradient, two strokes with a gap between them, and
+-/// a stack of fading strokes outside that stand in for a blur the renderer cannot do.
++/// The shapes a tier-2 surface is built from: a flat fill with one hairline around it, lifted off
++/// the game by its shadow.
+ pub fn tier2_chrome(rect: Rect) -> Shape {
+-    let corner_radius = theme::radius(theme::RADIUS_TIGHT);
+-    let mut shapes = vec![
+-        Shape::from(DIALOG_SHADOW.as_shape(rect, corner_radius)),
+-        gradient_round_rect(
+-            rect,
+-            corner_radius,
+-            [theme::TIER2_FILL_TOP, theme::TIER2_FILL_BOTTOM],
+-        ),
+-        Shape::rect_stroke(
+-            rect,
+-            corner_radius,
+-            Stroke::new(theme::HAIRLINE, theme::TIER2_STROKE_INNER),
+-            StrokeKind::Inside,
+-        ),
+-        Shape::rect_stroke(
+-            rect.expand(theme::TIER2_STROKE_GAP),
+-            corner_radius,
+-            Stroke::new(theme::HAIRLINE, theme::TIER2_STROKE_OUTER),
+-            StrokeKind::Outside,
+-        ),
+-    ];
+-    for (step, color) in theme::TIER2_GLOW.iter().enumerate() {
+-        shapes.push(Shape::rect_stroke(
+-            rect.expand(theme::TIER2_STROKE_GAP + (step + 1) as f32),
+-            corner_radius,
+-            Stroke::new(theme::HAIRLINE, *color),
+-            StrokeKind::Outside,
+-        ));
+-    }
+-    for (step, color) in theme::TIER2_INNER_SHADOW.iter().enumerate() {
+-        shapes.push(Shape::rect_stroke(
+-            rect.shrink(theme::HAIRLINE + step as f32),
+-            corner_radius,
+-            Stroke::new(theme::HAIRLINE, *color),
+-            StrokeKind::Inside,
+-        ));
+-    }
+-    Shape::Vec(shapes)
++    raised_chrome(
++        rect,
++        theme::RADIUS_DIALOG,
++        DIALOG_SHADOW,
++        [theme::TIER2_FILL_TOP, theme::TIER2_FILL_BOTTOM],
++    )
+ }
+ 
+-/// The shapes a menu hung off a modal's control is built from: the modal's own fill and inner edge,
+-/// lifted off the dialog under it by a short glow and a shadow. One edge rather than the modal's two,
+-/// because a menu is a part of the dialog it opens from rather than a second dialog.
++/// The shapes a menu hung off a modal's control is built from: the modal's own, a shade lighter.
+ pub fn menu_chrome(rect: Rect) -> Shape {
+-    let corner_radius = theme::radius(theme::RADIUS_TIGHT);
+-    let mut shapes = vec![
+-        Shape::from(MENU_SHADOW.as_shape(rect, corner_radius)),
+-        gradient_round_rect(
+-            rect,
+-            corner_radius,
+-            [theme::MENU_FILL_TOP, theme::MENU_FILL_BOTTOM],
+-        ),
++    raised_chrome(
++        rect,
++        theme::RADIUS_PANEL,
++        MENU_SHADOW,
++        [theme::MENU_FILL_TOP, theme::MENU_FILL_BOTTOM],
++    )
++}
++
++fn raised_chrome(rect: Rect, corner_radius: u8, shadow: Shadow, fill: [Color32; 2]) -> Shape {
++    let corner_radius = theme::radius(corner_radius);
++    Shape::Vec(vec![
++        Shape::from(shadow.as_shape(rect, corner_radius)),
++        gradient_round_rect(rect, corner_radius, fill),
+         Shape::rect_stroke(
+             rect,
+             corner_radius,
+-            Stroke::new(theme::HAIRLINE, theme::TIER2_STROKE_INNER),
++            Stroke::new(theme::HAIRLINE, theme::TIER2_STROKE),
+             StrokeKind::Inside,
+         ),
+-    ];
+-    for (step, color) in theme::TIER2_GLOW.iter().take(MENU_GLOW_STEPS).enumerate() {
+-        shapes.push(Shape::rect_stroke(
+-            rect.expand(step as f32 + 1.0),
+-            corner_radius,
+-            Stroke::new(theme::HAIRLINE, *color),
+-            StrokeKind::Outside,
+-        ));
+-    }
+-    Shape::Vec(shapes)
++    ])
+ }
+ 
+ /// The shadow under a menu: a modal's, shortened, since a menu sits just above the dialog it opens
+@@ -367,10 +329,6 @@ const MENU_SHADOW: Shadow = Shadow {
+     color: Color32::from_black_alpha(153),
+ };
+ 
+-/// How many of the modal's glow rings a menu keeps: the inner ones, which say "lit" without
+-/// reaching across the rows of the dialog under it.
+-const MENU_GLOW_STEPS: usize = 4;
+-
+ /// What a modal dialog reported back.
+ pub struct DialogResponse<R> {
+     pub inner: R,
+@@ -649,9 +607,9 @@ fn band<R>(ui: &mut Ui, margin: Margin, add: impl FnOnce(&mut Ui) -> R) -> Inner
+     })
+ }
+ 
+-/// Draws a dialog's title with a faint amber glow behind it.
++/// Draws a dialog's title.
+ pub fn dialog_title(ui: &mut Ui, title: &str) {
+-    glowing_text(ui, &text::dialog_title(), title, theme::ACCENT);
++    ui.label(text::dialog_title().job(title));
+ }
+ 
+ /// Draws `label` in `spec` with a faint glow of `glow` behind it.
+diff --git a/game/overlay-ui/src/kit/widgets/buttons.rs b/game/overlay-ui/src/kit/widgets/buttons.rs
+index 7bf2e0f..95b5739 100644
+--- a/game/overlay-ui/src/kit/widgets/buttons.rs
++++ b/game/overlay-ui/src/kit/widgets/buttons.rs
+@@ -5,7 +5,7 @@ use egui::{
+     vec2,
+ };
+ 
+-use crate::colors::{AMBER95, BLUE10, BLUE20, BLUE70, BLUE80, GREY_BLUE60, GREY_BLUE95};
++use crate::colors::GREY_BLUE95;
+ 
+ use crate::kit::text;
+ use crate::kit::theme;
+@@ -17,7 +17,7 @@ use crate::kit::widgets::{focus_ring, note_activation, state_overlay, state_wash
+ pub enum ButtonVariant {
+     /// The button of a hero panel: gradient fill, blue edge.
+     Tier1,
+-    /// The button of a modal: two strokes with a gap between them.
++    /// The button of a modal.
+     Tier2,
+     /// The one action a modal wants the player to take, on the lit plate of
+     /// [`ButtonPlate::primary`] so a dialog's footer and the game menu's stack mark it alike.
+@@ -81,7 +81,7 @@ pub fn button_sized(ui: &mut Ui, label: &str, variant: ButtonVariant, min_width:
+         ButtonVariant::Ghost if !hovered => theme::TEXT_DIM,
+         _ => theme::TEXT_PRIMARY,
+     };
+-    paint_button_body(ui, rect, variant, hovered);
++    paint_button_body(ui, rect, variant);
+     state_overlay(ui, &response, rect, corner_radius);
+     focus_ring(ui, &response, rect, corner_radius);
+ 
+@@ -142,7 +142,7 @@ pub fn chip_button(ui: &mut Ui, spec: &text::TextSpec, label: &str, size: Vec2)
+     response
+ }
+ 
+-fn paint_button_body(ui: &Ui, rect: Rect, variant: ButtonVariant, hovered: bool) {
++fn paint_button_body(ui: &Ui, rect: Rect, variant: ButtonVariant) {
+     let painter = ui.painter();
+     let corner_radius = variant.corner_radius();
+     match variant {
+@@ -160,86 +160,53 @@ fn paint_button_body(ui: &Ui, rect: Rect, variant: ButtonVariant, hovered: bool)
+                 StrokeKind::Inside,
+             ));
+         }
+-        ButtonVariant::Tier2 => {
+-            painter.add(gradient_round_rect(
+-                rect,
+-                corner_radius,
+-                [theme::TIER2_FILL_TOP, theme::TIER2_FILL_BOTTOM],
+-            ));
+-            // The outer stroke stays put and the inner one lights up on hover, so the pair reads as
+-            // one control rather than as two rectangles that happen to share a center.
+-            painter.add(Shape::rect_stroke(
+-                rect,
+-                corner_radius,
+-                Stroke::new(theme::HAIRLINE, theme::TIER2_STROKE_OUTER),
+-                StrokeKind::Inside,
+-            ));
+-            let inner_alpha = if hovered { 1.0 } else { 0.45 };
+-            painter.add(Shape::rect_stroke(
+-                rect.shrink(theme::TIER2_STROKE_GAP),
+-                corner_radius,
+-                Stroke::new(theme::HAIRLINE, BLUE70.gamma_multiply(inner_alpha)),
+-                StrokeKind::Inside,
+-            ));
+-        }
++        ButtonVariant::Tier2 => paint_plate(ui, rect, ButtonPlate::standard(), None),
+         ButtonVariant::Tier2Primary => paint_plate(ui, rect, ButtonPlate::primary(), None),
+     }
+ }
+ 
+-/// How far inside a plate button's outer edge its inner one sits: one point of edge and two of
+-/// gutter, which is what makes the pair read as a frame rather than as a doubled border.
++/// How far a plate button's keycap and the sweep of a held one keep from its edge.
+ const PLATE_GUTTER: f32 = 3.0;
+ 
+-/// The chrome of a button drawn as one rectangle just inside another.
++/// The chrome of a button that takes its colors from what it does.
+ ///
+-/// The kit's other buttons take their colors from their tier; these take them from what the button
+-/// does, because a screen of them is a list of choices of different weights: the one to take, the
+-/// ones that are merely available, and the one that ends the game.
++/// The kit's other buttons take them from their tier; a screen of these is a list of choices of
++/// different weights: the one to take, the ones that are merely available, and the one that ends
++/// the game.
+ #[derive(Clone, Copy)]
+ pub struct ButtonPlate {
+-    /// The stroke around the whole control.
+-    pub outer: Color32,
+-    /// The stroke just inside it, or `None` for a control drawn with a single edge.
+-    pub inner: Option<Color32>,
++    /// The stroke around the control.
++    pub edge: Color32,
+     pub fill: Color32,
+     pub label: Color32,
+-    /// Rings outside the control standing in for a colored glow, which is how the one action a
+-    /// screen wants taken is told apart from the ones beside it.
+-    pub glow: Option<Color32>,
+ }
+ 
+ impl ButtonPlate {
+     /// The one action the screen wants taken.
+     pub fn primary() -> ButtonPlate {
+         ButtonPlate {
+-            outer: BLUE80,
+-            inner: Some(theme::alpha(BLUE80, 0.70)),
+-            fill: theme::alpha(Color32::from_rgb(24, 44, 90), 0.60),
+-            label: theme::ACCENT,
+-            glow: Some(theme::alpha(crate::colors::BLUE60, 0.35)),
++            edge: Color32::TRANSPARENT,
++            fill: theme::ACCENT,
++            label: theme::ON_ACCENT,
+         }
+     }
+ 
+-    /// The one of a set of choices that is currently taken, drawn as a lit plate so a column of
+-    /// them says where the reader is without a second marker.
++    /// The one of a set of choices that is currently taken, lit so a column of them says where
++    /// the reader is without a second marker.
+     pub fn selected() -> ButtonPlate {
+         ButtonPlate {
+-            outer: theme::alpha(BLUE80, 0.70),
+-            inner: Some(theme::alpha(BLUE80, 0.40)),
+-            fill: theme::alpha(Color32::from_rgb(24, 44, 90), 0.60),
+-            label: AMBER95,
+-            glow: None,
++            edge: Color32::TRANSPARENT,
++            fill: theme::alpha(theme::ACCENT, 0.16),
++            label: theme::ACCENT,
+         }
+     }
+ 
+     /// An action that is simply available.
+     pub fn standard() -> ButtonPlate {
+         ButtonPlate {
+-            outer: theme::alpha(BLUE70, 0.70),
+-            inner: Some(theme::alpha(BLUE70, 0.45)),
+-            fill: theme::alpha(BLUE20, 0.50),
+-            label: AMBER95,
+-            glow: None,
++            edge: theme::alpha(Color32::WHITE, 0.07),
++            fill: Color32::from_rgb(0x33, 0x33, 0x33),
++            label: theme::TEXT_PRIMARY,
+         }
+     }
+ 
+@@ -247,22 +214,18 @@ impl ButtonPlate {
+     /// past the ones that do.
+     pub fn quiet() -> ButtonPlate {
+         ButtonPlate {
+-            outer: theme::alpha(GREY_BLUE60, 0.55),
+-            inner: Some(theme::alpha(GREY_BLUE60, 0.35)),
+-            fill: theme::alpha(BLUE10, 0.45),
++            edge: theme::alpha(Color32::WHITE, 0.12),
++            fill: Color32::TRANSPARENT,
+             label: GREY_BLUE95,
+-            glow: None,
+         }
+     }
+ 
+     /// An action that cannot be taken back.
+     pub fn destructive() -> ButtonPlate {
+         ButtonPlate {
+-            outer: theme::alpha(theme::TEXT_NEGATIVE, 0.60),
+-            inner: Some(theme::alpha(theme::TEXT_NEGATIVE, 0.35)),
+-            fill: theme::alpha(BLUE10, 0.45),
++            edge: Color32::TRANSPARENT,
++            fill: theme::alpha(theme::TEXT_NEGATIVE, 0.13),
+             label: theme::TEXT_DANGER,
+-            glow: None,
+         }
+     }
+ 
+@@ -270,9 +233,8 @@ impl ButtonPlate {
+     /// player has already been reading for a while.
+     pub fn destructive_lit() -> ButtonPlate {
+         ButtonPlate {
+-            outer: theme::alpha(theme::TEXT_NEGATIVE, 0.70),
+-            inner: Some(theme::alpha(theme::TEXT_NEGATIVE, 0.40)),
+-            glow: Some(theme::alpha(theme::TEXT_NEGATIVE, 0.25)),
++            edge: theme::alpha(theme::TEXT_NEGATIVE, 0.60),
++            fill: theme::alpha(theme::TEXT_NEGATIVE, 0.22),
+             ..ButtonPlate::destructive()
+         }
+     }
+@@ -281,11 +243,9 @@ impl ButtonPlate {
+     /// that nothing moves when it does.
+     pub fn locked() -> ButtonPlate {
+         ButtonPlate {
+-            outer: theme::alpha(GREY_BLUE60, 0.40),
+-            inner: None,
++            edge: theme::alpha(Color32::WHITE, 0.10),
+             fill: Color32::TRANSPARENT,
+             label: theme::TEXT_LABEL,
+-            glow: None,
+         }
+     }
+ }
+@@ -343,47 +303,26 @@ pub fn plate_button_aligned(
+     response
+ }
+ 
+-/// Paints a plate's glow, fill and edges, filling `sweep` of its inner rect from the left where one
+-/// is asked for.
++/// Paints a plate's fill and edge, filling `sweep` of it from the left where one is asked for.
+ fn paint_plate(ui: &Ui, rect: Rect, plate: ButtonPlate, sweep: Option<(f32, Color32)>) {
+     let corner_radius = theme::radius(theme::RADIUS_TIGHT);
+     let painter = ui.painter();
+-    if let Some(glow) = plate.glow {
+-        for (step, alpha) in [(1.0f32, 1.0f32), (2.0, 0.6), (3.0, 0.32), (4.0, 0.15)] {
+-            painter.add(Shape::rect_stroke(
+-                rect.expand(step),
+-                corner_radius,
+-                Stroke::new(theme::HAIRLINE, glow.gamma_multiply(alpha)),
+-                StrokeKind::Outside,
+-            ));
+-        }
+-    }
+     painter.rect_filled(rect, corner_radius, plate.fill);
+-    let inner_rect = rect.shrink(PLATE_GUTTER);
+-    let inner_radius = theme::radius(theme::RADIUS_TIGHT - 1);
+     if let Some((progress, color)) = sweep
+         && progress > 0.0
+     {
+-        let mut swept = inner_rect;
+-        swept.set_right(inner_rect.left() + inner_rect.width() * progress);
++        let mut swept = rect;
++        swept.set_right(rect.left() + rect.width() * progress);
+         painter
+             .with_clip_rect(swept)
+-            .rect_filled(inner_rect, inner_radius, color);
++            .rect_filled(rect, corner_radius, color);
+     }
+     painter.add(Shape::rect_stroke(
+         rect,
+         corner_radius,
+-        Stroke::new(theme::HAIRLINE, plate.outer),
++        Stroke::new(theme::HAIRLINE, plate.edge),
+         StrokeKind::Inside,
+     ));
+-    if let Some(inner) = plate.inner {
+-        painter.add(Shape::rect_stroke(
+-            inner_rect,
+-            inner_radius,
+-            Stroke::new(theme::HAIRLINE, inner),
+-            StrokeKind::Inside,
+-        ));
+-    }
+ }
+ 
+ /// Where a hold-to-confirm button is in its gesture.
+@@ -549,22 +488,32 @@ pub fn kbd_size(ui: &Ui, key: &str) -> Vec2 {
+ 
+ /// Paints the keycap chip for `key` into `rect`, without taking room in the layout.
+ pub fn paint_kbd(ui: &Ui, rect: Rect, key: &str) {
+-    let galley = kbd_spec().galley(ui, key);
++    paint_kbd_in(ui, rect, key, theme::TEXT_DIM, theme::CHIP_STROKE);
++}
++
++fn paint_kbd_in(ui: &Ui, rect: Rect, key: &str, color: Color32, edge: Color32) {
++    let galley = kbd_spec().with_color(color).galley(ui, key);
+     let corner_radius = theme::radius(theme::RADIUS_CHIP);
+     let painter = ui.painter();
+     painter.add(Shape::rect_stroke(
+         rect,
+         corner_radius,
+-        Stroke::new(theme::HAIRLINE, theme::CHIP_STROKE),
++        Stroke::new(theme::HAIRLINE, edge),
+         StrokeKind::Inside,
+     ));
+-    painter.galley(rect.center() - galley.size() * 0.5, galley, theme::TEXT_DIM);
++    painter.galley(rect.center() - galley.size() * 0.5, galley, color);
+ }
+ 
+ /// Marks `button` with the keycap of the key that presses it, set in from its right edge clear of a
+ /// plate's inner edge: a button's own label says what it does, and the key it answers to is a fact
+ /// about it beside that.
+ pub fn paint_button_kbd(ui: &Ui, button: Rect, key: &str) {
++    paint_button_kbd_on(ui, button, key, false);
++}
++
++/// [`paint_button_kbd`] on the plate of [`ButtonPlate::primary`], where `on_accent`, whose fill
++/// takes dark ink.
++pub fn paint_button_kbd_on(ui: &Ui, button: Rect, key: &str, on_accent: bool) {
+     let size = kbd_size(ui, key);
+     let rect = Rect::from_min_size(
+         pos2(
+@@ -573,7 +522,16 @@ pub fn paint_button_kbd(ui: &Ui, button: Rect, key: &str) {
+         ),
+         size,
+     );
+-    paint_kbd(ui, rect, key);
++    match on_accent {
++        true => paint_kbd_in(
++            ui,
++            rect,
++            key,
++            theme::ON_ACCENT,
++            theme::alpha(theme::ON_ACCENT, 0.45),
++        ),
++        false => paint_kbd(ui, rect, key),
++    }
+ }
+ 
+ fn kbd_spec() -> text::TextSpec {
+diff --git a/game/overlay-ui/src/kit/widgets/controls.rs b/game/overlay-ui/src/kit/widgets/controls.rs
+index b1b729c..8772908 100644
+--- a/game/overlay-ui/src/kit/widgets/controls.rs
++++ b/game/overlay-ui/src/kit/widgets/controls.rs
+@@ -7,9 +7,7 @@ use egui::{
+     Color32, Id, Pos2, Rect, Response, Sense, Shape, Stroke, StrokeKind, Ui, Vec2, pos2, vec2,
+ };
+ 
+-use crate::colors::{
+-    BLUE60, BLUE70, BLUE80, BLUE95, BLUE99, GREY_BLUE40, GREY_BLUE60, GREY_BLUE70,
+-};
++use crate::colors::{BLUE60, BLUE80, BLUE95, BLUE99, GREY_BLUE40, GREY_BLUE60, GREY_BLUE70};
+ use crate::kit::text::{self, BodyWeight, TextSpec};
+ use crate::kit::theme;
+ use crate::kit::widgets::{active_halo, focus_ring, note_activation, state_overlay};
+@@ -144,7 +142,7 @@ pub fn segmented_sized(ui: &mut Ui, selected: &mut usize, labels: &[&str], size:
+                 if active {
+                     theme::alpha(BLUE80, 0.80)
+                 } else {
+-                    theme::alpha(BLUE70, 0.35)
++                    theme::alpha(Color32::WHITE, 0.14)
+                 },
+             ),
+             StrokeKind::Inside,
+@@ -210,7 +208,7 @@ fn stepper_end(ui: &mut Ui, id: egui::Id, rect: Rect, forward: bool) -> Response
+     ui.painter().add(Shape::rect_stroke(
+         rect,
+         corner_radius,
+-        Stroke::new(theme::HAIRLINE, theme::alpha(BLUE70, 0.35)),
++        Stroke::new(theme::HAIRLINE, theme::alpha(Color32::WHITE, 0.14)),
+         StrokeKind::Inside,
+     ));
+     state_overlay(ui, &response, rect, corner_radius);
+diff --git a/game/overlay-ui/src/kit/widgets/menus.rs b/game/overlay-ui/src/kit/widgets/menus.rs
+index 6bfbe04..79f2b43 100644
+--- a/game/overlay-ui/src/kit/widgets/menus.rs
++++ b/game/overlay-ui/src/kit/widgets/menus.rs
+@@ -11,7 +11,7 @@ use egui::{
+ };
+ 
+ use crate::colors::{
+-    AMBER60, BLUE60, BLUE70, BLUE80, BLUE99, GREY_BLUE60, GREY_BLUE70, GREY_BLUE80, GREY_BLUE95,
++    AMBER60, BLUE60, BLUE80, BLUE99, GREY_BLUE60, GREY_BLUE70, GREY_BLUE80, GREY_BLUE95,
+ };
+ use crate::kit::text::{self, BodyWeight};
+ use crate::kit::widgets::{PLAYER_SWATCH, focus_ring, paint_player_swatch_in, state_overlay};
+@@ -302,7 +302,7 @@ impl<'a> MenuRow<'a> {
+                 pos2(right - glyph_size, rect.center().y - glyph_size * 0.5),
+                 Vec2::splat(glyph_size),
+             );
+-            paint_glyph(ui.painter(), check, Glyph::Check, AMBER60);
++            paint_glyph(ui.painter(), check, Glyph::Check, theme::ACCENT);
+             right = check.left() - gap;
+         } else if let Some(note) = self.note {
+             let galley = text::body(ROW_NOTE_SIZE, BodyWeight::Regular)
+@@ -336,7 +336,7 @@ pub fn menu_separator(ui: &mut Ui) {
+     let y = rect.center().y;
+     ui.painter().line_segment(
+         [pos2(rect.left() + 4.0, y), pos2(rect.right() - 4.0, y)],
+-        Stroke::new(theme::HAIRLINE, theme::alpha(BLUE70, 0.40)),
++        Stroke::new(theme::HAIRLINE, theme::alpha(Color32::WHITE, 0.14)),
+     );
+ }
+ 
+@@ -362,7 +362,7 @@ pub fn icon_button(ui: &mut Ui, glyph: Glyph, state: IconButtonState) -> Respons
+     let (fill, stroke, glyph_color) = match state {
+         IconButtonState::Rest => (
+             Color32::TRANSPARENT,
+-            theme::alpha(BLUE70, 0.35),
++            theme::alpha(Color32::WHITE, 0.14),
+             GREY_BLUE80,
+         ),
+         IconButtonState::Raised => (
+@@ -411,11 +411,8 @@ pub fn dropdown_button(ui: &mut Ui, label: &str, min_width: f32, open: bool) ->
+     }
+     let corner_radius = theme::radius(theme::RADIUS_TIGHT);
+     paint_glow(ui, rect, BLUE60);
+-    ui.painter().rect_filled(
+-        rect,
+-        corner_radius,
+-        theme::alpha(Color32::from_rgb(24, 44, 90), 0.50),
+-    );
++    ui.painter()
++        .rect_filled(rect, corner_radius, Color32::from_rgb(0x33, 0x33, 0x33));
+     ui.painter().add(Shape::rect_stroke(
+         rect,
+         corner_radius,
+diff --git a/game/overlay-ui/src/kit/widgets/mod.rs b/game/overlay-ui/src/kit/widgets/mod.rs
+index 6da4721..fa877d5 100644
+--- a/game/overlay-ui/src/kit/widgets/mod.rs
++++ b/game/overlay-ui/src/kit/widgets/mod.rs
+@@ -16,7 +16,7 @@ mod tooltip;
+ pub use buttons::{
+     ButtonPlate, ButtonVariant, HoldState, button, button_sized, button_with_kbd, chip_button,
+     hold_to_confirm, hold_to_confirm_by_key, kbd, kbd_button, kbd_size, paint_button_kbd,
+-    paint_kbd, plate_button, plate_button_aligned,
++    paint_button_kbd_on, paint_kbd, plate_button, plate_button_aligned,
+ };
+ pub use charts::{
+     PlotResponse, Series, line_plot, line_plot_clickable, progress_bar, share_bar, sparkline,
+diff --git a/game/overlay-ui/src/netstat.rs b/game/overlay-ui/src/netstat.rs
+index 0b651a0..b82a239 100644
+--- a/game/overlay-ui/src/netstat.rs
++++ b/game/overlay-ui/src/netstat.rs
+@@ -12,6 +12,7 @@
+ 
+ use egui::{Align, Align2, Color32, Id, Layout, Ui, vec2};
+ 
++use crate::colors::AMBER60;
+ use crate::kit::text::{self, BodyWeight, TextSpec};
+ use crate::kit::widgets::{self, TagStyle};
+ use crate::kit::{theme, tiers};
+@@ -623,7 +624,7 @@ fn draw_strips(ui: &mut Ui, view: &NetStatsView) {
+         &gaps,
+         &last_gap.map_or_else(|| EM_DASH.to_string(), fmt_ms),
+         last_gap.map_or(theme::TEXT_DIM, notable_color),
+-        theme::ACCENT,
++        AMBER60,
+     );
+ }
+ 
+@@ -737,17 +738,13 @@ fn mmss(secs: u64) -> String {
+ 
+ /// Amber once any stall time (or episode) has accrued, muted otherwise — so a clean slot reads quiet.
+ fn stall_color(value: u64) -> Color32 {
+-    if value > 0 {
+-        theme::ACCENT
+-    } else {
+-        theme::TEXT_DIM
+-    }
++    if value > 0 { AMBER60 } else { theme::TEXT_DIM }
+ }
+ 
+ /// Amber once a duration crosses the threshold worth a glance, muted otherwise.
+ fn notable_color(ms: u64) -> Color32 {
+     if ms >= NOTABLE_MS {
+-        theme::ACCENT
++        AMBER60
+     } else {
+         theme::TEXT_DIM
+     }
+@@ -757,7 +754,7 @@ fn notable_color(ms: u64) -> Color32 {
+ /// reads as muted.
+ fn stale_color(age_ms: Option<u64>) -> Color32 {
+     match age_ms {
+-        Some(ms) if ms >= NOTABLE_MS => theme::ACCENT,
++        Some(ms) if ms >= NOTABLE_MS => AMBER60,
+         Some(_) => theme::TEXT_PRIMARY,
+         None => theme::TEXT_DIM,
+     }
 diff --git a/game/overlay-ui/src/observer/production.rs b/game/overlay-ui/src/observer/production.rs
 index de4364b..32571e5 100644
 --- a/game/overlay-ui/src/observer/production.rs
@@ -48,11 +1269,75 @@ index de4364b..32571e5 100644
          let margin = self.margin;
          let size = self.size.map(|size| size * (1.0 - 2.0 * margin));
          match self.wireframe {
+diff --git a/game/overlay-ui/src/options/fields.rs b/game/overlay-ui/src/options/fields.rs
+index 8474bb7..2711635 100644
+--- a/game/overlay-ui/src/options/fields.rs
++++ b/game/overlay-ui/src/options/fields.rs
+@@ -4,7 +4,7 @@
+ use egui::{Align, Color32, EventFilter, Key, Layout, Sense, Shape, Stroke, Ui, Vec2, pos2, vec2};
+ 
+ use super::{CONTENT_WIDTH, NamedChoice, OptionsOutcome, SettingChange, SliderRange};
+-use crate::colors::{BLUE70, GREY_BLUE70, GREY_BLUE95};
++use crate::colors::{GREY_BLUE70, GREY_BLUE95};
+ use crate::kit::text::{self, BodyWeight};
+ use crate::kit::theme;
+ use crate::kit::widgets;
+@@ -44,7 +44,7 @@ pub(super) fn group_header(ui: &mut Ui, label: &str, after_group: bool) {
+                 pos2(rect.left(), rect.center().y),
+                 pos2(rect.right(), rect.center().y),
+             ],
+-            Stroke::new(theme::HAIRLINE, theme::alpha(BLUE70, 0.35)),
++            Stroke::new(theme::HAIRLINE, theme::alpha(Color32::WHITE, 0.08)),
+         ));
+         ui.add_space(ROW_SPACING);
+     }
+diff --git a/game/overlay-ui/src/options/mod.rs b/game/overlay-ui/src/options/mod.rs
+index 853913f..91078cb 100644
+--- a/game/overlay-ui/src/options/mod.rs
++++ b/game/overlay-ui/src/options/mod.rs
+@@ -212,7 +212,7 @@ fn draw_header(ui: &mut Ui) {
+                     .job_truncated(
+                         &tr!(
+                             "options.subtitle",
+-                            "Changes apply immediately and are saved with your ShieldBattery settings"
++                            "Changes apply right away and last for this match"
+                         ),
+                         room,
+                     ),
 diff --git a/game/scr-analysis/src/lib.rs b/game/scr-analysis/src/lib.rs
-index 336482d..164a9ab 100644
+index 336482d..fd53267 100644
 --- a/game/scr-analysis/src/lib.rs
 +++ b/game/scr-analysis/src/lib.rs
-@@ -377,6 +377,17 @@ impl<'e> Analysis<'e> {
+@@ -210,6 +210,28 @@ impl<'e> Analysis<'e> {
+         self.0.clear_building_placement_overlays()
+     }
+ 
++    /// `(unit or null, player, x tile, y tile, unit id, layer, check vision, also invisible,
++    /// without vision)`: works out whether a building can go somewhere, 0 being that it can, and
++    /// writes the state of each tile of its footprint to a layer of the placement tile states.
++    pub fn update_building_placement_state(&mut self) -> Option<VirtualAddress> {
++        self.0.update_building_placement_state()
++    }
++
++    /// `(event)`: a right click on the map while the local player isn't choosing a target.
++    pub fn game_screen_rclick(&mut self) -> Option<VirtualAddress> {
++        self.0.game_screen_rclick()
++    }
++
++    /// `(event)`: a left click on the map while the local player is choosing a target.
++    pub fn targeting_lclick(&mut self) -> Option<VirtualAddress> {
++        self.0.targeting_lclick()
++    }
++
++    /// Nonzero while the local player is choosing a target for an order.
++    pub fn is_targeting(&mut self) -> Option<Operand<'e>> {
++        self.0.is_targeting()
++    }
++
+     /// u32 that is nonzero while the local player is choosing where a building goes.
+     pub fn is_placing_building(&mut self) -> Option<Operand<'e>> {
+         self.0.is_placing_building()
+@@ -377,6 +399,17 @@ impl<'e> Analysis<'e> {
          self.0.init_game()
      }
  
@@ -70,7 +1355,7 @@ index 336482d..164a9ab 100644
      pub fn init_units(&mut self) -> Option<VirtualAddress> {
          self.0.init_units()
      }
-@@ -488,6 +499,16 @@ impl<'e> Analysis<'e> {
+@@ -488,6 +521,16 @@ impl<'e> Analysis<'e> {
          self.0.step_objects()
      }
  
@@ -87,7 +1372,7 @@ index 336482d..164a9ab 100644
      pub fn step_replay_commands(&mut self) -> Option<VirtualAddress> {
          self.0.step_replay_commands()
      }
-@@ -846,6 +867,11 @@ impl<'e> Analysis<'e> {
+@@ -846,6 +889,11 @@ impl<'e> Analysis<'e> {
          self.0.update_game_screen_size()
      }
  
@@ -2500,8 +3785,28 @@ index 0000000..8f3ad9c
 +        "{low} {high}"
 +    );
 +}
+diff --git a/game/src/app_messages.rs b/game/src/app_messages.rs
+index e0c0835..746bacf 100644
+--- a/game/src/app_messages.rs
++++ b/game/src/app_messages.rs
+@@ -518,6 +518,7 @@ pub struct GameSetupInfo {
+     pub users: Vec<SbUser>,
+     /// For matchmaking, each player's standing in the match's mode going into the game.
+     #[serde(default)]
++    #[allow(dead_code)]
+     pub ranks: Vec<GamePlayerRank>,
+     pub disable_alliance_changes: Option<bool>,
+     pub use_legacy_limits: Option<bool>,
+@@ -536,6 +537,7 @@ pub struct GameSetupInfo {
+ 
+ #[derive(Clone, Debug, Deserialize)]
+ #[serde(rename_all = "camelCase")]
++#[allow(dead_code)]
+ pub struct GamePlayerRank {
+     pub user_id: SbUserId,
+     pub division: MatchmakingDivision,
 diff --git a/game/src/bw_scr.rs b/game/src/bw_scr.rs
-index c3b0f8d..ca524b4 100644
+index c3b0f8d..19103db 100644
 --- a/game/src/bw_scr.rs
 +++ b/game/src/bw_scr.rs
 @@ -74,6 +74,7 @@ mod chat_history;
@@ -2512,7 +3817,7 @@ index c3b0f8d..ca524b4 100644
  mod dialog_hook;
  mod draw_inject;
  mod draw_overlay;
-@@ -87,11 +88,14 @@ mod game_settings;
+@@ -87,11 +88,15 @@ mod game_settings;
  mod game_stats;
  mod hotkey_presses;
  mod init;
@@ -2521,13 +3826,14 @@ index c3b0f8d..ca524b4 100644
  mod monitors;
  mod network;
 +mod offline_tweaks;
++pub(crate) use self::offline_tweaks::is_new_press;
  mod patching;
  mod pe_image;
 +mod picture_motion;
  mod placement_preview;
  mod reaction_sounds;
  mod rendering;
-@@ -106,13 +110,16 @@ mod shader_replaces;
+@@ -106,13 +111,16 @@ mod shader_replaces;
  mod skin_map;
  mod sound;
  pub(crate) mod sprite_image_pools;
@@ -2544,7 +3850,7 @@ index c3b0f8d..ca524b4 100644
  
  const NET_PLAYER_COUNT: usize = 12;
  const SHADER_ID_MASK: u32 = 0x1c;
-@@ -379,6 +386,11 @@ pub struct BwScr {
+@@ -379,6 +387,15 @@ pub struct BwScr {
      init_consoles:
          Thiscall<unsafe extern "C" fn(*mut scr::BwHashTable<u32, *mut scr::UiConsole>, u32)>,
      get_ui_consoles: unsafe extern "C" fn() -> *mut scr::BwHashTable<u32, *mut scr::UiConsole>,
@@ -2553,10 +3859,14 @@ index c3b0f8d..ca524b4 100644
 +    /// `fn(unit)`: runs a unit's order for one step.
 +    step_order: Option<VirtualAddress>,
 +    button_sets: Option<VirtualAddress>,
++    /// `fn(event)`: a right click on the map, and a left one that picks a target.
++    map_clicks: [Option<VirtualAddress>; 2],
++    /// Nonzero while the player picks a target for an order.
++    is_targeting: Option<Value<u32>>,
      update_game_screen_size: unsafe extern "C" fn(f32),
      move_unit: Thiscall<unsafe extern "C" fn(*mut bw::Unit, i32, i32)>,
      render_screen: unsafe extern "C" fn(*mut c_void, usize),
-@@ -522,6 +534,15 @@ pub struct BwScr {
+@@ -522,6 +539,15 @@ pub struct BwScr {
      unit_health_bars: unit_health_bars::UnitHealthBars,
      /// The units of the on-screen count's group the watcher is pointing at, lit up as drawn.
      unit_highlights: unit_highlights::UnitHighlights,
@@ -2572,7 +3882,7 @@ index c3b0f8d..ca524b4 100644
      /// The span of this frame's draw commands that are the software cursor's, which goes to the
      /// backbuffer as well and must be stepped past the same way.
      software_cursor_draw_commands: (AtomicU32, AtomicU32),
-@@ -2569,6 +2590,24 @@ impl BwScr {
+@@ -2569,6 +2595,24 @@ impl BwScr {
          }
      }
  
@@ -2597,7 +3907,7 @@ index c3b0f8d..ca524b4 100644
      unsafe fn center_screen(&self, pos: &bw::Point) {
          unsafe {
              let width = self.game_screen_width_bwpx.resolve();
-@@ -4537,6 +4576,263 @@ impl BwScr {
+@@ -4537,6 +4581,263 @@ impl BwScr {
          }
      }
  
@@ -2861,7 +4171,7 @@ index c3b0f8d..ca524b4 100644
      pub(crate) unsafe fn rollback_set_next_game_step_tick(&self, value: u32) {
          unsafe {
              if let Some(tick) = &self.next_game_step_tick {
-@@ -5770,6 +6066,15 @@ impl bw::Bw for BwScr {
+@@ -5770,6 +6071,15 @@ impl bw::Bw for BwScr {
              {
                  return None;
              }
@@ -2877,7 +4187,7 @@ index c3b0f8d..ca524b4 100644
              let mut render_state = match self.render_state.lock() {
                  Some(s) => s,
                  None => {
-@@ -5783,9 +6088,13 @@ impl bw::Bw for BwScr {
+@@ -5783,9 +6093,13 @@ impl bw::Bw for BwScr {
                  }
              };
              let first_dialog = self.resolve_first_dialog();
@@ -2893,7 +4203,7 @@ index c3b0f8d..ca524b4 100644
          }
      }
  
-@@ -6736,6 +7045,11 @@ mod hooks {
+@@ -6736,6 +7050,11 @@ mod hooks {
          !0 => NetFormatTurnRate(*mut scr::NetFormatTurnRateResult, bool) ->
              *mut scr::NetFormatTurnRateResult;
          !0 => UpdateGameScreenSize(f32);
@@ -2905,7 +4215,26 @@ index c3b0f8d..ca524b4 100644
          // The default middle-mouse-down/up UI event handlers. Each takes the event and returns a
          // value the dispatcher ignores. Down is hooked to swap in the custom-sensitivity grab pan
          // callback after the original installs the built-in one; up to restore the cursor position.
-@@ -6914,6 +7228,19 @@ mod hooks {
+@@ -6855,6 +7174,18 @@ mod hooks {
+     // The game's per-frame update of its building placement preview. cdecl, no arguments.
+     whack_hooks!(0, // cdecl
+         !0 => UpdateBuildingPlacementPreview();
++        !0 => UpdateBuildingPlacementState(
++            *mut bw::Unit,
++            u32, // player
++            u32, // x tile
++            u32, // y tile
++            u32, // unit id
++            u32, // layer
++            u32, // check vision
++            u32, // also invisible
++            u32, // without vision
++        ) -> u32;
++        !0 => MapClick(usize, usize, usize, usize) -> usize;
+     );
+ 
+     // The rest of what the client-only sprite pool hooks, each taking its one argument in ecx on
+@@ -6914,6 +7245,19 @@ mod hooks {
          !0 => Renderer_Render(*mut scr::Renderer, *mut scr::DrawCommands, u32, u32) -> u32;
          // Ignores `this`; SC:R's Prism renderer keeps its swap chain in globals.
          !0 => Renderer_SwapBuffers(*mut scr::Renderer) -> usize;
@@ -2925,7 +4254,7 @@ index c3b0f8d..ca524b4 100644
          !0 => Renderer_CreateShader(
              *mut scr::Renderer,
              *mut scr::Shader,
-@@ -7012,6 +7339,39 @@ unsafe fn step_game_logic_hook(
+@@ -7012,6 +7356,39 @@ unsafe fn step_game_logic_hook(
      bw: &'static BwScr,
      param: usize, // Always 0, nonzero would affect replay playback somehow
      orig: unsafe extern "C" fn(usize) -> usize,
@@ -2965,7 +4294,7 @@ index c3b0f8d..ca524b4 100644
  ) -> usize {
      if !bw.first_game_logic_frame_done.load(Ordering::Relaxed) {
          bw.first_game_logic_frame_done
-@@ -7028,6 +7388,7 @@ unsafe fn step_game_logic_hook(
+@@ -7028,6 +7405,7 @@ unsafe fn step_game_logic_hook(
              #[cfg(debug_assertions)]
              bw.apply_replay_speed_from_env();
          } else {
@@ -3735,21 +5064,32 @@ index 316d985..4e7f295 100644
              // them opened is already up. The shell has to know before deciding where the input
              // goes, or a key pressed right after the menu's own goes to SC:R's hidden menu instead
 diff --git a/game/src/bw_scr/draw_overlay/loading_screen.rs b/game/src/bw_scr/draw_overlay/loading_screen.rs
-index b9c506b..dadbf95 100644
+index b9c506b..51fd092 100644
 --- a/game/src/bw_scr/draw_overlay/loading_screen.rs
 +++ b/game/src/bw_scr/draw_overlay/loading_screen.rs
-@@ -1,6 +1,7 @@
-+use std::sync::LazyLock;
+@@ -1,42 +1,90 @@
++//! What is shown while a match loads and counts down: who plays whom, on what map, and how long it
++//! still takes, over a picture of space. Laid out like the title card of a broadcast, the players
++//! facing each other across the middle and everything about time along the bottom.
++
++use std::sync::{Arc, LazyLock};
  use std::time::Instant;
  
 -use egui::{Color32, CornerRadius, Frame, Label, Layout, Margin, RichText, Shadow, Vec2};
-+use egui::{Color32, CornerRadius, FontId, Frame, Label, Layout, Margin, RichText, Shadow, Vec2};
- use egui_extras::StripBuilder;
- use egui_flex::{Flex, FlexAlign, FlexInstance};
+-use egui_extras::StripBuilder;
+-use egui_flex::{Flex, FlexAlign, FlexInstance};
++use egui::{
++    Color32, CornerRadius, FontFamily, FontId, Frame, Galley, Mesh, Painter, Pos2, Rect, Shape,
++    Stroke, StrokeKind, Vec2, pos2, vec2,
++};
++use serde::Deserialize;
  
-@@ -10,8 +11,11 @@ use crate::{
-         SbSlotType, SbUser,
-     },
+ use crate::{
+-    app_messages::{
+-        GamePlayerRank, GameSetupInfo, GameType, MapInfo, MatchmakingDivision, PlayerInfo,
+-        SbSlotType, SbUser,
+-    },
++    app_messages::{GameSetupInfo, GameType, MapInfo, PlayerInfo, SbSlotType, SbUser},
      bw::{RACE_PROTOSS, RACE_TERRAN, RACE_ZERG},
 -    bw_scr::draw_overlay::{BwVars, OverlayState, colors, fonts::display},
 -    game_thread,
@@ -3761,68 +5101,438 @@ index b9c506b..dadbf95 100644
      netcode_v2::{LoadingConnectivity, LoadingPresence, loading_presence},
  };
  
-@@ -26,6 +30,11 @@ const PLAYER_ICON_SPACE: f32 = PLAYER_ICON_SIZE + PLAYER_CARD_GAP;
- // Reserve room for the division and rating on separate lines, even with an avatar.
- const PLAYER_COLUMN_WIDTH: f32 = 2.0 * (PLAYER_CARD_PADDING as f32 + PLAYER_ICON_SPACE) + 132.0;
- const COMPACT_HEIGHT: f32 = 540.0;
-+
-+const CARD: Color32 = Color32::from_rgb(0x2c, 0x2c, 0x2c);
-+const CARD_STROKE: Color32 = Color32::from_rgba_premultiplied(24, 24, 24, 24);
-+const TRACK: Color32 = Color32::from_rgba_premultiplied(31, 31, 31, 31);
+-const MAP_IMAGE_SIZE: Vec2 = Vec2::new(640.0, 640.0);
+-const SMALL_MAP_IMAGE_SIZE: Vec2 = Vec2::new(480.0, 480.0);
+-const MAP_BREAKPOINT: f32 = 1360.0;
+-const MAP_FRAME_SPACE: f32 = 8.0;
+-const PLAYER_CARD_PADDING: i8 = 16;
+-const PLAYER_ICON_SIZE: f32 = 40.0;
+-const PLAYER_CARD_GAP: f32 = 16.0;
+-const PLAYER_ICON_SPACE: f32 = PLAYER_ICON_SIZE + PLAYER_CARD_GAP;
+-// Reserve room for the division and rating on separate lines, even with an avatar.
+-const PLAYER_COLUMN_WIDTH: f32 = 2.0 * (PLAYER_CARD_PADDING as f32 + PLAYER_ICON_SPACE) + 132.0;
+-const COMPACT_HEIGHT: f32 = 540.0;
+-const OBSERVER_ROW_HEIGHT: f32 = 48.0;
+-const OBSERVER_AVATAR_SIZE: f32 = 24.0;
+-const OBSERVER_NAME_MAX_WIDTH: f32 = 200.0;
 +const ACCENT: Color32 = Color32::from_rgb(0x5e, 0xe3, 0x8a);
- const OBSERVER_ROW_HEIGHT: f32 = 48.0;
- const OBSERVER_AVATAR_SIZE: f32 = 24.0;
- const OBSERVER_NAME_MAX_WIDTH: f32 = 200.0;
-@@ -127,7 +136,7 @@ impl OverlayState {
++const TEXT: Color32 = Color32::from_rgb(0xf5, 0xf5, 0xf5);
+ /// How opaque a participant who hasn't connected yet is drawn.
+ const UNCONNECTED_OPACITY: f32 = 0.45;
+ /// How long a participant takes to fade between the connected and unconnected looks.
+ const PRESENCE_FADE_SECS: f32 = 0.3;
+-
+-// TODO(tec27): This is probably retrievable from egui?
++/// From the screen's edges to what stands along them.
++const MARGIN: f32 = 72.0;
++/// From the middle of the screen to the players on either side of it.
++const HALF_GAP: f32 = 104.0;
++/// How long everything takes to come in.
++const ENTRANCE_SECS: f32 = 0.7;
++/// How far down the screen the players stand.
++const MIDDLE: f32 = 0.52;
++/// Where the planet of the background's picture is in it.
++const PLANET: Vec2 = Vec2::new(1227.0, 461.0);
+ const BACKGROUND_SIZE: Vec2 = Vec2::new(1920.0, 1152.0);
+ 
++/// The words of the screen in the player's language, from the launcher.
++#[derive(Deserialize)]
++#[serde(default)]
++struct Texts {
++    terran: String,
++    zerg: String,
++    protoss: String,
++    random: String,
++    /// With `{n}` for its number.
++    computer: String,
++    /// With `{n}` for how many.
++    players: String,
++    skip: String,
++}
++
++impl Default for Texts {
++    fn default() -> Texts {
++        Texts {
++            terran: "Terran".into(),
++            zerg: "Zerg".into(),
++            protoss: "Protoss".into(),
++            random: "Random".into(),
++            computer: "Computer {n}".into(),
++            players: "{n} players".into(),
++            skip: "Press Enter or click to start now".into(),
++        }
++    }
++}
++
++static TEXTS: LazyLock<Texts> = LazyLock::new(|| {
++    std::env::var("SB_TEXTS")
++        .ok()
++        .and_then(|x| serde_json::from_str(&x).ok())
++        .unwrap_or_default()
++});
++
++/// One of the players as the screen shows them.
++struct Player {
++    name: String,
++    race: &'static str,
++    icon: egui::ImageSource<'static>,
++    color: Color32,
++    opacity: f32,
++}
++
+ impl OverlayState {
+     pub fn add_loading_screen_ui(
+         &mut self,
+@@ -45,491 +93,368 @@ impl OverlayState {
+         loading_connectivity: Option<&LoadingConnectivity>,
+         ui: &mut egui::Ui,
+     ) {
+-        // `CentralPanel::show` draws into `ui`, but image loading and the floating countdown Area
+-        // want the context.
+         let ctx = ui.ctx().clone();
+         if !bw.has_init_bw
+             && let Some(info) = setup_info
+             && !info.is_replay()
+         {
+-            // Preload the images we're going to display. egui decodes them on another thread, so
+-            // starting here leaves them ready by the time the loading screen first shows.
++            // Preload the picture we're going to display. egui decodes it on another thread, so
++            // starting here leaves it ready by the time the loading screen first shows.
+             let _ = background_image().load_for_size(&ctx, BACKGROUND_SIZE);
+-            match &info.map {
+-                MapInfo::Game(info) => info.image1024_url.as_deref().inspect(|url| {
+-                    let _ = ctx.try_load_image(url, egui::SizeHint::Scale(1.0.into()));
+-                }),
+-                MapInfo::Replay(_) => None,
+-            };
+         }
+ 
+         // The loading screen goes up once SC:R has loaded its images, or partway through if that
+         // takes long enough to be redrawn in the middle of. Either way it waits for its background
+         // to finish decoding, rather than showing egui's loading spinner in its place.
+         let loading_images = bw.image_load_progress.is_some();
+-        if (!bw.has_init_bw && !loading_images)
+-            || setup_info.is_none()
+-            || setup_info.unwrap().is_replay()
+-            || matches!(
+-                background_image().load_for_size(&ctx, BACKGROUND_SIZE),
+-                Ok(egui::load::TexturePoll::Pending { .. })
+-            )
+-        {
++        let info = setup_info.filter(|x| {
++            !x.is_replay()
++                && (bw.has_init_bw || loading_images)
++                && !matches!(
++                    background_image().load_for_size(&ctx, BACKGROUND_SIZE),
++                    Ok(egui::load::TexturePoll::Pending { .. })
++                )
++        });
++        let Some(info) = info else {
+             // If we don't have the game information yet or if it's a replay, we don't show a
+             // loading screen. Render a black screen to hide the FPS counter during this time.
+             egui::CentralPanel::default()
+                 .frame(Frame::default().fill(Color32::BLACK))
+                 .show(ui, |_ui| {});
+             if let Some(progress) = bw.image_load_progress {
+-                add_image_load_progress(&ctx, progress);
++                let painter = front_painter(&ctx);
++                add_progress_bar(&painter, ctx.content_rect(), progress, TEXT);
+             }
+             return;
+-        }
+-
+-        let setup_info = setup_info.unwrap();
+-        let (map_name, map_image_url) = match &setup_info.map {
+-            MapInfo::Game(info) => (Some(info.name.as_str()), info.image1024_url.as_deref()),
+-            MapInfo::Replay(_) => (None, None),
+-        };
+-
+-        // TODO(tec27): Translate these
+-        let game_type_name = match setup_info.game_type {
+-            GameType::Melee => "Melee",
+-            GameType::Ffa => "Free For All",
+-            GameType::OneVOne => "One on One",
+-            GameType::TeamMelee => "Team Melee",
+-            GameType::TeamFfa => "Team Free For All",
+-            GameType::TopVBottom => "Top vs Bottom",
+-            GameType::Ums => "Use Map Settings",
+-        };
+-        let (start_players, end_players) = get_player_halves(setup_info);
+-        let observers = setup_info
+-            .slots
+-            .iter()
+-            .filter(|s| s.is_observer())
+-            .collect::<Vec<_>>();
+-
+-        let local_user = game_thread::local_user_id();
+-        let now = Instant::now();
+-        let presence = |player: &PlayerInfo| match player.user_id {
+-            Some(user) if player.player_type != SbSlotType::Computer => {
+-                loading_presence(loading_connectivity, user, local_user, now)
+-            }
+-            _ => LoadingPresence::Connected,
+-        };
+-
+-        let map_size = if ctx.content_rect().size().x < MAP_BREAKPOINT {
+-            SMALL_MAP_IMAGE_SIZE
+-        } else {
+-            MAP_IMAGE_SIZE
+         };
+ 
++        let screen = ctx.content_rect();
++        let entered = entrance(&ctx);
          egui::CentralPanel::default()
-             .frame(
-                 Frame::default()
+-            .frame(
+-                Frame::default()
 -                    .fill(colors::BLUE10)
-+                    .fill(Color32::from_gray(0x20))
-                     .inner_margin(Margin::symmetric(24, 16)),
-             )
+-                    .inner_margin(Margin::symmetric(24, 16)),
+-            )
++            .frame(Frame::default().fill(Color32::BLACK))
              .show(ui, |ui| {
-@@ -139,7 +148,7 @@ impl OverlayState {
-                 let top_left = ctx.content_rect().center() - scaled_size * 0.5;
-                 let background_rect = egui::Rect::from_min_size(top_left, scaled_size);
-                 background_image()
+-                // Do the equivalent of `object-fit: cover` for the background image
+-                let screen_size = ctx.content_rect().size();
+-                let background_scale =
+-                    (screen_size.x / BACKGROUND_SIZE.x).max(screen_size.y / BACKGROUND_SIZE.y);
+-                let scaled_size = BACKGROUND_SIZE * background_scale;
+-                let top_left = ctx.content_rect().center() - scaled_size * 0.5;
+-                let background_rect = egui::Rect::from_min_size(top_left, scaled_size);
+-                background_image()
 -                    .tint(Color32::from_white_alpha(170))
-+                    .tint(Color32::from_gray(105))
-                     .paint_at(ui, background_rect);
- 
-                 let row_gap = if screen_size.y < COMPACT_HEIGHT {
-@@ -200,7 +209,9 @@ impl OverlayState {
-                                                         Label::new(
-                                                             RichText::new(game_type_name)
-                                                                 .size(20.0)
+-                    .paint_at(ui, background_rect);
+-
+-                let row_gap = if screen_size.y < COMPACT_HEIGHT {
+-                    8.0
+-                } else {
+-                    24.0
+-                };
+-                ui.style_mut().spacing.item_spacing = [40.0, row_gap].into();
+-                let map_limit = ui.available_width()
+-                    - 2.0 * (PLAYER_COLUMN_WIDTH + ui.spacing().item_spacing.x)
+-                    - MAP_FRAME_SPACE;
+-                let map_size = map_size.min(Vec2::splat(map_limit.max(1.0)));
+-                ui.with_layout(
+-                    Layout::centered_and_justified(egui::Direction::TopDown),
+-                    |ui| {
+-                        // Observers get their own row along the bottom, and the players and map
+-                        // center in the space above it, so the two never overlap.
+-                        let mut rows = StripBuilder::new(ui).size(egui_extras::Size::remainder());
+-                        if !observers.is_empty() {
+-                            rows = rows.size(egui_extras::Size::exact(OBSERVER_ROW_HEIGHT));
++                add_background(ui, screen);
++                let (start, end) = get_player_halves(info);
++                let local_user = game_thread::local_user_id();
++                let now = Instant::now();
++                let computers = info
++                    .slots
++                    .iter()
++                    .filter(|x| x.player_type == SbSlotType::Computer)
++                    .map(|x| x.id.clone())
++                    .collect::<Vec<_>>();
++                let shown = |player: &PlayerInfo| {
++                    let presence = match player.user_id {
++                        Some(user) if player.player_type != SbSlotType::Computer => {
++                            loading_presence(loading_connectivity, user, local_user, now)
+                         }
+-                        rows.vertical(|mut rows| {
+-                            rows.strip(|builder| {
+-                                builder
+-                                    .size(egui_extras::Size::remainder().at_least(120.0))
+-                                    .size(egui_extras::Size::exact(map_size.x + MAP_FRAME_SPACE))
+-                                    .size(egui_extras::Size::remainder().at_least(120.0))
+-                                    .horizontal(|mut strip| {
+-                                        strip.cell(|ui| {
+-                                            Flex::vertical()
+-                                                .align_items(FlexAlign::End)
+-                                                .justify(egui_flex::FlexJustify::Center)
+-                                                .w_full()
+-                                                .h_full()
+-                                                .show(ui, |flex| {
+-                                                    start_players.iter().for_each(|p| {
+-                                                        self.add_loading_player(
+-                                                            flex,
+-                                                            p,
+-                                                            &setup_info.users,
+-                                                            &setup_info.ranks,
+-                                                            presence(p),
+-                                                            true,
+-                                                        )
+-                                                    });
+-                                                });
+-                                        });
+-
+-                                        strip.cell(|ui| {
+-                                            Flex::vertical()
+-                                                .align_items(FlexAlign::Center)
+-                                                .justify(egui_flex::FlexJustify::Center)
+-                                                .w_full()
+-                                                .h_full()
+-                                                .show(ui, |flex| {
+-                                                    flex.add_widget(
+-                                                        egui_flex::item(),
+-                                                        Label::new(
+-                                                            RichText::new(game_type_name)
+-                                                                .size(20.0)
 -                                                                .color(colors::BLUE95),
-+                                                                .color(Color32::from_white_alpha(
-+                                                                    0xc5,
-+                                                                )),
-                                                         ),
-                                                     );
- 
-@@ -213,10 +224,12 @@ impl OverlayState {
-                                                                 ))
-                                                                 .shadow(Shadow {
-                                                                     offset: [0, 0],
+-                                                        ),
+-                                                    );
+-
+-                                                    flex.add_ui(
+-                                                        egui_flex::item().frame(
+-                                                            egui::Frame::default()
+-                                                                .fill(Color32::BLACK)
+-                                                                .corner_radius(CornerRadius::same(
+-                                                                    8,
+-                                                                ))
+-                                                                .shadow(Shadow {
+-                                                                    offset: [0, 0],
 -                                                                    blur: 2,
 -                                                                    spread: 2,
 -                                                                    color: colors::BLUE80
 -                                                                        .gamma_multiply(0.7),
-+                                                                    blur: 16,
-+                                                                    spread: 0,
-+                                                                    color:
-+                                                                        Color32::from_black_alpha(
-+                                                                            90,
-+                                                                        ),
-                                                                 }),
-                                                         ),
-                                                         |ui| {
-@@ -281,37 +294,11 @@ impl OverlayState {
-         }
+-                                                                }),
+-                                                        ),
+-                                                        |ui| {
+-                                                            if let Some(url) = map_image_url {
+-                                                                ui.add(
+-                                                                    egui::Image::from_uri(url)
+-                                                                        .show_loading_spinner(false)
+-                                                                        .fit_to_exact_size(map_size)
+-                                                                        .corner_radius(
+-                                                                            CornerRadius::same(8),
+-                                                                        ),
+-                                                                );
+-                                                            }
+-                                                        },
+-                                                    );
+-
+-                                                    flex.add_widget(
+-                                                        egui_flex::item(),
+-                                                        Label::new(
+-                                                            RichText::new(map_name.unwrap_or(""))
+-                                                                .size(28.0)
+-                                                                .color(colors::GREY99)
+-                                                                .family(display()),
+-                                                        ),
+-                                                    );
+-                                                });
+-                                        });
+-
+-                                        strip.cell(|ui| {
+-                                            Flex::vertical()
+-                                                .align_items(FlexAlign::Start)
+-                                                .justify(egui_flex::FlexJustify::Center)
+-                                                .w_full()
+-                                                .h_full()
+-                                                .show(ui, |flex| {
+-                                                    end_players.iter().for_each(|p| {
+-                                                        self.add_loading_player(
+-                                                            flex,
+-                                                            p,
+-                                                            &setup_info.users,
+-                                                            &setup_info.ranks,
+-                                                            presence(p),
+-                                                            false,
+-                                                        )
+-                                                    });
+-                                                });
+-                                        });
+-                                    });
+-                            });
+-                            if !observers.is_empty() {
+-                                rows.cell(|ui| {
+-                                    add_observer_row(ui, &observers, &setup_info.users, presence)
+-                                });
+-                            }
+-                        });
+-                    },
+-                );
++                        _ => LoadingPresence::Connected,
++                    };
++                    let number = match computers.len() {
++                        0 | 1 => None,
++                        _ => computers
++                            .iter()
++                            .position(|x| *x == player.id)
++                            .map(|x| x + 1),
++                    };
++                    Player {
++                        name: name_of(player, &info.users, number),
++                        opacity: presence_opacity(&ctx, player, presence),
++                        ..look_of(player)
++                    }
++                };
++                for (players, side) in [(&start, -1.0), (&end, 1.0)] {
++                    let players: Vec<Player> = players.iter().map(|x| shown(x)).collect();
++                    add_half(ui, screen, &players, side, entered);
++                }
++                if !end.is_empty() {
++                    add_versus(ui.painter(), screen, entered);
++                }
++                let map = match &info.map {
++                    MapInfo::Game(map) => map.name.as_str(),
++                    MapInfo::Replay(_) => "",
++                };
++                let players = start.len() + end.len();
++                add_map(ui.painter(), screen, map, players, entered);
+             });
  
-         if let Some(countdown_start) = bw.countdown_start {
++        // Over everything, as the time is what is waited for.
++        let painter = front_painter(&ctx);
+         if let Some(progress) = bw.image_load_progress {
+-            add_image_load_progress(&ctx, progress);
++            add_progress_bar(&painter, screen, progress, TEXT);
++            let percent = format!("{}%", (progress.clamp(0.0, 1.0) * 100.0) as u32);
++            let text = plain(&painter, &percent, 28.0, display());
++            let at = screen.right_bottom() - vec2(MARGIN, 74.0) - text.size();
++            painter.galley(at, text, TEXT.gamma_multiply(0.8));
++        } else if let Some(started) = bw.countdown_start {
++            let left = countdown::LENGTH
++                .saturating_sub(started.elapsed())
++                .as_secs_f32();
++            let done = 1.0 - left / countdown::LENGTH.as_secs_f32();
++            add_progress_bar(&painter, screen, done, ACCENT);
++            add_seconds(&painter, screen, left, countdown::can_skip());
++            ctx.request_repaint();
+         }
++    }
++}
++
++fn front_painter(ctx: &egui::Context) -> Painter {
++    ctx.layer_painter(egui::LayerId::new(
++        egui::Order::Foreground,
++        "loading_screen_time".into(),
++    ))
++}
++
++/// How far everything has come in, from 0 to 1, fast at first and then settling.
++fn entrance(ctx: &egui::Context) -> f32 {
++    let id = egui::Id::new("loading_screen_entrance");
++    let now = Instant::now();
++    let since = ctx.data_mut(|x| *x.get_temp_mut_or(id, now));
++    let along = (now.saturating_duration_since(since).as_secs_f32() / ENTRANCE_SECS).min(1.0);
++    if along < 1.0 {
++        ctx.request_repaint();
++    }
++    1.0 - (1.0 - along).powi(4)
++}
++
++fn name_of(player: &PlayerInfo, users: &[SbUser], number: Option<usize>) -> String {
++    if player.player_type == SbSlotType::Computer {
++        return with_number(&TEXTS.computer, number);
++    }
++    users
++        .iter()
++        .find(|x| Some(x.id) == player.user_id)
++        .map_or_else(|| "Player".into(), |x| x.name.clone())
++}
++
++/// `text` with its `{n}` filled in, or left out.
++fn with_number(text: &str, number: Option<usize>) -> String {
++    let number = number.map_or_else(String::new, |x| x.to_string());
++    text.replace("{n}", &number).trim().to_string()
++}
+ 
+-        if let Some(countdown_start) = bw.countdown_start {
 -            let elapsed = 5 - countdown_start.elapsed().as_secs().min(5);
 -            let area_width = 80.0;
 -            let x_center = ctx.content_rect().center().x - area_width / 2.0;
@@ -3854,137 +5564,583 @@ index b9c506b..dadbf95 100644
 -                            )
 -                        });
 -                });
-+            let left = countdown::LENGTH.saturating_sub(countdown_start.elapsed());
-+            add_countdown(&ctx, left.as_secs_f32());
-+        }
-+        if countdown::can_skip() {
-+            add_skip_hint(&ctx);
++fn look_of(player: &PlayerInfo) -> Player {
++    let texts = &*TEXTS;
++    let (icon, color, race) = match player.bw_race() {
++        RACE_PROTOSS => (
++            egui::include_image!("icons/zealot_24px.svg"),
++            colors::PROTOSS,
++            &texts.protoss,
++        ),
++        RACE_TERRAN => (
++            egui::include_image!("icons/marine_24px.svg"),
++            colors::TERRAN,
++            &texts.terran,
++        ),
++        RACE_ZERG => (
++            egui::include_image!("icons/hydra_24px.svg"),
++            colors::ZERG,
++            &texts.zerg,
++        ),
++        _ => (
++            egui::include_image!("icons/random_24px.svg"),
++            colors::RANDOM,
++            &texts.random,
++        ),
++    };
++    Player {
++        name: String::new(),
++        race,
++        icon,
++        color,
++        opacity: 1.0,
++    }
++}
++
++fn background_image() -> egui::Image<'static> {
++    egui::Image::new(egui::include_image!("images/loading-screen.webp"))
++}
++
++/// Space, darkened towards the top and the bottom so what stands there is easy to read.
++fn add_background(ui: &egui::Ui, screen: Rect) {
++    // The equivalent of `object-fit: cover`.
++    let scale = (screen.width() / BACKGROUND_SIZE.x).max(screen.height() / BACKGROUND_SIZE.y);
++    // Close enough for the planet to stand over the middle, clear of the players' names.
++    let scale = scale * 1.42;
++    let size = BACKGROUND_SIZE * scale;
++    let planet = pos2(screen.center().x, screen.top() + screen.height() * 0.22);
++    let corner = (planet - PLANET * scale)
++        .max(screen.right_bottom() - size)
++        .min(screen.left_top());
++    background_image()
++        .tint(Color32::from_gray(128))
++        .paint_at(ui, Rect::from_min_size(corner, size));
++    let fades = [
++        (screen.top(), 0.4, screen.top() + screen.height() * 0.2, 0.0),
++        (
++            screen.bottom() - screen.height() * 0.55,
++            0.0,
++            screen.bottom(),
++            0.92,
++        ),
++    ];
++    for (top, from, bottom, to) in fades {
++        let mut mesh = Mesh::default();
++        for (y, alpha) in [(top, from), (bottom, to)] {
++            let color = Color32::BLACK.gamma_multiply(alpha);
++            mesh.colored_vertex(pos2(screen.left(), y), color);
++            mesh.colored_vertex(pos2(screen.right(), y), color);
          }
++        mesh.add_triangle(0, 1, 2);
++        mesh.add_triangle(1, 3, 2);
++        ui.painter().add(Shape::mesh(mesh));
      }
++}
  
-@@ -361,13 +348,14 @@ impl OverlayState {
-         flex.add_ui(
-             egui_flex::item().frame(
-                 egui::Frame::default()
+-    fn add_loading_player(
+-        &self,
+-        flex: &mut FlexInstance,
+-        player: &PlayerInfo,
+-        users: &[SbUser],
+-        ranks: &[GamePlayerRank],
+-        presence: LoadingPresence,
+-        is_start_team: bool,
+-    ) {
+-        let user = if player.player_type == SbSlotType::Computer {
+-            None
+-        } else {
+-            users.iter().find(|u| Some(u.id) == player.user_id)
+-        };
+-        let username = if player.player_type == SbSlotType::Computer {
+-            "Computer"
+-        } else {
+-            user.map(|u| u.name.as_str()).unwrap_or("Unknown Player")
+-        };
+-        let avatar_url = user.and_then(|u| u.avatar_url.as_deref());
+-        let rank = ranks.iter().find(|r| Some(r.user_id) == player.user_id);
+-        let (race_icon, race_color) = match player.bw_race() {
+-            RACE_PROTOSS => (
+-                egui::include_image!("icons/zealot_24px.svg"),
+-                colors::PROTOSS,
+-            ),
+-            RACE_TERRAN => (
+-                egui::include_image!("icons/marine_24px.svg"),
+-                colors::TERRAN,
+-            ),
+-            RACE_ZERG => (egui::include_image!("icons/hydra_24px.svg"), colors::ZERG),
+-            _ => (
+-                egui::include_image!("icons/random_24px.svg"),
+-                colors::RANDOM,
+-            ),
+-        };
++/// Text on one line, cut short with an ellipsis if it is wider than `width`.
++fn line(painter: &Painter, text: &str, size: f32, family: FontFamily, width: f32) -> Arc<Galley> {
++    let font = FontId::new(size, family);
++    let mut job = egui::text::LayoutJob::simple_singleline(text.into(), font, Color32::PLACEHOLDER);
++    job.wrap = egui::text::TextWrapping::truncate_at_width(width);
++    painter.layout_job(job)
++}
++
++fn plain(painter: &Painter, text: &str, size: f32, family: FontFamily) -> Arc<Galley> {
++    line(painter, text, size, family, f32::INFINITY)
++}
+ 
+-        let opacity = presence_opacity(flex.ui().ctx(), player, presence);
+-        let vertical_padding = if flex.ui().ctx().content_rect().height() < COMPACT_HEIGHT {
+-            8
+-        } else {
+-            PLAYER_CARD_PADDING
++/// The players on one side of the middle, `side` being -1 for the left and 1 for the right: their
++/// races towards the middle and their names away from it.
++fn add_half(ui: &egui::Ui, screen: Rect, players: &[Player], side: f32, entered: f32) {
++    let Some(first) = players.first() else {
++        return;
++    };
++    let painter = ui.painter();
++    // More players each get less room.
++    let (tile, name_size, race_size, gap) = match players.len() {
++        1 => (96.0, 60.0, 22.0, 0.0),
++        2 => (72.0, 42.0, 18.0, 32.0),
++        _ => (56.0, 30.0, 16.0, 22.0),
++    };
++    let middle = pos2(
++        screen.center().x + side * (HALF_GAP + 48.0 * (1.0 - entered)),
++        screen.top() + screen.height() * MIDDLE,
++    );
++
++    // The side is lit from the screen's edge in the color of its race.
++    let edge = screen.center().x + side * screen.width() / 2.0;
++    let light = first.color.gamma_multiply(0.16 * entered);
++    let mut mesh = Mesh::default();
++    for (x, color) in [
++        (edge, light),
++        (edge - side * screen.width() * 0.3, Color32::TRANSPARENT),
++    ] {
++        mesh.colored_vertex(pos2(x, screen.top()), color);
++        mesh.colored_vertex(pos2(x, screen.bottom()), color);
++    }
++    mesh.add_triangle(0, 1, 2);
++    mesh.add_triangle(1, 3, 2);
++    painter.add(Shape::mesh(mesh));
++
++    let height = players.len() as f32 * (tile + gap) - gap;
++    let room = (screen.width() / 2.0 - HALF_GAP - tile - 28.0 - MARGIN).max(80.0);
++    for (i, player) in players.iter().enumerate() {
++        let opacity = player.opacity * entered;
++        let y = middle.y - height / 2.0 + i as f32 * (tile + gap) + tile / 2.0;
++        let square =
++            Rect::from_center_size(pos2(middle.x + side * tile / 2.0, y), Vec2::splat(tile));
++        let corners = CornerRadius::same((tile * 0.2) as u8);
++        painter.rect(
++            square,
++            corners,
++            player.color.gamma_multiply(0.14 * opacity),
++            Stroke::new(1.0, player.color.gamma_multiply(0.45 * opacity)),
++            StrokeKind::Inside,
++        );
++        egui::Image::new(player.icon.clone())
++            .tint(player.color.gamma_multiply(opacity))
++            .paint_at(ui, square.shrink(tile * 0.2));
++
++        let name = line(painter, &player.name, name_size, display(), room);
++        let race = line(painter, player.race, race_size, body_medium(), room);
++        let from = square.center().x + side * (tile / 2.0 + 28.0);
++        let left = |text: &Galley| match side < 0.0 {
++            true => from - text.size().x,
++            false => from,
+         };
+-        flex.add_ui(
+-            egui_flex::item().frame(
+-                egui::Frame::default()
 -                    .fill(colors::CONTAINER_LOW)
-+                    .fill(CARD.gamma_multiply(0.92))
-+                    .stroke((1.0, CARD_STROKE))
-                     .corner_radius(CornerRadius::same(8))
-                     .shadow(Shadow {
-                         offset: [0, 0],
+-                    .corner_radius(CornerRadius::same(8))
+-                    .shadow(Shadow {
+-                        offset: [0, 0],
 -                        blur: 2,
 -                        spread: 2,
 -                        color: colors::BLUE80.gamma_multiply(0.7),
-+                        blur: 16,
-+                        spread: 0,
-+                        color: Color32::from_black_alpha(90),
-                     })
-                     .inner_margin(Margin::symmetric(PLAYER_CARD_PADDING, vertical_padding))
-                     .multiply_with_opacity(opacity),
-@@ -438,6 +426,80 @@ fn background_image() -> egui::Image<'static> {
-     egui::Image::new(egui::include_image!("images/loading-screen.webp"))
+-                    })
+-                    .inner_margin(Margin::symmetric(PLAYER_CARD_PADDING, vertical_padding))
+-                    .multiply_with_opacity(opacity),
+-            ),
+-            |ui| {
+-                ui.multiply_opacity(opacity);
+-                let text_width = ui.available_width()
+-                    - PLAYER_ICON_SPACE
+-                    - avatar_url.map_or(0.0, |_| PLAYER_ICON_SPACE);
+-                Flex::horizontal()
+-                    .w_auto()
+-                    .gap(Vec2::splat(PLAYER_CARD_GAP))
+-                    .align_items(FlexAlign::Center)
+-                    .show(ui, |flex| {
+-                        let race_image = egui::Image::new(race_icon)
+-                            .fit_to_exact_size(Vec2::splat(PLAYER_ICON_SIZE))
+-                            .tint(race_color);
+-                        // A circular avatar, shown only when the user has uploaded one. The race
+-                        // icon always sits on the inner (map-facing) edge, and the avatar (when
+-                        // present) sits on the outer edge, with the name in between.
+-                        let avatar = avatar_url.map(|url| {
+-                            egui::Image::from_uri(url)
+-                                .show_loading_spinner(false)
+-                                .fit_to_exact_size(Vec2::splat(PLAYER_ICON_SIZE))
+-                                .corner_radius(CornerRadius::same((PLAYER_ICON_SIZE / 2.0) as u8))
+-                        });
+-
+-                        let add_name = |flex: &mut FlexInstance| {
+-                            flex.add_ui(egui_flex::item().shrink(), |ui| {
+-                                ui.set_max_width(ui.available_width().min(text_width).max(0.0));
+-                                ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
+-                                ui.vertical(|ui| {
+-                                    ui.spacing_mut().item_spacing.y = 4.0;
+-                                    ui.label(
+-                                        RichText::new(username)
+-                                            .size(28.0)
+-                                            .color(colors::GREY99)
+-                                            .family(display()),
+-                                    );
+-                                    if let Some(rank) = rank {
+-                                        add_rank(ui, rank);
+-                                    }
+-                                    add_presence_note(ui, presence, 16.0);
+-                                });
+-                            });
+-                        };
+-
+-                        if is_start_team {
+-                            if let Some(avatar) = avatar {
+-                                flex.add(egui_flex::item(), avatar);
+-                            }
+-                            add_name(flex);
+-                            flex.add(egui_flex::item(), race_image);
+-                        } else {
+-                            flex.add(egui_flex::item(), race_image);
+-                            add_name(flex);
+-                            if let Some(avatar) = avatar {
+-                                flex.add(egui_flex::item(), avatar);
+-                            }
+-                        }
+-                    });
+-            },
++        let top = y - (name.size().y + race.size().y) / 2.0;
++        let below = pos2(left(&race), top + name.size().y);
++        painter.galley(pos2(left(&name), top), name, TEXT.gamma_multiply(opacity));
++        painter.galley(below, race, player.color.gamma_multiply(opacity));
++    }
++}
++
++/// What stands between the two sides.
++fn add_versus(painter: &Painter, screen: Rect, entered: f32) {
++    const LINE: f32 = 64.0;
++    let center = pos2(screen.center().x, screen.top() + screen.height() * MIDDLE);
++    let text = plain(painter, "vs", 30.0, display());
++    let half = text.size().y / 2.0 + 10.0;
++    for way in [-1.0, 1.0] {
++        let from = center + vec2(0.0, way * half);
++        painter.line_segment(
++            [from, from + vec2(0.0, way * LINE * entered)],
++            Stroke::new(1.0, Color32::WHITE.gamma_multiply(0.22 * entered)),
+         );
+     }
++    painter.galley(
++        center - text.size() / 2.0,
++        text,
++        TEXT.gamma_multiply(0.6 * entered),
++    );
  }
  
-+/// The seconds left, in a ring that empties with them.
-+fn add_countdown(ctx: &egui::Context, left: f32) {
-+    const RADIUS: f32 = 48.0;
-+    const WIDTH: f32 = 7.0;
-+    /// How long a new number takes to settle.
-+    const SETTLE_SECS: f32 = 0.25;
-+    let screen = ctx.content_rect();
-+    let scale = (screen.height() / 1080.0).clamp(0.6, 2.0);
-+    let (radius, width) = (RADIUS * scale, WIDTH * scale);
-+    let center = egui::pos2(screen.center().x, screen.top() + 84.0 * scale);
-+    let layer = egui::LayerId::new(egui::Order::Foreground, "loading_screen_countdown".into());
-+    let painter = ctx.layer_painter(layer);
-+    painter.circle_filled(center, radius + 18.0 * scale, CARD.gamma_multiply(0.92));
-+    painter.circle_stroke(center, radius + 18.0 * scale, (1.0, CARD_STROKE));
-+    painter.circle_stroke(center, radius, (width, TRACK));
-+    let turn = (left / countdown::LENGTH.as_secs_f32()).clamp(0.0, 1.0);
-+    if turn > 0.0 {
-+        let steps = (96.0 * turn).ceil().max(2.0) as usize;
-+        let at = |i: usize| {
-+            let angle = std::f32::consts::TAU * (turn * i as f32 / steps as f32 - 0.25);
-+            center + radius * Vec2::angled(angle)
-+        };
-+        let arc: Vec<_> = (0..=steps).map(at).collect();
-+        // Round ends, which a line has none of.
-+        painter.circle_filled(arc[0], width / 2.0, ACCENT);
-+        painter.circle_filled(arc[steps], width / 2.0, ACCENT);
-+        painter.add(egui::Shape::line(arc, (width, ACCENT)));
+-fn background_image() -> egui::Image<'static> {
+-    egui::Image::new(egui::include_image!("images/loading-screen.webp"))
++/// The map, in the lower left corner.
++fn add_map(painter: &Painter, screen: Rect, map: &str, players: usize, entered: f32) {
++    let width = screen.width() * 0.5 - MARGIN;
++    let name = line(painter, map, 44.0, display(), width);
++    let players = with_number(&TEXTS.players, Some(players));
++    let players = line(painter, &players, 18.0, body_medium(), width);
++    let bottom = screen.left_bottom() + vec2(MARGIN, -64.0 + 16.0 * (1.0 - entered));
++    let players_at = bottom - vec2(0.0, players.size().y);
++    let name_at = players_at - vec2(0.0, name.size().y + 2.0);
++    painter.galley(name_at, name, TEXT.gamma_multiply(entered));
++    painter.galley(players_at, players, TEXT.gamma_multiply(0.62 * entered));
+ }
+ 
+-/// A thin bar along the top of the screen showing how far SC:R's image load has gotten, in the
+-/// spot the countdown takes once loading is done.
+-fn add_image_load_progress(ctx: &egui::Context, progress: f32) {
+-    const WIDTH: f32 = 320.0;
+-    const HEIGHT: f32 = 4.0;
+-    let x = ctx.content_rect().center().x - WIDTH / 2.0;
+-    egui::Area::new("loading_screen_image_progress".into())
+-        .fixed_pos(egui::pos2(x, 62.0))
+-        .show(ctx, |ui| {
+-            let (rect, _) = ui.allocate_exact_size(Vec2::new(WIDTH, HEIGHT), egui::Sense::hover());
+-            let radius = CornerRadius::same((HEIGHT / 2.0) as u8);
+-            let painter = ui.painter();
+-            painter.rect_filled(rect, radius, colors::BLUE50.gamma_multiply(0.5));
+-            let mut filled = rect;
+-            filled.set_width(WIDTH * progress.clamp(0.0, 1.0));
+-            painter.rect_filled(filled, radius, colors::BLUE80);
+-        });
++/// A thin bar along the bottom of the screen that fills up as the match comes closer.
++fn add_progress_bar(painter: &Painter, screen: Rect, done: f32, color: Color32) {
++    const HEIGHT: f32 = 6.0;
++    let mut bar = Rect::from_min_max(
++        pos2(screen.left(), screen.bottom() - HEIGHT),
++        screen.right_bottom(),
++    );
++    painter.rect_filled(bar, 0, Color32::WHITE.gamma_multiply(0.10));
++    bar.set_width(screen.width() * done.clamp(0.0, 1.0));
++    painter.rect_filled(bar, 0, color);
+ }
+ 
+-/// Adds a centered row listing the game's observers, each as a compact name (with their avatar if
+-/// they have one) so they read as secondary to the player cards.
+-fn add_observer_row(
+-    ui: &mut egui::Ui,
+-    observers: &[&PlayerInfo],
+-    users: &[SbUser],
+-    presence: impl Fn(&PlayerInfo) -> LoadingPresence,
+-) {
+-    let ctx = ui.ctx().clone();
+-    Flex::horizontal()
+-        .align_items(FlexAlign::Center)
+-        .justify(egui_flex::FlexJustify::Center)
+-        .gap([12.0, 12.0].into())
+-        .w_full()
+-        .h_full()
+-        .show(ui, |flex| {
+-            // TODO(i18n): Translate this, along with the rest of the loading screen's strings
+-            flex.add(
+-                egui_flex::item(),
+-                Label::new(RichText::new("Observers").size(16.0).color(colors::GREY60)),
+-            );
+-
+-            for observer in observers {
+-                let user = users.iter().find(|u| Some(u.id) == observer.user_id);
+-                let name = user.map(|u| u.name.as_str()).unwrap_or("Unknown Player");
+-                let avatar_url = user.and_then(|u| u.avatar_url.as_deref());
+-                let presence = presence(observer);
+-                let opacity = presence_opacity(&ctx, observer, presence);
+-
+-                flex.add_ui(
+-                    egui_flex::item().frame(
+-                        Frame::default()
+-                            .fill(colors::CONTAINER_LOW)
+-                            .corner_radius(CornerRadius::same(8))
+-                            .inner_margin(Margin::symmetric(12, 8))
+-                            .multiply_with_opacity(opacity),
+-                    ),
+-                    |ui| {
+-                        ui.multiply_opacity(opacity);
+-                        ui.horizontal(|ui| {
+-                            ui.spacing_mut().item_spacing.x = 8.0;
+-                            if let Some(url) = avatar_url {
+-                                ui.add(
+-                                    egui::Image::from_uri(url)
+-                                        .show_loading_spinner(false)
+-                                        .fit_to_exact_size(Vec2::splat(OBSERVER_AVATAR_SIZE))
+-                                        .corner_radius(CornerRadius::same(
+-                                            (OBSERVER_AVATAR_SIZE / 2.0) as u8,
+-                                        )),
+-                                );
+-                            }
+-                            ui.scope(|ui| {
+-                                ui.set_max_width(OBSERVER_NAME_MAX_WIDTH);
+-                                ui.add(
+-                                    Label::new(
+-                                        RichText::new(name)
+-                                            .size(18.0)
+-                                            .color(colors::GREY99)
+-                                            .family(display()),
+-                                    )
+-                                    .truncate(),
+-                                );
+-                            });
+-                            add_presence_note(ui, presence, 14.0);
+-                        });
+-                    },
+-                );
+-            }
+-        });
++/// The seconds left, in the lower right corner, over how to not wait for them.
++fn add_seconds(painter: &Painter, screen: Rect, left: f32, can_skip: bool) {
++    /// How long a new number takes to come in.
++    const SETTLE_SECS: f32 = 0.35;
++    let mut corner: Pos2 = screen.right_bottom() - vec2(MARGIN, 64.0);
++    if can_skip {
++        let hint = plain(painter, &TEXTS.skip, 18.0, body_medium());
++        corner.y -= hint.size().y;
++        let at = pos2(corner.x - hint.size().x, corner.y);
++        painter.galley(at, hint, TEXT.gamma_multiply(0.62));
 +    }
 +    let number = left.ceil().max(1.0);
 +    let settled = ((number - left) / SETTLE_SECS).clamp(0.0, 1.0);
-+    painter.text(
-+        center,
-+        egui::Align2::CENTER_CENTER,
-+        format!("{number}"),
-+        // Whole sizes, as each one has its letters drawn anew.
-+        FontId::new(
-+            ((54.0 + 10.0 * (1.0 - settled).powi(2)) * scale).round(),
-+            display(),
-+        ),
-+        Color32::WHITE.gamma_multiply(0.5 + 0.5 * settled),
++    let ease = 1.0 - (1.0 - settled).powi(3);
++    let text = plain(painter, &format!("{number}"), 120.0, display());
++    // The face leaves room above and below its digits.
++    let ink = text.mesh_bounds;
++    let at = pos2(
++        corner.x - ink.right(),
++        corner.y - 24.0 - ink.bottom() + 26.0 * (1.0 - ease),
 +    );
-+    ctx.request_repaint();
-+}
-+
-+/// What to press to start right away.
-+fn add_skip_hint(ctx: &egui::Context) {
-+    static TEXT: LazyLock<String> = LazyLock::new(|| {
-+        std::env::var("SB_TEXT_SKIP")
-+            .ok()
-+            .filter(|x| !x.is_empty())
-+            .unwrap_or_else(|| "Press Enter or click to start now".into())
-+    });
-+    let screen = ctx.content_rect();
-+    let scale = (screen.height() / 1080.0).clamp(0.7, 2.0);
-+    let layer = egui::LayerId::new(egui::Order::Foreground, "loading_screen_skip".into());
-+    let painter = ctx.layer_painter(layer);
-+    let text = painter.layout_no_wrap(
-+        TEXT.clone(),
-+        FontId::new((18.0 * scale).round(), body_medium()),
-+        Color32::from_white_alpha(0xe0),
-+    );
-+    let center = egui::pos2(screen.center().x, screen.bottom() - 52.0 * scale);
-+    let rect = egui::Rect::from_center_size(center, text.size() + Vec2::new(40.0, 22.0) * scale);
-+    let corners = CornerRadius::same((8.0 * scale) as u8);
-+    painter.rect(
-+        rect,
-+        corners,
-+        CARD.gamma_multiply(0.92),
-+        (1.0, CARD_STROKE),
-+        egui::StrokeKind::Inside,
-+    );
-+    painter.galley(rect.center() - text.size() / 2.0, text, Color32::WHITE);
-+}
-+
- /// A thin bar along the top of the screen showing how far SC:R's image load has gotten, in the
- /// spot the countdown takes once loading is done.
- fn add_image_load_progress(ctx: &egui::Context, progress: f32) {
-@@ -450,10 +512,10 @@ fn add_image_load_progress(ctx: &egui::Context, progress: f32) {
-             let (rect, _) = ui.allocate_exact_size(Vec2::new(WIDTH, HEIGHT), egui::Sense::hover());
-             let radius = CornerRadius::same((HEIGHT / 2.0) as u8);
-             let painter = ui.painter();
--            painter.rect_filled(rect, radius, colors::BLUE50.gamma_multiply(0.5));
-+            painter.rect_filled(rect, radius, TRACK);
-             let mut filled = rect;
-             filled.set_width(WIDTH * progress.clamp(0.0, 1.0));
--            painter.rect_filled(filled, radius, colors::BLUE80);
-+            painter.rect_filled(filled, radius, ACCENT);
-         });
++    painter.galley(at, text, TEXT.gamma_multiply(ease));
  }
  
-@@ -489,7 +551,8 @@ fn add_observer_row(
-                 flex.add_ui(
-                     egui_flex::item().frame(
-                         Frame::default()
--                            .fill(colors::CONTAINER_LOW)
-+                            .fill(CARD.gamma_multiply(0.92))
-+                            .stroke((1.0, CARD_STROKE))
-                             .corner_radius(CornerRadius::same(8))
-                             .inner_margin(Margin::symmetric(12, 8))
-                             .multiply_with_opacity(opacity),
+-/// The opacity to draw `player`'s card at for `presence`, eased so a player connecting fades in
+-/// rather than popping.
++/// The opacity to draw `player` at for `presence`, eased so a player connecting fades in rather
++/// than popping.
+ fn presence_opacity(ctx: &egui::Context, player: &PlayerInfo, presence: LoadingPresence) -> f32 {
+     let target = match presence {
+         LoadingPresence::Connected => 1.0,
+@@ -542,126 +467,6 @@ fn presence_opacity(ctx: &egui::Context, player: &PlayerInfo, presence: LoadingP
+     )
+ }
+ 
+-/// Adds a short note saying a participant hasn't connected yet, and nothing once they have. Drawn
+-/// inside the participant's dimmed card, so its colors are picked to stay readable at that opacity.
+-fn add_presence_note(ui: &mut egui::Ui, presence: LoadingPresence, size: f32) {
+-    // TODO(i18n): Translate these, along with the rest of the loading screen's strings
+-    let (text, color) = match presence {
+-        LoadingPresence::Connected => return,
+-        LoadingPresence::Connecting => ("Connecting…", colors::GREY_BLUE70),
+-        LoadingPresence::Waiting => ("Waiting for player", colors::AMBER80),
+-    };
+-    // Undo the card's dimming for the note itself, so the reason it's dimmed stays legible.
+-    ui.scope(|ui| {
+-        ui.set_opacity(1.0);
+-        ui.label(RichText::new(text).size(size).color(color));
+-    });
+-}
+-
+-/// Shows the player's division and their rating, if known. The rating can move to its own line.
+-fn add_rank(ui: &mut egui::Ui, rank: &GamePlayerRank) {
+-    // Wrap between the division and rating while keeping the whole rating together.
+-    ui.horizontal_wrapped(|ui| {
+-        ui.spacing_mut().item_spacing.x = 8.0;
+-        if let Some((icon, label)) = division_icon_and_label(rank.division) {
+-            ui.horizontal(|ui| {
+-                ui.add(egui::Image::new(icon).fit_to_exact_size([32.0, 32.0].into()));
+-                ui.add(Label::new(RichText::new(label).size(18.0).color(colors::GREY90)).wrap());
+-            });
+-        }
+-        if let Some(rating) = rank.rating {
+-            ui.add(
+-                Label::new(
+-                    RichText::new(format!("{} MMR", rating.round() as i32))
+-                        .size(18.0)
+-                        .color(colors::GREY60),
+-                )
+-                .extend(),
+-            );
+-        }
+-    });
+-}
+-
+-// TODO(i18n): Translate these, along with the rest of the loading screen's strings
+-fn division_icon_and_label(
+-    division: MatchmakingDivision,
+-) -> Option<(egui::ImageSource<'static>, &'static str)> {
+-    // The icons are the same ones the web client serves, embedded so the loading screen never
+-    // waits on a download.
+-    let result = match division {
+-        MatchmakingDivision::Unrated => (
+-            egui::include_image!("../../../../server/public/images/ranks/unrated.svg"),
+-            "Unrated",
+-        ),
+-        MatchmakingDivision::Bronze1 => (
+-            egui::include_image!("../../../../server/public/images/ranks/bronze1.svg"),
+-            "Bronze 1",
+-        ),
+-        MatchmakingDivision::Bronze2 => (
+-            egui::include_image!("../../../../server/public/images/ranks/bronze2.svg"),
+-            "Bronze 2",
+-        ),
+-        MatchmakingDivision::Bronze3 => (
+-            egui::include_image!("../../../../server/public/images/ranks/bronze3.svg"),
+-            "Bronze 3",
+-        ),
+-        MatchmakingDivision::Silver1 => (
+-            egui::include_image!("../../../../server/public/images/ranks/silver1.svg"),
+-            "Silver 1",
+-        ),
+-        MatchmakingDivision::Silver2 => (
+-            egui::include_image!("../../../../server/public/images/ranks/silver2.svg"),
+-            "Silver 2",
+-        ),
+-        MatchmakingDivision::Silver3 => (
+-            egui::include_image!("../../../../server/public/images/ranks/silver3.svg"),
+-            "Silver 3",
+-        ),
+-        MatchmakingDivision::Gold1 => (
+-            egui::include_image!("../../../../server/public/images/ranks/gold1.svg"),
+-            "Gold 1",
+-        ),
+-        MatchmakingDivision::Gold2 => (
+-            egui::include_image!("../../../../server/public/images/ranks/gold2.svg"),
+-            "Gold 2",
+-        ),
+-        MatchmakingDivision::Gold3 => (
+-            egui::include_image!("../../../../server/public/images/ranks/gold3.svg"),
+-            "Gold 3",
+-        ),
+-        MatchmakingDivision::Platinum1 => (
+-            egui::include_image!("../../../../server/public/images/ranks/platinum1.svg"),
+-            "Platinum 1",
+-        ),
+-        MatchmakingDivision::Platinum2 => (
+-            egui::include_image!("../../../../server/public/images/ranks/platinum2.svg"),
+-            "Platinum 2",
+-        ),
+-        MatchmakingDivision::Platinum3 => (
+-            egui::include_image!("../../../../server/public/images/ranks/platinum3.svg"),
+-            "Platinum 3",
+-        ),
+-        MatchmakingDivision::Diamond1 => (
+-            egui::include_image!("../../../../server/public/images/ranks/diamond1.svg"),
+-            "Diamond 1",
+-        ),
+-        MatchmakingDivision::Diamond2 => (
+-            egui::include_image!("../../../../server/public/images/ranks/diamond2.svg"),
+-            "Diamond 2",
+-        ),
+-        MatchmakingDivision::Diamond3 => (
+-            egui::include_image!("../../../../server/public/images/ranks/diamond3.svg"),
+-            "Diamond 3",
+-        ),
+-        MatchmakingDivision::Champion => (
+-            egui::include_image!("../../../../server/public/images/ranks/champion.svg"),
+-            "Champion",
+-        ),
+-        MatchmakingDivision::Unknown => return None,
+-    };
+-    Some(result)
+-}
+-
+ fn get_player_halves(setup_info: &GameSetupInfo) -> (Vec<&PlayerInfo>, Vec<&PlayerInfo>) {
+     let players = setup_info
+         .slots
+@@ -700,3 +505,21 @@ fn get_player_halves(setup_info: &GameSetupInfo) -> (Vec<&PlayerInfo>, Vec<&Play
+         }
+     }
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn a_number_is_filled_in_or_left_out() {
++        assert_eq!(with_number("Computer {n}", Some(2)), "Computer 2");
++        assert_eq!(with_number("Computer {n}", None), "Computer");
++        assert_eq!(with_number("{n} players", Some(8)), "8 players");
++    }
++
++    #[test]
++    fn words_that_are_missing_stay_english() {
++        let texts: Texts = serde_json::from_str(r#"{"zerg":"Zergs"}"#).unwrap();
++        assert_eq!((&*texts.zerg, &*texts.terran), ("Zergs", "Terran"));
++    }
++}
 diff --git a/game/src/bw_scr/draw_overlay/production.rs b/game/src/bw_scr/draw_overlay/production.rs
 index ffee582..31489ba 100644
 --- a/game/src/bw_scr/draw_overlay/production.rs
@@ -4037,10 +6193,10 @@ index 810b5c8..252c530 100644
      (order::HARVEST.0..=order::HARVEST_INTERRUPTED_SHIELD_RECHARGE.0).contains(&order.0)
 diff --git a/game/src/bw_scr/draw_overlay/tweaks_hud.rs b/game/src/bw_scr/draw_overlay/tweaks_hud.rs
 new file mode 100644
-index 0000000..f9ae8b8
+index 0000000..f05b825
 --- /dev/null
 +++ b/game/src/bw_scr/draw_overlay/tweaks_hud.rs
-@@ -0,0 +1,787 @@
+@@ -0,0 +1,796 @@
 +//! What an offline match with the tweaks shows the way StarCraft II does: every selected unit in the
 +//! middle of the console, the control groups above it, where units go next, what buildings are
 +//! making, and how many workers each base has.
@@ -4545,7 +6701,10 @@ index 0000000..f9ae8b8
 +                }
 +                let mut changed = false;
 +                for (text, on) in [
-+                    ("Quick building and training", &mut tools.quick_building),
++                    (
++                        "Quick building, training and upgrades",
++                        &mut tools.quick_building,
++                    ),
 +                    ("Show the whole map", &mut tools.whole_map),
 +                    ("My units can't die", &mut tools.cannot_die),
 +                    ("Always full energy", &mut tools.full_energy),
@@ -4629,8 +6788,14 @@ index 0000000..f9ae8b8
 +                ui.painter().rect_filled(panel, 0.0, Color32::BLACK);
 +                // The game's own start a little higher than the panel is free to on both its sides.
 +                let mut own = Rect::from_min_size(console.middle.min, vec2(600.0, 40.0) * unit);
-+                own.min += vec2(60.0, 12.0) * unit;
++                own.min += vec2(60.0, 10.0) * unit;
 +                ui.painter().rect_filled(own, 0.0, Color32::BLACK);
++                // The unit's name higher still, where the frame leaves room for it.
++                let name = Rect::from_center_size(
++                    pos2(middle, console.middle.top() + 15.0 * unit),
++                    vec2(300.0, 30.0) * unit,
++                );
++                ui.painter().rect_filled(name, 0.0, Color32::BLACK);
 +                for i in 0..pages {
 +                    if pages == 1 {
 +                        break;
@@ -4961,7 +7126,7 @@ index 684de73..6da20e5 100644
      /// callback runs for a file that opened, the callback is destroyed (and freed if it lives on
      /// the heap), then the handle itself.
 diff --git a/game/src/bw_scr/init.rs b/game/src/bw_scr/init.rs
-index d4a79b9..9716930 100644
+index d4a79b9..fc1dc85 100644
 --- a/game/src/bw_scr/init.rs
 +++ b/game/src/bw_scr/init.rs
 @@ -122,6 +122,8 @@ impl BwScr {
@@ -4973,12 +7138,17 @@ index d4a79b9..9716930 100644
          let is_replay = analysis.is_replay().ok_or("is_replay")?;
          let local_player_id = analysis.local_player_id().ok_or("Local player id")?;
          let local_storm_id = analysis.local_storm_player_id().ok_or("Local storm id")?;
-@@ -560,6 +562,15 @@ impl BwScr {
+@@ -560,6 +562,20 @@ impl BwScr {
          let update_game_screen_size = analysis
              .update_game_screen_size()
              .ok_or("update_game_screen_size")?;
 +        let step_order = analysis.step_order();
 +        let button_sets = analysis.button_sets();
++        let map_clicks = [analysis.game_screen_rclick(), analysis.targeting_lclick()];
++        let is_targeting = analysis.is_targeting().map(|op| Value::new(ctx, op));
++        if map_clicks.contains(&None) || is_targeting.is_none() {
++            warn!("Could not find the clicks on the map {map_clicks:?}");
++        }
 +        if step_order.is_none() || button_sets.is_none() {
 +            warn!("Could not find step_order {step_order:?} or button_sets {button_sets:?}");
 +        }
@@ -4989,17 +7159,19 @@ index d4a79b9..9716930 100644
          let move_unit = analysis.move_unit().ok_or("move_unit")?;
          let get_render_target = analysis.get_render_target().ok_or("get_render_target")?;
          let load_consoles = analysis.load_consoles().ok_or("load_consoles")?;
-@@ -901,6 +912,9 @@ impl BwScr {
+@@ -901,6 +917,11 @@ impl BwScr {
              tick_gated_work,
              delayed_control_activations,
              load_ddsgrp_cursor,
 +            clamp_zoom,
 +            step_order,
 +            button_sets,
++            map_clicks,
++            is_targeting,
              update_game_screen_size: unsafe { mem::transmute(update_game_screen_size.0) },
              init_network_player_info: unsafe { mem::transmute(init_network_player_info.0) },
              step_network: unsafe { mem::transmute(step_network.0) },
-@@ -1011,7 +1025,14 @@ impl BwScr {
+@@ -1011,7 +1032,14 @@ impl BwScr {
              hd_switching: AtomicBool::new(false),
              overlay_draw_commands: (AtomicU32::new(0), AtomicU32::new(0)),
              unit_health_bars: super::unit_health_bars::UnitHealthBars::new(),
@@ -5371,10 +7543,10 @@ index 5d51b0f..3926dd6 100644
          .strip_suffix(b".anim")?;
 diff --git a/game/src/bw_scr/offline_tweaks.rs b/game/src/bw_scr/offline_tweaks.rs
 new file mode 100644
-index 0000000..590c92d
+index 0000000..9f2d53e
 --- /dev/null
 +++ b/game/src/bw_scr/offline_tweaks.rs
-@@ -0,0 +1,1832 @@
+@@ -0,0 +1,1896 @@
 +//! Changes to how StarCraft plays, for matches against the computer on this PC alone: selections
 +//! and control groups of any size, keys that select every idle worker or the whole army, and a
 +//! Consume that gives a Defiler energy by what the eaten unit is worth. Several buildings can be
@@ -5391,6 +7563,7 @@ index 0000000..590c92d
 +//! game's own commands. Of buildings the game only ever has one selected, so each is a lot.
 +
 +pub(super) mod debug_tools;
++mod held_key;
 +mod holds;
 +mod hud;
 +pub(super) mod plans;
@@ -5400,7 +7573,7 @@ index 0000000..590c92d
 +pub(super) mod texts;
 +
 +use std::collections::VecDeque;
-+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, Ordering};
++use std::sync::atomic::{AtomicBool, AtomicPtr, AtomicU8, AtomicU32, Ordering};
 +use std::time::{Duration, Instant};
 +
 +use bw_dat::{OrderId, Unit, UnitId, order, unit};
@@ -5413,8 +7586,11 @@ index 0000000..590c92d
 +};
 +
 +use self::debug_tools::DebugTools;
++use self::held_key::HeldKey;
++pub(crate) use self::held_key::is_new_press;
 +use self::holds::Hold;
 +use self::plans::Plan;
++pub(super) use self::plans::TileArea;
 +
 +use super::selection::{SelectedUnit, can_be_group_selected};
 +use super::{Bw, BwScr};
@@ -5498,6 +7674,8 @@ index 0000000..590c92d
 +    /// The selection is being changed by this module.
 +    selecting: AtomicBool,
 +    in_step: AtomicBool,
++    /// The SCV that is taken for one without a building to put up right now.
++    freed: AtomicPtr<bw::Unit>,
 +    /// Whether the mouse was last over the panels at the bottom, and not the map.
 +    over_console: AtomicBool,
 +    state: Mutex<State>,
@@ -5529,6 +7707,8 @@ index 0000000..590c92d
 +    holds: Vec<Hold>,
 +    /// The test tools, in a match that has them.
 +    debug: Option<DebugTools>,
++    /// The key of a command button that is held down.
++    held: Option<HeldKey>,
 +    /// A building that was just placed with Shift held, to place another of.
 +    place_again: Option<UnitId>,
 +    /// The buttons that start placing each building.
@@ -5618,6 +7798,7 @@ index 0000000..590c92d
 +            sending: AtomicBool::new(false),
 +            selecting: AtomicBool::new(false),
 +            in_step: AtomicBool::new(false),
++            freed: AtomicPtr::new(std::ptr::null_mut()),
 +            over_console: AtomicBool::new(false),
 +            state: Mutex::new(State {
 +                debug: debug_tools::from_env(),
@@ -6174,6 +8355,15 @@ index 0000000..590c92d
 +            }
 +            {
 +                let state = &mut *tweaks.state.lock();
++                if let Some(held) = &mut state.held {
++                    held.note_command(command);
++                }
++                if command_id == plans::BUILD || targeted_order(command).is_some() {
++                    // The click was for that, and two in a row aren't a double click.
++                    state.pressed_at = None;
++                    state.boxed = None;
++                    state.clicked_at = None;
++                }
 +                if let [id::HOTKEY, kind, group, ..] = *command
 +                    && let Some(group) = state.groups.get_mut(usize::from(group))
 +                    && kind != 1
@@ -6519,7 +8709,7 @@ index 0000000..590c92d
 +            match msg {
 +                WM_LBUTTONDOWN | WM_LBUTTONDBLCLK => {
 +                    let state = &mut *tweaks.state.lock();
-+                    let on_map = !tweaks.over_console.load(Ordering::Relaxed);
++                    let on_map = !tweaks.over_console.load(Ordering::Relaxed) && !self.is_aiming();
 +                    state.pressed_at = on_map.then_some(at);
 +                    state.boxed = None;
 +                    false
@@ -6563,6 +8753,9 @@ index 0000000..590c92d
 +                }
 +                WM_CHAR | WM_DEADCHAR | WM_SYSCHAR | WM_SYSDEADCHAR => {
 +                    let keep = tweaks.keeps_typed.load(Ordering::Relaxed);
++                    if !keep {
++                        self.note_typed();
++                    }
 +                    if keep && matches!(msg, WM_DEADCHAR | WM_SYSDEADCHAR) {
 +                        // An accent waits for the letter it goes on, which is the next hotkey.
 +                        // Typing a space after it takes it back.
@@ -6579,6 +8772,7 @@ index 0000000..590c92d
 +                    keep
 +                }
 +                WM_KEYUP | WM_SYSKEYUP => {
++                    self.note_key_released(wparam);
 +                    let bit = 1 << (wparam & 0x1f);
 +                    let kept = &tweaks.kept_keys[(wparam >> 5) & 7];
 +                    kept.fetch_and(!bit, Ordering::Relaxed) & bit != 0
@@ -6609,7 +8803,10 @@ index 0000000..590c92d
 +                    } else if tweaks.last_alert_key == Some(key) && key != VK_SPACE as u32 {
 +                        Action::LastAlert
 +                    } else {
-+                        return false;
++                        let pressed = self.press_command_key(key, lparam & (1 << 30) != 0);
++                        // What it types would do the same again.
++                        tweaks.keeps_typed.store(!pressed, Ordering::Relaxed);
++                        return !pressed;
 +                    };
 +                    tweaks.keeps_typed.store(true, Ordering::Relaxed);
 +                    tweaks.kept_keys[(wparam >> 5) & 7]
@@ -6815,6 +9012,39 @@ index 0000000..590c92d
 +            let answer = ask();
 +            (*unit).order = order::CONSTRUCTING_BUILDING.0;
 +            answer
++        }
++    }
++
++    /// Lets the game take a click on the map with an SCV selected that is putting up a building as
++    /// if it weren't: the game itself doesn't give it any order.
++    pub(super) unsafe fn with_selected_scv_free(&self, click: impl FnOnce() -> usize) -> usize {
++        unsafe {
++            let builder = self
++                .tweaked_player()
++                .and_then(|_| self.game_selection().into_iter().next())
++                .map(|x| x.unit())
++                .filter(|&x| {
++                    (*x).unit_id == unit::SCV.0 && (*x).order == order::CONSTRUCTING_BUILDING.0
++                });
++            let Some(builder) = builder else {
++                return click();
++            };
++            let freed = &self.offline_tweaks.freed;
++            freed.store(builder, Ordering::Relaxed);
++            (*builder).order = order::PLAYER_GUARD.0;
++            let result = click();
++            (*builder).order = order::CONSTRUCTING_BUILDING.0;
++            freed.store(std::ptr::null_mut(), Ordering::Relaxed);
++            result
++        }
++    }
++
++    /// Whether the player is picking a target for an order or a place for a building, so that a
++    /// click doesn't select anything.
++    unsafe fn is_aiming(&self) -> bool {
++        unsafe {
++            self.is_targeting.as_ref().is_some_and(|x| x.resolve() != 0)
++                || self.placement_preview.is_placing()
 +        }
 +    }
 +
@@ -7043,6 +9273,9 @@ index 0000000..590c92d
 +        /// Changing what the game has selected resets its buttons, so not for every loss.
 +        const FEW: usize = 8;
 +        unsafe {
++            // Changing it while a target is picked would call that off, and the click meant for it
++            // would select something instead.
++            let aiming = self.is_aiming();
 +            let player = self.local_unique_player_id.resolve() as u8;
 +            let (units, kind) = {
 +                let state = &mut *self.offline_tweaks.state.lock();
@@ -7087,6 +9320,9 @@ index 0000000..590c92d
 +                        state.selected.clear();
 +                        state.kind = None;
 +                    }
++                    return;
++                }
++                if aiming {
 +                    return;
 +                }
 +                (state.selected.clone(), state.kind)
@@ -7209,10 +9445,10 @@ index 0000000..590c92d
 +}
 diff --git a/game/src/bw_scr/offline_tweaks/debug_tools.rs b/game/src/bw_scr/offline_tweaks/debug_tools.rs
 new file mode 100644
-index 0000000..26e3896
+index 0000000..475f88c
 --- /dev/null
 +++ b/game/src/bw_scr/offline_tweaks/debug_tools.rs
-@@ -0,0 +1,124 @@
+@@ -0,0 +1,130 @@
 +//! Help with trying things out, in an offline match started with `SB_DEBUG_MODE=1`: resources,
 +//! research, quick building and the like, from a window of the overlay's.
 +
@@ -7324,6 +9560,12 @@ index 0000000..26e3896
 +                    }
 +                    continue;
 +                }
++                if tools.quick_building
++                    && (unit.upgrade_in_progress().is_some() || unit.tech_in_progress().is_some())
++                {
++                    let building = &mut bw.unit_specific.building;
++                    building.research_time_remaining = building.research_time_remaining.min(QUICK);
++                }
 +                if tools.cannot_die && bw.flingy.hitpoints > 0 {
 +                    bw.flingy.hitpoints = id.hitpoints();
 +                    if id.has_shields() {
@@ -7337,12 +9579,252 @@ index 0000000..26e3896
 +        }
 +    }
 +}
+diff --git a/game/src/bw_scr/offline_tweaks/held_key.rs b/game/src/bw_scr/offline_tweaks/held_key.rs
+new file mode 100644
+index 0000000..fd782a6
+--- /dev/null
++++ b/game/src/bw_scr/offline_tweaks/held_key.rs
+@@ -0,0 +1,234 @@
++//! A command button's key that is held down gives its command over and over, as in StarCraft II:
++//! units are queued for as long as it is, and another target can be picked right after each click.
++//!
++//! Windows repeats a held key itself, at the pace set there, and the game ignores that. So a
++//! repeat is handed to the game as a new press, as long as it would do the same as the first: with
++//! the same commands on show, and only for the commands that are made to be repeated.
++
++use std::sync::atomic::{AtomicBool, Ordering};
++
++use bw_dat::{Game, Race, RaceFlags, Unit, UnitId};
++
++use super::{COMMAND_DELAY, GameButton, TRAIN, TRAIN_QUEUE, contains, kind_of, targeted_order};
++use crate::bw::Bw;
++use crate::bw_scr::BwScr;
++
++/// Morphs the selected units into another, a larva into a Zergling for one.
++const MORPH: u8 = 0x23;
++/// Makes an Interceptor or a Scarab.
++const TRAIN_FIGHTER: u8 = 0x27;
++/// How many sets of command buttons the game has.
++const CARDS: usize = 250;
++
++/// The repeat that is now on its way to the game is to be a new press for it.
++static IS_NEW_PRESS: AtomicBool = AtomicBool::new(false);
++/// So is what the repeat types, which comes as a message of its own.
++static TYPES_NEW_PRESS: AtomicBool = AtomicBool::new(false);
++
++pub(super) struct HeldKey {
++    key: u32,
++    /// The set of command buttons that was shown when it was pressed.
++    card: usize,
++    repeats: bool,
++    /// The unit that it makes.
++    makes: Option<UnitId>,
++}
++
++impl HeldKey {
++    /// Notes a command given while the key is held.
++    pub fn note_command(&mut self, command: &[u8]) {
++        match *command {
++            [TRAIN | MORPH, a, b] => {
++                self.repeats = true;
++                self.makes = Some(UnitId(u16::from_le_bytes([a, b])));
++            }
++            [TRAIN_FIGHTER, ..] => self.repeats = true,
++            _ if targeted_order(command).is_some() => self.repeats = true,
++            _ => (),
++        }
++    }
++}
++
++/// Whether a key can be that of a command button: a letter, or one of those that differ between
++/// keyboards. The digits are the control groups.
++fn is_command_key(key: u32) -> bool {
++    matches!(key, 0x41..=0x5a | 0xba..=0xc0 | 0xdb..=0xe2)
++}
++
++/// Whether a key message is a repeat that the game is to take for a new press.
++pub fn is_new_press() -> bool {
++    IS_NEW_PRESS.swap(false, Ordering::Relaxed)
++}
++
++impl BwScr {
++    /// Notes that a key typed something, which follows its press.
++    pub(super) fn note_typed(&self) {
++        if TYPES_NEW_PRESS.swap(false, Ordering::Relaxed) {
++            IS_NEW_PRESS.store(true, Ordering::Relaxed);
++        }
++    }
++
++    pub(super) fn note_key_released(&self, key: usize) {
++        let held = &mut self.offline_tweaks.state.lock().held;
++        if held.as_ref().is_some_and(|x| x.key as usize == key) {
++            *held = None;
++        }
++    }
++
++    /// Handles a key that isn't one of the tweaks', which Windows `repeated` if it is held.
++    /// Returns whether it is for the game.
++    pub(super) unsafe fn press_command_key(&self, key: u32, repeated: bool) -> bool {
++        unsafe {
++            if !is_command_key(key) {
++                return true;
++            }
++            let card = self.shown_card();
++            let aiming = self.is_aiming();
++            let state = &mut *self.offline_tweaks.state.lock();
++            if !repeated {
++                state.held = card.map(|card| HeldKey {
++                    key,
++                    card,
++                    repeats: false,
++                    makes: None,
++                });
++                return true;
++            }
++            let Some(held) = state.held.as_mut().filter(|x| x.key == key) else {
++                return true;
++            };
++            if aiming {
++                // It started picking a target, and does again after the click.
++                held.repeats = true;
++                return true;
++            }
++            if !held.repeats || Some(held.card) != card {
++                return true;
++            }
++            let makes = held.makes;
++            if makes.is_some_and(|id| !self.can_make(state, id)) {
++                // Not said again and again.
++                return false;
++            }
++            IS_NEW_PRESS.store(true, Ordering::Relaxed);
++            TYPES_NEW_PRESS.store(true, Ordering::Relaxed);
++            true
++        }
++    }
++
++    /// The set of command buttons on show.
++    unsafe fn shown_card(&self) -> Option<usize> {
++        #[repr(C)]
++        struct Card {
++            count: u32,
++            buttons: *const GameButton,
++            other: usize,
++        }
++        unsafe {
++            let cards = self.button_sets?.0 as *const Card;
++            let dialog = crate::bw::iter_dialogs(self.resolve_first_dialog())
++                .find(|x| x.as_control().string() == "StatBtn")?;
++            let button = dialog
++                .children()
++                .filter(|x| !x.is_hidden())
++                .map(|x| x.user_pointer() as *const GameButton)
++                .find(|x| !x.is_null() && x.is_aligned())?;
++            (0..CARDS).map(|i| &*cards.add(i)).find_map(|card| {
++                let buttons = card.buttons;
++                let count = card.count.min(16) as usize;
++                (!buttons.is_null() && (buttons..buttons.wrapping_add(count)).contains(&button))
++                    .then_some(buttons as usize)
++            })
++        }
++    }
++
++    /// Whether another of a unit can be made: paid for, fed, and with room in a queue.
++    unsafe fn can_make(&self, state: &super::State, id: UnitId) -> bool {
++        unsafe {
++            let player = self.local_unique_player_id.resolve() as u8;
++            let game = Game::from_ptr(self.game());
++            if game.minerals(player) < id.mineral_cost() || game.gas(player) < id.gas_cost() {
++                return false;
++            }
++            let races = id.races();
++            let race = [
++                (RaceFlags::ZERG, Race::Zerg),
++                (RaceFlags::TERRAN, Race::Terran),
++                (RaceFlags::PROTOSS, Race::Protoss),
++            ];
++            if let Some((_, race)) = race.into_iter().find(|x| races.contains(x.0)) {
++                let most = game
++                    .supply_provided(player, race)
++                    .min(game.supply_max(player, race));
++                if id.supply_cost() != 0 && game.supply_used(player, race) + id.supply_cost() > most
++                {
++                    return false;
++                }
++            }
++            let shown = self.game_selection();
++            let Some(kind) = shown.first().map(|x| kind_of(x)) else {
++                return false;
++            };
++            if !kind.is_building() {
++                return true;
++            }
++            let frame = (*self.game()).frame_count;
++            let more = state.selected.iter().filter(|x| !contains(&shown, x));
++            shown
++                .iter()
++                .chain(more)
++                .filter(|x| kind_of(x) == kind && x.is_current())
++                .any(|x| {
++                    let told = state
++                        .told
++                        .iter()
++                        .filter(|y| y.0.unit() == x.unit() && frame < y.1 + COMMAND_DELAY);
++                    let queued = Unit::from_ptr(x.unit()).map_or(TRAIN_QUEUE, |x| {
++                        (0..TRAIN_QUEUE as u8)
++                            .filter(|&i| x.nth_queued_unit(i).is_some())
++                            .count()
++                    });
++                    queued + told.count() < TRAIN_QUEUE
++                })
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::bw::commands::id;
++
++    fn after(command: &[u8]) -> HeldKey {
++        let mut held = HeldKey {
++            key: 0x41,
++            card: 1,
++            repeats: false,
++            makes: None,
++        };
++        held.note_command(command);
++        held
++    }
++
++    #[test]
++    fn units_and_targets_repeat_and_switches_do_not() {
++        let marine = after(&[TRAIN, 0, 0]);
++        assert!(marine.repeats && marine.makes == Some(UnitId(0)));
++        assert_eq!(after(&[MORPH, 37, 0]).makes, Some(UnitId(37)));
++        let mut attack = vec![id::TARGETED_ORDER_EXTENDED];
++        attack.extend([0; 12]);
++        attack.extend([bw_dat::order::ATTACK_MOVE.0, 0]);
++        assert!(after(&attack).repeats);
++        // Stimming, sieging, burrowing and cloaking would cost or flicker.
++        for command in [0x36, 0x25, 0x26, 0x2c, 0x2d, 0x21, 0x22] {
++            assert!(!after(&[command, 0]).repeats);
++        }
++    }
++
++    #[test]
++    fn digits_are_not_command_keys() {
++        assert!((0x30..=0x39).all(|x| !is_command_key(x)));
++        assert!((0x41..=0x5a).all(is_command_key));
++        assert!(!is_command_key(0x41 | 0x100));
++    }
++}
 diff --git a/game/src/bw_scr/offline_tweaks/holds.rs b/game/src/bw_scr/offline_tweaks/holds.rs
 new file mode 100644
-index 0000000..13d9024
+index 0000000..cf288aa
 --- /dev/null
 +++ b/game/src/bw_scr/offline_tweaks/holds.rs
-@@ -0,0 +1,277 @@
+@@ -0,0 +1,303 @@
 +//! What a building costs is taken when it is ordered, the way it is with StarCraft II's queued
 +//! ones, and given back if it is called off before it is put up.
 +//!
@@ -7352,8 +9834,8 @@ index 0000000..13d9024
 +
 +use bw_dat::{Game, OrderId, Unit, UnitId, order};
 +
-+use super::plans::{BUILD, build_of, is_building};
-+use super::{COMMAND_DELAY, State, kind_of};
++use super::plans::{BUILD, TileArea, build_of, is_building};
++use super::{COMMAND_DELAY, State, is_shift_held, kind_of};
 +use crate::bw;
 +use crate::bw::Bw;
 +use crate::bw_scr::BwScr;
@@ -7366,6 +9848,8 @@ index 0000000..13d9024
 +pub(super) struct Hold {
 +    pub worker: SelectedUnit,
 +    pub building: UnitId,
++    /// Where it goes.
++    pub area: TileArea,
 +    /// On what frame the worker was told, if it isn't still in its plan.
 +    pub told: Option<u32>,
 +}
@@ -7437,6 +9921,7 @@ index 0000000..13d9024
 +        state: &mut State,
 +        worker: SelectedUnit,
 +        building: UnitId,
++        area: TileArea,
 +        told: Option<u32>,
 +    ) {
 +        unsafe {
@@ -7446,8 +9931,31 @@ index 0000000..13d9024
 +            state.holds.push(Hold {
 +                worker,
 +                building,
++                area,
 +                told,
 +            });
++        }
++    }
++
++    /// Where buildings will go that aren't there yet, other than those that placing another one
++    /// now calls off.
++    pub(in crate::bw_scr) unsafe fn areas_to_come(&self) -> Vec<TileArea> {
++        unsafe {
++            if self.tweaked_player().is_none() {
++                return Vec::new();
++            }
++            let shown = self.game_selection();
++            let state = self.offline_tweaks.state.lock();
++            let builder = match shown[..] {
++                [one] if state.selected.len() < 2 && !is_shift_held() => Some(one.unit()),
++                _ => None,
++            };
++            state
++                .holds
++                .iter()
++                .filter(|x| Some(x.worker.unit()) != builder)
++                .map(|x| x.area)
++                .collect()
 +        }
 +    }
 +
@@ -7799,10 +10307,10 @@ index 0000000..d479164
 +}
 diff --git a/game/src/bw_scr/offline_tweaks/plans.rs b/game/src/bw_scr/offline_tweaks/plans.rs
 new file mode 100644
-index 0000000..710da21
+index 0000000..ed9ffb0
 --- /dev/null
 +++ b/game/src/bw_scr/offline_tweaks/plans.rs
-@@ -0,0 +1,549 @@
+@@ -0,0 +1,644 @@
 +//! Orders given with Shift that the game itself has no way to queue: putting up buildings, sieging,
 +//! burrowing and the like, and whatever comes after one of those.
 +//!
@@ -7811,6 +10319,7 @@ index 0000000..710da21
 +//! together. What the game can queue by itself for a unit without a plan is left to it.
 +
 +use std::collections::{HashMap, VecDeque};
++use std::sync::atomic::Ordering;
 +
 +use bw_dat::{OrderId, Unit, UnitId, order, unit};
 +
@@ -7847,6 +10356,56 @@ index 0000000..710da21
 +    let x = i32::from(u16::from_le_bytes([x0, x1])) * TILE + i32::from(size.width) / 2;
 +    let y = i32::from(u16::from_le_bytes([y0, y1])) * TILE + i32::from(size.height) / 2;
 +    Some((id, (x, y)))
++}
++
++/// The tiles a building stands on.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(in crate::bw_scr) struct TileArea {
++    x: i32,
++    y: i32,
++    pub width: i32,
++    height: i32,
++}
++
++impl TileArea {
++    pub fn of(id: UnitId, (x, y): (i32, i32)) -> TileArea {
++        let size = id.placement();
++        TileArea {
++            x,
++            y,
++            width: i32::from(size.width) / TILE,
++            height: i32::from(size.height) / TILE,
++        }
++    }
++
++    pub fn has(&self, x: i32, y: i32) -> bool {
++        (self.x..self.x + self.width).contains(&x) && (self.y..self.y + self.height).contains(&y)
++    }
++
++    /// Row by row.
++    pub fn tiles(&self) -> impl Iterator<Item = (i32, i32)> + use<> {
++        let TileArea {
++            x,
++            y,
++            width,
++            height,
++        } = *self;
++        (y..y + height).flat_map(move |y| (x..x + width).map(move |x| (x, y)))
++    }
++
++    fn overlaps(&self, other: &TileArea) -> bool {
++        self.x < other.x + other.width
++            && other.x < self.x + self.width
++            && self.y < other.y + other.height
++            && other.y < self.y + self.height
++    }
++}
++
++/// The tiles of what a build command puts up.
++fn area_of(command: &[u8]) -> Option<TileArea> {
++    let (id, _) = build_of(command)?;
++    let along = |i: usize| i32::from(u16::from_le_bytes([command[i], command[i + 1]]));
++    Some(TileArea::of(id, (along(2), along(4))))
 +}
 +
 +/// Whether a command gives units something else to do, so that what they had planned is off.
@@ -8013,8 +10572,10 @@ index 0000000..710da21
 +                }
 +                return false;
 +            }
++            let freed = self.offline_tweaks.freed.load(Ordering::Relaxed);
 +            let is_constructing = |x: &SelectedUnit| {
-+                kind_of(x).is_worker() && (*x.unit()).order == order::CONSTRUCTING_BUILDING.0
++                kind_of(x).is_worker()
++                    && (x.unit() == freed || (*x.unit()).order == order::CONSTRUCTING_BUILDING.0)
 +            };
 +            let is_spoken_for = |x: &SelectedUnit, state: &State| {
 +                kind_of(x) == unit::DRONE && has_building(x, state)
@@ -8030,9 +10591,24 @@ index 0000000..710da21
 +                    return true;
 +                }
 +                let worker = self.next_to_build(command, &shown, &free, state);
-+                let (Some(worker), Some((id, _))) = (worker, build_of(command)) else {
++                let (Some(worker), Some((id, _)), Some(area)) =
++                    (worker, build_of(command), area_of(command))
++                else {
 +                    return false;
 +                };
++                // What this worker had to do before is off without Shift.
++                if state
++                    .holds
++                    .iter()
++                    .filter(|x| shift || x.worker.unit() != worker.unit())
++                    .any(|x| x.area.overlaps(&area))
++                {
++                    debug!("Another building goes there");
++                    if shift {
++                        state.place_again = Some(id);
++                    }
++                    return true;
++                }
 +                if !self.can_order(state, id, &worker, !shift) {
 +                    // The game says so itself, for the command or for placing another.
 +                    if shift {
@@ -8046,7 +10622,7 @@ index 0000000..710da21
 +                }
 +                if shift || is_constructing(&worker) {
 +                    if self.add_to_plan(state, &worker, command) {
-+                        self.hold_cost(state, worker, id, None);
++                        self.hold_cost(state, worker, id, area, None);
 +                    }
 +                    if shift && free.iter().any(|x| !is_spoken_for(x, state)) {
 +                        state.place_again = Some(id);
@@ -8054,7 +10630,7 @@ index 0000000..710da21
 +                    return true;
 +                }
 +                let frame = (*self.game()).frame_count;
-+                self.hold_cost(state, worker, id, Some(frame));
++                self.hold_cost(state, worker, id, area, Some(frame));
 +                return false;
 +            }
 +            let reached: Vec<SelectedUnit> = selected
@@ -8332,6 +10908,33 @@ index 0000000..710da21
 +    }
 +
 +    #[test]
++    fn buildings_beside_each_other_do_not_overlap() {
++        let area = |x, y, width, height| TileArea {
++            x,
++            y,
++            width,
++            height,
++        };
++        let depot = area(10, 10, 3, 2);
++        assert!(depot.overlaps(&depot));
++        assert!(depot.overlaps(&area(12, 11, 4, 3)));
++        assert!(area(8, 9, 4, 3).overlaps(&depot));
++        for beside in [
++            area(13, 10, 3, 2),
++            area(7, 10, 3, 2),
++            area(10, 12, 3, 2),
++            area(10, 7, 4, 3),
++        ] {
++            assert!(!depot.overlaps(&beside) && !beside.overlaps(&depot));
++        }
++        let tiles: Vec<_> = depot.tiles().collect();
++        assert_eq!(tiles.len(), 6);
++        assert_eq!((tiles[0], tiles[3]), ((10, 10), (10, 11)));
++        assert!(tiles.iter().all(|x| depot.has(x.0, x.1)));
++        assert!(!depot.has(13, 10) && !depot.has(10, 12));
++    }
++
++    #[test]
 +    fn the_next_command_waits_for_the_one_before_to_arrive() {
 +        assert!(!is_on_its_way(None, 100));
 +        for frame in 100..100 + COMMAND_DELAY {
@@ -8399,10 +11002,10 @@ index 0000000..3b50a81
 +}
 diff --git a/game/src/bw_scr/offline_tweaks/self_test.rs b/game/src/bw_scr/offline_tweaks/self_test.rs
 new file mode 100644
-index 0000000..d68efa2
+index 0000000..3a6af73
 --- /dev/null
 +++ b/game/src/bw_scr/offline_tweaks/self_test.rs
-@@ -0,0 +1,1102 @@
+@@ -0,0 +1,1326 @@
 +//! A match that tries the tweaks out by itself, for a debug build started with
 +//! `SB_TWEAKS_TEST=1`: the local player gets an army and a Defiler, and what becomes of them is
 +//! logged.
@@ -8446,6 +11049,11 @@ index 0000000..d68efa2
 +                | "still"
 +                | "battle"
 +                | "wounded"
++                | "attack"
++                | "cancel"
++                | "overlap"
++                | "held"
++                | "research"
 +        ) {
 +            unsafe { self.run_controls_test(&WHICH) };
 +            return;
@@ -9267,6 +11875,225 @@ index 0000000..d68efa2
 +                }
 +                return;
 +            }
++            // What the match has, for the scenes below.
++            let tell = |what: &str| {
++                let selected = self.offline_tweaks.state.lock().selected.len();
++                let shown = self.game_selection();
++                let game = bw_dat::Game::from_ptr(game);
++                debug!(
++                    "Tweaks test, frame {frame}: {what}: {} selected, {} minerals, {} to come",
++                    selected.max(shown.len()),
++                    game.minerals(player),
++                    self.buildings_to_come().len(),
++                );
++            };
++            // A crowd that attacks the same place several times in a row, as fast as one clicks.
++            if which == "attack" {
++                let crowd = || self.own_units(player, |x| x.id().is_worker());
++                match frame {
++                    50 => self.select_everyone(crowd(), false),
++                    60 => {
++                        let mut events = Vec::new();
++                        for i in 0..6 {
++                            events.extend(key(0x41));
++                            events.push(Event::Wait { ms: 50 });
++                            events.extend(click(Button::Left, at(place(3).0 + i, place(3).1 + 60)));
++                            events.push(Event::Wait { ms: 90 });
++                        }
++                        // And one that slips while the button is down.
++                        events.extend(key(0x41));
++                        events.push(Event::Wait { ms: 50 });
++                        let to = at(place(2).0, place(2).1);
++                        events.extend(drag((to.0 - 60, to.1 - 40), to));
++                        post(events);
++                    }
++                    _ => (),
++                }
++                if (48..140).contains(&frame) && frame % 8 == 0 {
++                    tell("attacking");
++                    let on_it = crowd()
++                        .iter()
++                        .filter(|x| (*x.unit()).order == order::ATTACK_MOVE.0)
++                        .count();
++                    debug!(
++                        "Tweaks test, frame {frame}: {on_it} of {} attack",
++                        crowd().len()
++                    );
++                }
++                return;
++            }
++            // Buildings queued where others are to go, and a right click that calls the rest off.
++            if matches!(which, "cancel" | "overlap") {
++                let protoss = self
++                    .active_units()
++                    .any(|x| x.player() == player && x.id() == unit::PROBE);
++                let id = if protoss {
++                    unit::PYLON
++                } else {
++                    unit::SUPPLY_DEPOT
++                };
++                let build = |x: i32, y: i32| {
++                    let tile = |x: i32| ((x / 32) as u16).to_le_bytes();
++                    let (x, y) = (tile(x), tile(y));
++                    let order = if protoss { 0x1f } else { 0x1e };
++                    let id = id.0.to_le_bytes();
++                    let build = [0x0c, order, x[0], x[1], y[0], y[1], id[0], id[1]];
++                    (self.send_command)(build.as_ptr(), build.len());
++                };
++                let spot = |i: i32| (place(i).0 - 48, place(i).1 - 30);
++                match frame {
++                    24 => {
++                        bw_dat::Game::from_ptr(game).set_minerals(player, 1000);
++                        tell("start");
++                    }
++                    40 => {
++                        let workers = self.own_units(player, |x| x.id().is_worker());
++                        self.select_everyone(workers.into_iter().take(1).collect(), false);
++                    }
++                    50 => build(spot(0).0, spot(0).1),
++                    52 => hold(Some(VK_SHIFT)),
++                    54 => build(spot(1).0, spot(1).1),
++                    56 => build(spot(2).0, spot(2).1),
++                    58 => tell("three ordered"),
++                    // On the second, half on the third, and beside it.
++                    60 => build(spot(1).0, spot(1).1),
++                    62 => build(spot(2).0 + 32, spot(2).1 + 32),
++                    64 => tell("two on top of others"),
++                    66 => build(spot(3).0, spot(3).1),
++                    68 => tell("a fourth"),
++                    // Placing one where the second goes, by the mouse.
++                    70 => post(key(0x42)),
++                    76 => post(key(if protoss { 0x50 } else { 0x53 })),
++                    82 => {
++                        let (x, y) = (spot(1).0 + 50, spot(1).1 + 34);
++                        let (x, y) = at(x, y);
++                        post(vec![Event::MouseMove { x, y }]);
++                    }
++                    94 if which == "overlap" => {
++                        let (x, y) = at(spot(1).0 + 50, spot(1).1 + 34);
++                        post(click(Button::Left, (x, y)));
++                    }
++                    104 => tell("one more by the mouse"),
++                    106 => {
++                        hold(None);
++                        post(key(0x1b));
++                    }
++                    108 => post(key(0x1b)),
++                    260 if which == "cancel" => {
++                        tell("before the right click");
++                        for x in self.game_selection() {
++                            debug!("Tweaks test: worker on order {:x}", (*x.unit()).order);
++                        }
++                        post(click(Button::Right, at(start.0, start.1 + 200)));
++                    }
++                    272 | 400 | 1200 if which == "cancel" => tell("after the right click"),
++                    _ => (),
++                }
++                return;
++            }
++            // Burrow at the hatchery, with quick building on.
++            if which == "research" {
++                let halls = self.own_buildings(player, |x| x.id().is_town_hall());
++                match frame {
++                    24 => {
++                        let game = bw_dat::Game::from_ptr(game);
++                        game.set_minerals(player, 500);
++                        game.set_gas(player, 500);
++                        self.offline_tweaks.state.lock().debug = Some(DebugTools {
++                            quick_building: true,
++                            ..Default::default()
++                        });
++                    }
++                    40 => self.select_everyone(halls, false),
++                    48 => post(key(0x42)),
++                    49..=90 if frame % 3 == 0 => {
++                        let known =
++                            bw_dat::Game::from_ptr(game).tech_researched(player, tech::BURROWING);
++                        let doing =
++                            Unit::from_ptr(halls[0].unit()).and_then(|x| x.tech_in_progress());
++                        tell("Research");
++                        debug!("Tweaks test: burrowing known {known}, in progress {doing:?}");
++                    }
++                    _ => (),
++                }
++                return;
++            }
++            // Keys held down: marines of two barracks, attacks, and a building.
++            if which == "held" {
++                let held = |vkey: u16, times: usize| {
++                    let mut events = vec![Event::Key { vkey, down: true }, Event::Wait { ms: 250 }];
++                    for _ in 0..times {
++                        events.push(Event::Key { vkey, down: true });
++                        events.push(Event::Wait { ms: 33 });
++                    }
++                    events.push(Event::Key { vkey, down: false });
++                    events
++                };
++                let centers = || self.own_buildings(player, |x| x.id().is_town_hall());
++                match frame {
++                    24 => bw_dat::Game::from_ptr(game).set_minerals(player, 180),
++                    40 => self.select_everyone(centers(), false),
++                    // Enough for three workers, and then for more.
++                    48 => post(held(0x53, 60)),
++                    72 => {
++                        tell("S held");
++                        bw_dat::Game::from_ptr(game).set_minerals(player, 1000);
++                    }
++                    118 => {
++                        tell("S held on");
++                        let hall = Unit::from_ptr(centers()[0].unit());
++                        let queued = (0..5)
++                            .filter(|&i| hall.is_some_and(|x| x.nth_queued_unit(i).is_some()))
++                            .count();
++                        debug!("Tweaks test: {queued} in the queue");
++                        let all = self.own_units(player, |x| x.id().is_worker());
++                        self.select_everyone(all, false);
++                    }
++                    // A held, with clicks in between.
++                    124 => {
++                        let mut events = held(0x41, 4);
++                        events.pop();
++                        for i in 0..4 {
++                            let to = at(place(1).0 + 60, place(1).1 + i * 40);
++                            events.extend(click(Button::Left, to));
++                            for _ in 0..3 {
++                                events.push(Event::Key {
++                                    vkey: 0x41,
++                                    down: true,
++                                });
++                                events.push(Event::Wait { ms: 33 });
++                            }
++                        }
++                        events.push(Event::Key {
++                            vkey: 0x41,
++                            down: false,
++                        });
++                        post(events);
++                    }
++                    130..=160 if frame % 6 == 0 => {
++                        let to = self.game_selection();
++                        let to = to.first().map(|x| {
++                            let x = &*x.unit();
++                            (x.order, x.order_target.pos.x, x.order_target.pos.y)
++                        });
++                        tell("A held");
++                        debug!("Tweaks test: the first worker is on {to:?}");
++                    }
++                    // B held must not go on to the barracks that B is on the next card.
++                    170 => {
++                        post(key(0x1b));
++                        let workers = self.own_units(player, |x| x.id().is_worker());
++                        self.select_everyone(workers.into_iter().take(1).collect(), false);
++                    }
++                    180 => post(held(0x42, 8)),
++                    200 => debug!(
++                        "Tweaks test: placing {:?} after B was held",
++                        self.placement_preview.live().map(|x| x.building.unit_id)
++                    ),
++                    _ => (),
++                }
++                return;
++            }
 +            // Supply depots with Shift held, by the mouse and StarCraft II's keys.
 +            if which == "queue" {
 +                // Nobody waits for these.
@@ -9712,7 +12539,7 @@ index 0000000..87587f3
 +    }
 +}
 diff --git a/game/src/bw_scr/patching.rs b/game/src/bw_scr/patching.rs
-index 8a4321a..dac934c 100644
+index 8a4321a..3e2e094 100644
 --- a/game/src/bw_scr/patching.rs
 +++ b/game/src/bw_scr/patching.rs
 @@ -92,6 +92,9 @@ impl BwScr {
@@ -9738,7 +12565,7 @@ index 8a4321a..dac934c 100644
                      self.is_processing_game_commands
                          .store(was_processing, Ordering::Relaxed);
                      if alliance_or_vision_seen && (command_user as usize) < 12 {
-@@ -646,6 +654,35 @@ impl BwScr {
+@@ -646,6 +654,44 @@ impl BwScr {
                  address,
              );
  
@@ -9747,6 +12574,15 @@ index 8a4321a..dac934c 100644
 +                    exe.hook_closure_address(
 +                        StepOrder,
 +                        move |unit, orig| self.step_order_with_hold(unit, || orig(unit)),
++                        address.0 as usize - base,
++                    );
++                }
++                for address in self.map_clicks.into_iter().flatten() {
++                    exe.hook_closure_address(
++                        MapClick,
++                        move |event, a, b, c, orig| {
++                            self.with_selected_scv_free(|| orig(event, a, b, c))
++                        },
 +                        address.0 as usize - base,
 +                    );
 +                }
@@ -9774,7 +12610,7 @@ index 8a4321a..dac934c 100644
              let address = self.update_game_screen_size as usize - base;
              exe.hook_closure_address(
                  UpdateGameScreenSize,
-@@ -1054,7 +1091,10 @@ impl BwScr {
+@@ -1054,7 +1100,10 @@ impl BwScr {
                  let address = self.sound.play_address() - base;
                  exe.hook_closure_address(
                      PlaySound,
@@ -9786,7 +12622,7 @@ index 8a4321a..dac934c 100644
                          #[cfg(debug_assertions)]
                          crate::rollback_probe::note_play_sound();
                          // During a rollback tick the engine decides which requests are new once
-@@ -1120,7 +1160,9 @@ impl BwScr {
+@@ -1120,7 +1169,9 @@ impl BwScr {
                      exe.hook_closure_address(
                          ActivateSelectionHotkey,
                          move |group, orig| {
@@ -9797,7 +12633,7 @@ index 8a4321a..dac934c 100644
                          },
                          address.0 as usize - base,
                      );
-@@ -1129,7 +1171,9 @@ impl BwScr {
+@@ -1129,7 +1180,9 @@ impl BwScr {
                      exe.hook_closure_address(
                          CenterAndActivateSelectionHotkey,
                          move |group, orig| {
@@ -9808,7 +12644,7 @@ index 8a4321a..dac934c 100644
                          },
                          address.0 as usize - base,
                      );
-@@ -1143,6 +1187,11 @@ impl BwScr {
+@@ -1143,6 +1196,11 @@ impl BwScr {
                  exe.hook_closure_address(
                      SelectUnits,
                      move |count, units, play_sound, send_command, orig| {
@@ -9820,7 +12656,7 @@ index 8a4321a..dac934c 100644
                          if !crate::rollback::simulation_running() {
                              let person_selecting =
                                  !self.selection.engine_selecting.load(Ordering::Relaxed);
-@@ -1497,7 +1546,11 @@ impl BwScr {
+@@ -1497,7 +1555,11 @@ impl BwScr {
                      Console_HitTest,
                      move |console, x, y, orig| match self.console_hidden() {
                          true => 0,
@@ -10404,18 +13240,128 @@ index 0000000..3806b53
 +    }
 +}
 diff --git a/game/src/bw_scr/placement_preview.rs b/game/src/bw_scr/placement_preview.rs
-index 06ad5e0..1931f97 100644
+index 06ad5e0..4c45d96 100644
 --- a/game/src/bw_scr/placement_preview.rs
 +++ b/game/src/bw_scr/placement_preview.rs
-@@ -309,6 +309,7 @@ impl BwScr {
+@@ -17,6 +17,7 @@ use bw_dat::{UnitId, unit};
+ use parking_lot::Mutex;
+ use scr_analysis::{VirtualAddress, scarf};
+ 
++use super::offline_tweaks::TileArea;
+ use super::{BwScr, Thiscall, Value, hooks, scr};
+ use crate::bw;
+ use crate::first_person::track::{Footprint, MAX_FOOTPRINT_WIDTH, Placement};
+@@ -112,6 +113,10 @@ pub(super) struct PlacementPreview {
+     unit_overlays_shown: AtomicBool,
+     /// The game's per-frame update of its own preview, which draws it.
+     update_preview: Option<VirtualAddress>,
++    /// The game's check of whether a building can go somewhere.
++    update_state: Option<VirtualAddress>,
++    /// Whether the preview is being updated, so that a check is the preview's.
++    updating: AtomicBool,
+     first_pylon: Option<Value<*mut bw::Unit>>,
+     followed: Mutex<Option<FollowedPlacement>>,
+     /// The player whose pylons' power fields are marked as shown, or [`NO_PLAYER`].
+@@ -158,6 +163,10 @@ impl PlacementPreview {
+         if functions.is_none() || update_preview.is_none() {
+             warn!("Could not find building placement drawing, replays won't show placement");
+         }
++        let update_state = analysis.update_building_placement_state();
++        if update_state.is_none() {
++            warn!("Could not find the check of where a building can go");
++        }
+         let unit_overlays = (|| unsafe {
+             Some(UnitOverlayFunctions {
+                 create: Thiscall::foreign(analysis.create_unit_placement_overlay()?.0 as usize),
+@@ -175,12 +184,23 @@ impl PlacementPreview {
+             unit_overlays,
+             unit_overlays_shown: AtomicBool::new(false),
+             update_preview,
++            update_state,
++            updating: AtomicBool::new(false),
+             first_pylon: analysis.first_pylon().map(|op| Value::new(ctx, op)),
+             followed: Mutex::new(None),
+             power_fields_of: AtomicU8::new(NO_PLAYER),
+         }
+     }
+ 
++    /// Whether the local player is choosing where a building goes.
++    pub(super) unsafe fn is_placing(&self) -> bool {
++        unsafe {
++            self.state
++                .as_ref()
++                .is_some_and(|x| x.is_placing.resolve() != 0)
++        }
++    }
++
+     /// The preview the game has for the local player of a live game, if they are placing a
+     /// building.
+     pub(super) unsafe fn live(&self) -> Option<Placement> {
+@@ -309,11 +329,63 @@ impl BwScr {
              exe.hook_closure_address(
                  hooks::UpdateBuildingPlacementPreview,
                  move |orig| {
 +                    self.draw_buildings_to_come();
++                    let updating = &self.placement_preview.updating;
++                    updating.store(true, Ordering::Relaxed);
                      orig();
++                    updating.store(false, Ordering::Relaxed);
                      self.show_followed_placement();
                  },
-@@ -337,6 +338,62 @@ impl BwScr {
+                 address.0 as usize - base,
+             );
++            let Some(address) = self.placement_preview.update_state else {
++                return;
++            };
++            exe.hook_closure_address(
++                hooks::UpdateBuildingPlacementState,
++                move |unit, player, x, y, id, layer, vision, invisible, without, orig| {
++                    let result = orig(unit, player, x, y, id, layer, vision, invisible, without);
++                    if self.placement_preview.updating.load(Ordering::Relaxed)
++                        && layer as u8 as usize == BUILDING_LAYER
++                        && self.block_planned_tiles(id as u16, (x as u16, y as u16))
++                    {
++                        return result.max(u32::from(TILE_BLOCKED));
++                    }
++                    result
++                },
++                address.0 as usize - base,
++            );
++        }
++    }
++
++    /// Marks the tiles of a building being placed that others will be put up on. Returns whether
++    /// there are any.
++    unsafe fn block_planned_tiles(&self, id: u16, tile: (u16, u16)) -> bool {
++        unsafe {
++            let (Some(state), Some(id)) = (
++                &self.placement_preview.state,
++                UnitId::optional(u32::from(id)),
++            ) else {
++                return false;
++            };
++            let states = state.tile_states.resolve();
++            let taken = self.areas_to_come();
++            if taken.is_empty() || states.is_null() {
++                return false;
++            }
++            let area = TileArea::of(id, (i32::from(tile.0), i32::from(tile.1)));
++            let mut any = false;
++            for (i, (x, y)) in area.tiles().enumerate() {
++                if taken.iter().any(|other| other.has(x, y)) {
++                    any = true;
++                    let i = i as i32;
++                    let at = i / area.width * i32::from(MAX_FOOTPRINT_WIDTH) + i % area.width;
++                    if (at as usize) < LAYER_TILES {
++                        *states.add(BUILDING_LAYER * LAYER_TILES + at as usize) = TILE_BLOCKED;
++                    }
++                }
++            }
++            any
+         }
+     }
+ 
+@@ -337,6 +409,62 @@ impl BwScr {
          }
      }
  
@@ -12570,6 +15516,98 @@ index 0000000..8fbd7bc
 +        assert!(!is_skipped());
 +    }
 +}
+diff --git a/game/src/debug_control.rs b/game/src/debug_control.rs
+index 840ce87..0bf6ef6 100644
+--- a/game/src/debug_control.rs
++++ b/game/src/debug_control.rs
+@@ -11,7 +11,7 @@
+ use std::mem;
+ use std::ptr::null_mut;
+ use std::slice;
+-use std::sync::atomic::{AtomicUsize, Ordering};
++use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
+ use std::time::Duration;
+ 
+ use base64::prelude::{BASE64_STANDARD, Engine as _};
+@@ -166,7 +166,21 @@ fn post_input_event(hwnd: HWND, event: DebugInputEvent) -> bool {
+                 (true, true) => WM_SYSKEYDOWN,
+                 (true, false) => WM_SYSKEYUP,
+             };
+-            post(hwnd, message, vkey as usize, key_lparam(vkey, down))
++            let bit = 1u32 << (vkey & 0x1f);
++            let keys = &HELD_KEYS[usize::from(vkey >> 5) & 7];
++            let was_down = match down {
++                true => keys.fetch_or(bit, Ordering::Relaxed) & bit != 0,
++                false => {
++                    keys.fetch_and(!bit, Ordering::Relaxed);
++                    true
++                }
++            };
++            post(
++                hwnd,
++                message,
++                vkey as usize,
++                key_lparam(vkey, down, was_down),
++            )
+         }
+         DebugInputEvent::Char { code } => post(hwnd, WM_CHAR, code as usize, 1),
+         DebugInputEvent::MouseMove { x, y } => post_mouse_move(hwnd, x, y),
+@@ -197,6 +211,10 @@ fn post_input_event(hwnd: HWND, event: DebugInputEvent) -> bool {
+ /// carries. The game ends a drag on a mouse move that doesn't say the button is still held.
+ static HELD_MOUSE_BUTTONS: AtomicUsize = AtomicUsize::new(0);
+ 
++/// The keys posted input holds down, a bit for each virtual key code: pressing one again without
++/// releasing it is what Windows sends for a key that is held.
++static HELD_KEYS: [AtomicU32; 8] = [const { AtomicU32::new(0) }; 8];
++
+ /// Moves the cursor the game reads to client-area pixel (`x`, `y`) and posts the mouse move for
+ /// it. The game takes a mouse message's position from the cursor rather than from the message, so
+ /// the cursor has to be put there first.
+@@ -213,11 +231,14 @@ fn post(hwnd: HWND, message: u32, wparam: usize, lparam: isize) -> bool {
+ 
+ /// The `lParam` of a key message: repeat count 1, the scan code, and for a release the
+ /// previous-state (bit 30) and transition (bit 31) flags.
+-fn key_lparam(vkey: u16, down: bool) -> isize {
++fn key_lparam(vkey: u16, down: bool, was_down: bool) -> isize {
+     let scan = unsafe { MapVirtualKeyW(vkey as u32, MAPVK_VK_TO_VSC) } & 0xFF;
+     let mut lparam = 1u32 | (scan << 16);
++    if was_down {
++        lparam |= 1 << 30;
++    }
+     if !down {
+-        lparam |= (1 << 30) | (1 << 31);
++        lparam |= 1 << 31;
+     }
+     lparam as i32 as isize
+ }
+@@ -782,8 +803,8 @@ mod tests {
+ 
+     #[test]
+     fn key_lparam_sets_transition_bits_on_release() {
+-        let down = key_lparam(0x41, true) as u32;
+-        let up = key_lparam(0x41, false) as u32;
++        let down = key_lparam(0x41, true, false) as u32;
++        let up = key_lparam(0x41, false, true) as u32;
+         assert_eq!(down & 0xFFFF, 1);
+         assert_eq!(down >> 30, 0);
+         assert_eq!(up >> 30, 0b11);
+diff --git a/game/src/forge/mod.rs b/game/src/forge/mod.rs
+index 5738211..e6b2492 100644
+--- a/game/src/forge/mod.rs
++++ b/game/src/forge/mod.rs
+@@ -347,6 +347,12 @@ unsafe extern "system" fn wnd_proc_scr(
+             return DefWindowProcA(window, msg, wparam, lparam);
+         };
+ 
++        let mut lparam = lparam;
++        if crate::bw_scr::is_new_press() {
++            const REPEATED: isize = 1 << 30;
++            lparam &= !REPEATED;
++        }
++
+         if msg == WM_USER && with_forge(|f| !f.game_started) {
+             let should_pass = with_forge(|f| {
+                 if f.handling_wm_user {
 diff --git a/game/src/game_state.rs b/game/src/game_state.rs
 index 9542fd9..56e0dd4 100644
 --- a/game/src/game_state.rs
@@ -12618,3 +15656,16 @@ index 03dcd8c..8a4965e 100644
  mod crash_dump;
  #[cfg(debug_assertions)]
  mod debug_control;
+diff --git a/server/public/locales/en/game.json b/server/public/locales/en/game.json
+index 5951bdc..66854c0 100644
+--- a/server/public/locales/en/game.json
++++ b/server/public/locales/en/game.json
+@@ -370,7 +370,7 @@
+     "startingFogLegacy": "Legacy",
+     "startingFogResourcesShown": "Show resources",
+     "startingFogTerrainAndResourcesShown": "Show terrain and resources",
+-    "subtitle": "Changes apply immediately and are saved with your ShieldBattery settings",
++    "subtitle": "Changes apply right away and last for this match",
+     "title": "Options",
+     "turnRate24Delay": "Add TR24 Low input delay",
+     "turnRate24DelayHint": "Takes effect next game",
