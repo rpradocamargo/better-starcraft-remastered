@@ -160,5 +160,10 @@
   "tipAuto": "Clic dreapta pe o abilitate",
   "tipAutoText": "Unitățile o folosesc singure sau se opresc.",
   "tipPause": "U în pauză",
-  "tipPauseText": "Reia meciul."
+  "tipPauseText": "Reia meciul.",
+  "updateReady": "Este disponibilă versiunea {version}",
+  "updateNow": "Actualizează",
+  "updateNews": "Noutăți",
+  "updating": "Se descarcă {version}…",
+  "updateFailed": "Actualizarea nu a putut fi instalată. Încearcă din nou."
 }

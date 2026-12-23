@@ -160,5 +160,10 @@
   "tipAuto": "คลิกขวาที่ความสามารถ",
   "tipAutoText": "ยูนิตจะใช้เองหรือหยุดใช้เอง",
   "tipPause": "U ขณะหยุดชั่วคราว",
-  "tipPauseText": "เล่นแมตช์ต่อ"
+  "tipPauseText": "เล่นแมตช์ต่อ",
+  "updateReady": "มีเวอร์ชัน {version} แล้ว",
+  "updateNow": "อัปเดต",
+  "updateNews": "มีอะไรใหม่",
+  "updating": "กำลังดาวน์โหลด {version}…",
+  "updateFailed": "ติดตั้งอัปเดตไม่สำเร็จ ลองอีกครั้ง"
 }

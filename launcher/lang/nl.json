@@ -160,5 +160,10 @@
   "tipAuto": "Rechtsklik op een vaardigheid",
   "tipAutoText": "Eenheden gebruiken die vanzelf, of stoppen ermee.",
   "tipPause": "U tijdens een pauze",
-  "tipPauseText": "Hervat de wedstrijd."
+  "tipPauseText": "Hervat de wedstrijd.",
+  "updateReady": "Versie {version} is beschikbaar",
+  "updateNow": "Bijwerken",
+  "updateNews": "Wat is er nieuw",
+  "updating": "{version} downloaden…",
+  "updateFailed": "De update kon niet worden geïnstalleerd. Probeer het opnieuw."
 }

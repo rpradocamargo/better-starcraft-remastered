@@ -160,5 +160,10 @@
   "tipAuto": "Jobb klikk egy képességre",
   "tipAutoText": "Az egységek maguktól használják, vagy abbahagyják.",
   "tipPause": "U szünet közben",
-  "tipPauseText": "Folytatja a meccset."
+  "tipPauseText": "Folytatja a meccset.",
+  "updateReady": "Elérhető a(z) {version} verzió",
+  "updateNow": "Frissítés",
+  "updateNews": "Újdonságok",
+  "updating": "{version} letöltése…",
+  "updateFailed": "A frissítést nem sikerült telepíteni. Próbáld újra."
 }

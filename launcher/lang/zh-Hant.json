@@ -160,5 +160,10 @@
   "tipAuto": "右鍵點選技能",
   "tipAutoText": "讓單位自動使用該技能，或停止自動使用。",
   "tipPause": "暫停時按 U",
-  "tipPauseText": "繼續對戰。"
+  "tipPauseText": "繼續對戰。",
+  "updateReady": "版本 {version} 已推出",
+  "updateNow": "更新",
+  "updateNews": "新功能",
+  "updating": "正在下載 {version}…",
+  "updateFailed": "無法安裝更新。請再試一次。"
 }

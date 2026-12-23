@@ -160,5 +160,10 @@
   "tipAuto": "Bofya kulia kwenye uwezo",
   "tipAutoText": "Vikosi huutumia vyenyewe, au huacha.",
   "tipPause": "U wakati wa kusitisha",
-  "tipPauseText": "Huendeleza mechi."
+  "tipPauseText": "Huendeleza mechi.",
+  "updateReady": "Toleo la {version} linapatikana",
+  "updateNow": "Sasisha",
+  "updateNews": "Mapya",
+  "updating": "Inapakua {version}…",
+  "updateFailed": "Sasisho halikuweza kusakinishwa. Jaribu tena."
 }

@@ -160,5 +160,10 @@
   "tipAuto": "Pravý klik na schopnost",
   "tipAutoText": "Jednotky ji používají samy, nebo přestanou.",
   "tipPause": "U při pauze",
-  "tipPauseText": "Pokračuje v zápase."
+  "tipPauseText": "Pokračuje v zápase.",
+  "updateReady": "Je dostupná verze {version}",
+  "updateNow": "Aktualizovat",
+  "updateNews": "Co je nového",
+  "updating": "Stahování {version}…",
+  "updateFailed": "Aktualizaci se nepodařilo nainstalovat. Zkus to znovu."
 }

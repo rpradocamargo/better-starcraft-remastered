@@ -160,5 +160,10 @@
   "tipAuto": "Hægrismellur á hæfileika",
   "tipAutoText": "Einingar nota hann sjálfar eða hætta því.",
   "tipPause": "U í hléi",
-  "tipPauseText": "Heldur leiknum áfram."
+  "tipPauseText": "Heldur leiknum áfram.",
+  "updateReady": "Útgáfa {version} er fáanleg",
+  "updateNow": "Uppfæra",
+  "updateNews": "Nýjungar",
+  "updating": "Sæki {version}…",
+  "updateFailed": "Ekki tókst að setja uppfærsluna upp. Reyndu aftur."
 }

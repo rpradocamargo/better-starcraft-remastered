@@ -160,5 +160,10 @@
   "tipAuto": "Prawy klik na zdolności",
   "tipAutoText": "Jednostki używają jej same albo przestają.",
   "tipPause": "U podczas pauzy",
-  "tipPauseText": "Wznawia mecz."
+  "tipPauseText": "Wznawia mecz.",
+  "updateReady": "Dostępna jest wersja {version}",
+  "updateNow": "Aktualizuj",
+  "updateNews": "Co nowego",
+  "updating": "Pobieranie {version}…",
+  "updateFailed": "Nie udało się zainstalować aktualizacji. Spróbuj ponownie."
 }

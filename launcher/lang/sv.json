@@ -160,5 +160,10 @@
   "tipAuto": "Högerklick på en förmåga",
   "tipAutoText": "Enheterna använder den själva, eller slutar.",
   "tipPause": "U under paus",
-  "tipPauseText": "Återupptar matchen."
+  "tipPauseText": "Återupptar matchen.",
+  "updateReady": "Version {version} finns tillgänglig",
+  "updateNow": "Uppdatera",
+  "updateNews": "Nyheter",
+  "updating": "Hämtar {version}…",
+  "updateFailed": "Uppdateringen kunde inte installeras. Försök igen."
 }

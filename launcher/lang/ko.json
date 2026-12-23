@@ -160,5 +160,10 @@
   "tipAuto": "능력 오른쪽 클릭",
   "tipAutoText": "유닛이 알아서 사용하게 하거나 멈춥니다.",
   "tipPause": "일시 정지 중 U",
-  "tipPauseText": "경기를 재개합니다."
+  "tipPauseText": "경기를 재개합니다.",
+  "updateReady": "{version} 버전이 나왔습니다",
+  "updateNow": "업데이트",
+  "updateNews": "새로운 기능",
+  "updating": "{version} 다운로드 중…",
+  "updateFailed": "업데이트를 설치하지 못했습니다. 다시 시도하세요."
 }

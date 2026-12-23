@@ -160,5 +160,10 @@
   "tipAuto": "Nhấp chuột phải vào kỹ năng",
   "tipAutoText": "Đơn vị tự dùng kỹ năng đó, hoặc ngừng dùng.",
   "tipPause": "U khi tạm dừng",
-  "tipPauseText": "Tiếp tục trận đấu."
+  "tipPauseText": "Tiếp tục trận đấu.",
+  "updateReady": "Đã có phiên bản {version}",
+  "updateNow": "Cập nhật",
+  "updateNews": "Có gì mới",
+  "updating": "Đang tải {version}…",
+  "updateFailed": "Không cài được bản cập nhật. Hãy thử lại."
 }

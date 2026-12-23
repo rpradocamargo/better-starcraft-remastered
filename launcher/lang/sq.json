@@ -160,5 +160,10 @@
   "tipAuto": "Klik i djathtë mbi një aftësi",
   "tipAutoText": "Njësitë e përdorin vetë ose ndalojnë.",
   "tipPause": "U gjatë pauzës",
-  "tipPauseText": "Vazhdon ndeshjen."
+  "tipPauseText": "Vazhdon ndeshjen.",
+  "updateReady": "Versioni {version} është gati",
+  "updateNow": "Përditëso",
+  "updateNews": "Çfarë ka të re",
+  "updating": "Po shkarkohet {version}…",
+  "updateFailed": "Përditësimi nuk u instalua. Provoni përsëri."
 }

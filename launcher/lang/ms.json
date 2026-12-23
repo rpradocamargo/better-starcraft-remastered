@@ -160,5 +160,10 @@
   "tipAuto": "Klik kanan pada kebolehan",
   "tipAutoText": "Unit menggunakannya sendiri, atau berhenti.",
   "tipPause": "U semasa jeda",
-  "tipPauseText": "Menyambung perlawanan."
+  "tipPauseText": "Menyambung perlawanan.",
+  "updateReady": "Versi {version} tersedia",
+  "updateNow": "Kemas kini",
+  "updateNews": "Perkara baharu",
+  "updating": "Memuat turun {version}…",
+  "updateFailed": "Kemas kini tidak dapat dipasang. Cuba lagi."
 }

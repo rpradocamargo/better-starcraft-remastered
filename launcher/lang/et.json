@@ -160,5 +160,10 @@
   "tipAuto": "Paremklõps võimel",
   "tipAutoText": "Üksused kasutavad seda ise või lõpetavad selle.",
   "tipPause": "U pausi ajal",
-  "tipPauseText": "Jätkab matši."
+  "tipPauseText": "Jätkab matši.",
+  "updateReady": "Versioon {version} on saadaval",
+  "updateNow": "Uuenda",
+  "updateNews": "Mis on uut",
+  "updating": "Versiooni {version} allalaadimine…",
+  "updateFailed": "Uuendust ei õnnestunud paigaldada. Proovi uuesti."
 }

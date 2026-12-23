@@ -13,6 +13,7 @@ import { SETTINGS_FILE, findStarcraft, isStarcraft, readJson, registry } from '.
 import { describeMap, readTiles } from './maps.mjs'
 import { codeOf, hashOf, nameOf, openRoom } from './online.mjs'
 import { paintMap } from './terrain.mjs'
+import { WEBSITE, openUpdates } from './update.mjs'
 
 // A program from before the window was its own takes the call for that window as one for the menu,
 // which would open the next, and so on without end.
@@ -190,11 +191,34 @@ if ((ownWindow || edge) && other.port && !process.env.MENU_TEST_URL_FILE) {
   }
 }
 
+const updates = openUpdates({
+  installed: readJson(path.join(HERE, 'package.json')).version,
+  folder: path.join(ROOT, 'data', 'update'),
+})
+let updateError
+// Updating ends the menu, so not in the middle of anything.
+const cannotUpdate = async () => {
+  if (room && room.show().state !== 'closed') return 'matchRunning'
+  const wrong = await cannotStart()
+  return wrong === 'folderMissing' ? undefined : wrong
+}
+async function update(x) {
+  // In the player's own browser. Never an address from the page.
+  if (x.do === 'read') return void spawn('explorer.exe', [WEBSITE], { stdio: 'ignore' })
+  const wrong = await cannotUpdate()
+  if (wrong) return wrong
+  updateError = undefined
+  updates.install(cannotUpdate).then(error => {
+    updateError = error
+    exitIfDone()
+  })
+}
+
 let game
 // The window is closed. The menu stays for as long as something still needs it.
 let closing = false
 function exitIfDone() {
-  if (closing && !game && !preparing && !room?.isNeeded()) {
+  if (closing && !game && !preparing && !room?.isNeeded() && !updates.isBusy()) {
     room?.leave()
     setTimeout(() => process.exit(0), 300)
   }
@@ -413,6 +437,7 @@ const server = http.createServer(async (request, response) => {
   if (request.method === 'GET' && url.pathname === '/state') {
     return send(200, JSON.stringify({
       playing: !!game && !preparing, ended, room: room?.show(), preparing, ready, won: readJson(PROGRESS_FILE).won ?? [],
+      update: updates.show(), updateError,
     }))
   }
   if (request.method === 'GET' && url.pathname === '/setup') {
@@ -451,6 +476,7 @@ const server = http.createServer(async (request, response) => {
     return send(200, JSON.stringify({ error }))
   }
   if (url.pathname === '/online') return send(200, JSON.stringify({ error: await online(data) }))
+  if (url.pathname === '/update') return send(200, JSON.stringify({ error: await update(data) }))
   if (url.pathname === '/campaign') {
     const error = await (data.do === 'prepare' ? prepare() : playMission(data))
     return send(200, JSON.stringify({ error }))

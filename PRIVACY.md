@@ -2,7 +2,8 @@
 
 Better StarCraft Remastered collects no personal information.
 
-- It has no telemetry, analytics, crash reports, update checks, accounts or ads.
+- It has no telemetry, analytics, crash reports, accounts or ads.
+- While the menu is open, it asks GitHub for the latest version of this mod when it starts and every 6 hours. GitHub gets your internet address, as with any website, and nothing about you or your PC is sent along. A new version is only downloaded when you press *Update*.
 - Against the computer and in the campaign, the menu and the match talk to each other only inside your computer (`127.0.0.1`). The mod never signs in to Battle.net.
 - Online matches use the internet, and only while you have a match open or joined. Your PC tells a public service of [n0](https://www.iroh.computer/), who make the connection library iroh, how it can be reached, under a random code made for that match. If no direct connection can be made, the match goes through n0's relays, encrypted so that they can't read it.
 - In an online match, the other players' PCs get the name you typed, your race, your internet address and, if you are the host, the map. Nothing goes to the makers of this mod.

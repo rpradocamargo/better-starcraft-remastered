@@ -160,5 +160,10 @@
   "tipAuto": "Clic destro su un’abilità",
   "tipAutoText": "Le unità la usano da sole o smettono di farlo.",
   "tipPause": "U in pausa",
-  "tipPauseText": "Riprende la partita."
+  "tipPauseText": "Riprende la partita.",
+  "updateReady": "È disponibile la versione {version}",
+  "updateNow": "Aggiorna",
+  "updateNews": "Novità",
+  "updating": "Download di {version}…",
+  "updateFailed": "Impossibile installare l'aggiornamento. Riprova."
 }

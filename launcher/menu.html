@@ -63,7 +63,7 @@ nav button[aria-selected=true]::before{transform:none}
 .sky{position:absolute;inset:auto 0 0;height:300px;pointer-events:none;mask-image:linear-gradient(90deg,#000 55%,#0000 98%)}
 :root[data-theme=light] .stars{display:none}
 
-main{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-height:0}
+main{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;min-width:0;min-height:0}
 .bar{grid-row:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:12px;height:var(--top);padding-inline:24px;margin-bottom:8px}
 .bar>div{display:flex;align-items:center;gap:16px;min-width:0}
 .bar h1{font:600 20px/28px "Segoe UI Variable Display","Segoe UI",sans-serif;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -80,9 +80,16 @@ main{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-hei
 .caption #close:hover{background:#c42b1c;color:#fff}
 .caption #close:active{background:#c42b1ce0;color:#ffffffb0}
 .away .caption button:not(:hover),.away .brand{color:var(--muted)}
-section{min-height:0;overflow:auto;padding:0 24px 24px;padding-inline-end:12px;scrollbar-gutter:stable;grid-row:2;animation:arrive .2s cubic-bezier(.1,.9,.2,1)}
+section{min-height:0;overflow:auto;padding:0 24px 24px;padding-inline-end:12px;scrollbar-gutter:stable;grid-row:3;animation:arrive .2s cubic-bezier(.1,.9,.2,1)}
 @keyframes arrive{from{opacity:0;transform:translateY(8px)}}
 .card{background:var(--card);border-radius:8px}
+.update{grid-row:2;display:flex;align-items:center;gap:8px;min-height:48px;margin:0 24px 12px;padding:8px;padding-inline-start:16px;background:var(--accent-soft);border-radius:8px;position:relative;overflow:hidden;animation:arrive .2s cubic-bezier(.1,.9,.2,1)}
+.update .icon{color:var(--accent)}
+.update p{flex:1;min-width:0;font-weight:600;padding-inline:6px}
+.update .round .icon{color:var(--dim);font-size:12px}
+.update progress{position:absolute;inset:auto 0 0;height:3px;margin:0;border-radius:0}
+.link{height:32px;padding-inline:12px;border-radius:4px;color:var(--accent);flex:none}
+.link:hover{background:var(--fill-hover)}
 .round{display:grid;place-items:center;width:32px;height:32px;border-radius:4px}
 .round:hover,.quiet:hover{background:var(--fill-hover)}
 select,input[type=search],.key,.quiet{height:32px;padding-inline:12px;background:var(--fill);border:1px solid var(--divider);border-radius:4px}
@@ -219,7 +226,7 @@ progress{appearance:none;width:100%;height:4px;border:0;border-radius:2px;overfl
 progress::-webkit-progress-bar{background:var(--track)}
 progress::-webkit-progress-value{background:var(--accent);transition:width .3s}
 
-footer{grid-row:3;display:flex;align-items:center;gap:16px;height:73px;padding:0 24px;border-top:1px solid var(--divider)}
+footer{grid-row:4;display:flex;align-items:center;gap:16px;height:73px;padding:0 24px;border-top:1px solid var(--divider)}
 footer>div{min-width:0;flex:1}
 .ground svg{display:block;width:100%;aspect-ratio:1;border-radius:6px;background:#0004;border:1px solid var(--popup-line)}
 .ground image{filter:brightness(1.35)}
@@ -306,6 +313,14 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
       <div class="caption"><button id="minimize" data-label="minimize">&#xE921;</button><button id="maximize">&#xE922;</button><button id="close" data-label="close">&#xE8BB;</button></div>
     </div>
   </header>
+
+  <div class="update" id="update" hidden>
+    <span class="icon" aria-hidden="true">&#xE896;</span><p id="update-text" role="status"></p>
+    <button class="link" id="update-news" data-t="updateNews"></button>
+    <button class="main" id="update-now" data-t="updateNow"></button>
+    <button class="round" id="update-later" data-label="close"><span class="icon" aria-hidden="true">&#xE711;</span></button>
+    <progress id="update-done" max="1" data-label="updateNow"></progress>
+  </div>
 
   <section id="match" class="match">
     <div class="card maps" id="choose">
@@ -440,6 +455,7 @@ let maps = [], keys = {}, texts = {}, folder, playing = false
 // What went wrong and what was last said about the keys: the name of a text and what goes into it.
 let error, keyNote
 let look = { language: 'en', theme: 'dark' }
+let update, updateError, later
 let room, ready = false, preparing, won = [], campaigns = [], tale, mission, copied = false
 let choice = { name: '', map: 'BroodWar\\(2)Astral Balance.scm', race: 'r', opponents: ['r'], watch: false, motion: 'smooth',
   fps: 'display', animation: true, consume: 'scaled', hotkeys: 'classic', warnings: 'text', zoom: '0.75', scroll: 100,
@@ -551,7 +567,22 @@ function drawScroll() {
   $('scroll-now').textContent = now
   slider.setAttribute('aria-valuetext', now)
 }
+// A newer version. It can wait: the player closes the note, and sees it again with the next start.
+function drawUpdate() {
+  const busy = update?.state === 'busy'
+  $('update').hidden = !update || (!busy && (update.version === later || (room && room.state !== 'closed')))
+  if (!update) return
+  const wrong = updateError ?? (update.state === 'failed' ? 'updateFailed' : undefined)
+  const text = busy ? t('updating', update) : wrong ? t(wrong) : t('updateReady', update)
+  if ($('update-text').textContent !== text) $('update-text').textContent = text
+  $('update-text').classList.toggle('bad', !busy && !!wrong)
+  $('update-now').hidden = $('update-later').hidden = busy
+  $('update-now').disabled = playing || !!preparing
+  $('update-done').hidden = !busy
+  $('update-done').value = update.done
+}
 function draw() {
+  drawUpdate()
   document.documentElement.dataset.theme = look.theme
   $('theme').checked = look.theme === 'dark'
   const [at, shared] = [tab(), inRoom()]
@@ -777,6 +808,15 @@ for (const button of all('.key')) {
     stop()
   }
 }
+const askUpdate = async what => {
+  const answer = await ask('/update', { do: what }).catch(() => ({ error: 'lostMenu' }))
+  await watchGame()
+  if (answer.error) updateError = answer.error
+  drawUpdate()
+}
+$('update-now').onclick = () => askUpdate('install')
+$('update-news').onclick = () => askUpdate('read')
+$('update-later').onclick = () => { later = update.version; drawUpdate() }
 let last
 async function watchGame() {
   const state = await ask('/state').catch(() => undefined)
@@ -785,7 +825,7 @@ async function watchGame() {
   last = now
   if (state.playing !== playing || state.preparing || preparing) error = state.ended && [state.ended.text, state.ended]
   const more = state.won.length !== won.length || state.ready !== ready
-  ;({ playing, room, ready, preparing, won } = state)
+  ;({ playing, room, ready, preparing, won, update, updateError } = state)
   // On to the next mission after a win.
   if (more && tale) pickTale(tale)
   draw()

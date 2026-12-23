@@ -160,5 +160,10 @@
   "tipAuto": "Right click on an ability",
   "tipAutoText": "Units use it on their own, or stop doing so.",
   "tipPause": "U while paused",
-  "tipPauseText": "Resumes the match."
+  "tipPauseText": "Resumes the match.",
+  "updateReady": "Version {version} is available",
+  "updateNow": "Update",
+  "updateNews": "What's new",
+  "updating": "Downloading {version}…",
+  "updateFailed": "The update couldn't be installed. Try again."
 }

@@ -160,5 +160,10 @@
   "tipAuto": "Bacarığa sağ klik",
   "tipAutoText": "Vahidlər onu özləri istifadə edir və ya dayandırır.",
   "tipPause": "Fasilədə U",
-  "tipPauseText": "Oyunu davam etdirir."
+  "tipPauseText": "Oyunu davam etdirir.",
+  "updateReady": "{version} versiyası hazırdır",
+  "updateNow": "Yenilə",
+  "updateNews": "Yeniliklər",
+  "updating": "{version} endirilir…",
+  "updateFailed": "Yeniləmə quraşdırılmadı. Yenidən cəhd edin."
 }

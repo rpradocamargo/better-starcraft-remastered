@@ -160,5 +160,10 @@
   "tipAuto": "النقر بالزر الأيمن على قدرة",
   "tipAutoText": "تستخدمها الوحدات تلقائيًا أو تتوقف عن ذلك.",
   "tipPause": "U أثناء الإيقاف المؤقت",
-  "tipPauseText": "يستأنف المباراة."
+  "tipPauseText": "يستأنف المباراة.",
+  "updateReady": "الإصدار {version} متاح",
+  "updateNow": "تحديث",
+  "updateNews": "ما الجديد",
+  "updating": "جارٍ تنزيل {version}…",
+  "updateFailed": "تعذّر تثبيت التحديث. حاول مرة أخرى."
 }

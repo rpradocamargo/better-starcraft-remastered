@@ -160,5 +160,10 @@
   "tipAuto": "Clic dret en una habilitat",
   "tipAutoText": "Les unitats la fan servir soles, o deixen de fer-ho.",
   "tipPause": "U durant la pausa",
-  "tipPauseText": "Reprèn la partida."
+  "tipPauseText": "Reprèn la partida.",
+  "updateReady": "La versió {version} està disponible",
+  "updateNow": "Actualitza",
+  "updateNews": "Novetats",
+  "updating": "S'està baixant {version}…",
+  "updateFailed": "No s'ha pogut instal·lar l'actualització. Torna-ho a provar."
 }

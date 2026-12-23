@@ -160,5 +160,10 @@
   "tipAuto": "能力を右クリック",
   "tipAutoText": "ユニットが自動で使うかどうかを切り替えます。",
   "tipPause": "一時停止中に U",
-  "tipPauseText": "対戦を再開します。"
+  "tipPauseText": "対戦を再開します。",
+  "updateReady": "バージョン {version} を利用できます",
+  "updateNow": "更新",
+  "updateNews": "新機能",
+  "updating": "{version} をダウンロード中…",
+  "updateFailed": "更新をインストールできませんでした。もう一度お試しください。"
 }

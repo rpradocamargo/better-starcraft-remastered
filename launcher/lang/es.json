@@ -160,5 +160,10 @@
   "tipAuto": "Clic derecho en una habilidad",
   "tipAutoText": "Las unidades la usan solas o dejan de hacerlo.",
   "tipPause": "U durante la pausa",
-  "tipPauseText": "Reanuda la partida."
+  "tipPauseText": "Reanuda la partida.",
+  "updateReady": "La versión {version} está disponible",
+  "updateNow": "Actualizar",
+  "updateNews": "Novedades",
+  "updating": "Descargando {version}…",
+  "updateFailed": "No se ha podido instalar la actualización. Inténtalo de nuevo."
 }

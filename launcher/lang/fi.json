@@ -160,5 +160,10 @@
   "tipAuto": "Kykyä oikealla painikkeella",
   "tipAutoText": "Yksiköt käyttävät sitä itse tai lopettavat käytön.",
   "tipPause": "U tauon aikana",
-  "tipPauseText": "Jatkaa ottelua."
+  "tipPauseText": "Jatkaa ottelua.",
+  "updateReady": "Versio {version} on saatavilla",
+  "updateNow": "Päivitä",
+  "updateNews": "Uutta",
+  "updating": "Ladataan versiota {version}…",
+  "updateFailed": "Päivitystä ei voitu asentaa. Yritä uudelleen."
 }

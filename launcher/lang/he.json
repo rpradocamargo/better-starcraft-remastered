@@ -160,5 +160,10 @@
   "tipAuto": "לחיצה ימנית על יכולת",
   "tipAutoText": "היחידות משתמשות בה מעצמן, או מפסיקות.",
   "tipPause": "U בזמן השהיה",
-  "tipPauseText": "ממשיך את המשחק."
+  "tipPauseText": "ממשיך את המשחק.",
+  "updateReady": "גרסה {version} זמינה",
+  "updateNow": "עדכון",
+  "updateNews": "מה חדש",
+  "updating": "מוריד את {version}…",
+  "updateFailed": "לא ניתן היה להתקין את העדכון. נסה שוב."
 }

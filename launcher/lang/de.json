@@ -160,5 +160,10 @@
   "tipAuto": "Rechtsklick auf eine Fähigkeit",
   "tipAutoText": "Einheiten setzen sie selbst ein oder hören damit auf.",
   "tipPause": "U in der Pause",
-  "tipPauseText": "Setzt das Spiel fort."
+  "tipPauseText": "Setzt das Spiel fort.",
+  "updateReady": "Version {version} ist verfügbar",
+  "updateNow": "Aktualisieren",
+  "updateNews": "Neuerungen",
+  "updating": "{version} wird heruntergeladen…",
+  "updateFailed": "Das Update konnte nicht installiert werden. Versuche es erneut."
 }

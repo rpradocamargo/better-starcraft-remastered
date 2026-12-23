@@ -160,5 +160,10 @@
   "tipAuto": "Labais klikšķis uz spējas",
   "tipAutoText": "Vienības to lieto pašas vai pārtrauc.",
   "tipPause": "U pauzes laikā",
-  "tipPauseText": "Turpina maču."
+  "tipPauseText": "Turpina maču.",
+  "updateReady": "Pieejama versija {version}",
+  "updateNow": "Atjaunināt",
+  "updateNews": "Jaunumi",
+  "updating": "Lejupielādē {version}…",
+  "updateFailed": "Atjauninājumu neizdevās instalēt. Mēģiniet vēlreiz."
 }

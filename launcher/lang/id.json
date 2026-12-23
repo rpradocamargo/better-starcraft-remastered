@@ -160,5 +160,10 @@
   "tipAuto": "Klik kanan pada kemampuan",
   "tipAutoText": "Unit memakainya sendiri, atau berhenti memakainya.",
   "tipPause": "U saat jeda",
-  "tipPauseText": "Melanjutkan pertandingan."
+  "tipPauseText": "Melanjutkan pertandingan.",
+  "updateReady": "Versi {version} tersedia",
+  "updateNow": "Perbarui",
+  "updateNews": "Yang baru",
+  "updating": "Mengunduh {version}…",
+  "updateFailed": "Pembaruan tidak dapat dipasang. Coba lagi."
 }

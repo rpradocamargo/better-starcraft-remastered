@@ -160,5 +160,10 @@
   "tipAuto": "Høyreklikk på en evne",
   "tipAutoText": "Enhetene bruker den selv, eller slutter med det.",
   "tipPause": "U under pause",
-  "tipPauseText": "Fortsetter kampen."
+  "tipPauseText": "Fortsetter kampen.",
+  "updateReady": "Versjon {version} er tilgjengelig",
+  "updateNow": "Oppdater",
+  "updateNews": "Nyheter",
+  "updating": "Laster ned {version}…",
+  "updateFailed": "Oppdateringen kunne ikke installeres. Prøv igjen."
 }

@@ -160,5 +160,10 @@
   "tipAuto": "Bir yeteneğe sağ tık",
   "tipAutoText": "Birimler onu kendiliğinden kullanır veya bırakır.",
   "tipPause": "Duraklatmada U",
-  "tipPauseText": "Maçı sürdürür."
+  "tipPauseText": "Maçı sürdürür.",
+  "updateReady": "{version} sürümü hazır",
+  "updateNow": "Güncelle",
+  "updateNews": "Yenilikler",
+  "updating": "{version} indiriliyor…",
+  "updateFailed": "Güncelleme yüklenemedi. Tekrar deneyin."
 }

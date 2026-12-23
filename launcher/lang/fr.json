@@ -160,5 +160,10 @@
   "tipAuto": "Clic droit sur une capacité",
   "tipAutoText": "Les unités l’utilisent d’elles-mêmes, ou arrêtent.",
   "tipPause": "U pendant la pause",
-  "tipPauseText": "Reprend la partie."
+  "tipPauseText": "Reprend la partie.",
+  "updateReady": "La version {version} est disponible",
+  "updateNow": "Mettre à jour",
+  "updateNews": "Nouveautés",
+  "updating": "Téléchargement de la version {version}…",
+  "updateFailed": "La mise à jour n'a pas pu être installée. Réessayez."
 }

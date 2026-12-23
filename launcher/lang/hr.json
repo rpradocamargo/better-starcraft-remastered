@@ -160,5 +160,10 @@
   "tipAuto": "Desni klik na sposobnost",
   "tipAutoText": "Jedinice je koriste same ili prestaju.",
   "tipPause": "U tijekom pauze",
-  "tipPauseText": "Nastavlja meč."
+  "tipPauseText": "Nastavlja meč.",
+  "updateReady": "Dostupna je verzija {version}",
+  "updateNow": "Ažuriraj",
+  "updateNews": "Što je novo",
+  "updating": "Preuzimanje verzije {version}…",
+  "updateFailed": "Ažuriranje nije instalirano. Pokušajte ponovno."
 }

@@ -29,7 +29,7 @@ The menu finds StarCraft by itself, and lets you choose the folder if it can't. 
 
 > **Windows may warn you.** The installer isn't signed, so SmartScreen can say "Windows protected your PC" (*More info → Run anyway*). Antivirus programs can also object, because the mod loads its code into StarCraft while it starts. Each release has a SHA-256 checksum, and everything can be built from this repository.
 
-**Updating:** run the newer installer. **Uninstalling:** *Settings → Apps → Installed apps → Better StarCraft Remastered*.
+**Updating:** the menu tells you when there is a newer version here on GitHub. Press *Update*, and it downloads the installer, checks that it is the file GitHub has, installs it and opens again. Your settings stay. Versions before 1.4.0 don't look for updates: run the newer installer once. **Uninstalling:** *Settings → Apps → Installed apps → Better StarCraft Remastered*.
 
 ## What it does
 

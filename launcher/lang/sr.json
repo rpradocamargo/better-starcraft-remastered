@@ -160,5 +160,10 @@
   "tipAuto": "Десни клик на способност",
   "tipAutoText": "Јединице је користе саме или престају.",
   "tipPause": "U током паузе",
-  "tipPauseText": "Наставља меч."
+  "tipPauseText": "Наставља меч.",
+  "updateReady": "Доступна је верзија {version}",
+  "updateNow": "Ажурирај",
+  "updateNews": "Шта је ново",
+  "updating": "Преузима се {version}…",
+  "updateFailed": "Ажурирање није инсталирано. Покушајте поново."
 }

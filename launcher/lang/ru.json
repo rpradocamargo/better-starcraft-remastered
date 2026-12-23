@@ -160,5 +160,10 @@
   "tipAuto": "Правый клик по умению",
   "tipAutoText": "Юниты применяют его сами или перестают.",
   "tipPause": "U во время паузы",
-  "tipPauseText": "Продолжает матч."
+  "tipPauseText": "Продолжает матч.",
+  "updateReady": "Доступна версия {version}",
+  "updateNow": "Обновить",
+  "updateNews": "Что нового",
+  "updating": "Загрузка {version}…",
+  "updateFailed": "Не удалось установить обновление. Попробуйте снова."
 }

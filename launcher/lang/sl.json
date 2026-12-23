@@ -160,5 +160,10 @@
   "tipAuto": "Desni klik na sposobnost",
   "tipAutoText": "Enote jo uporabljajo same ali prenehajo.",
   "tipPause": "U med premorom",
-  "tipPauseText": "Nadaljuje tekmo."
+  "tipPauseText": "Nadaljuje tekmo.",
+  "updateReady": "Na voljo je različica {version}",
+  "updateNow": "Posodobi",
+  "updateNews": "Novosti",
+  "updating": "Prenašanje {version}…",
+  "updateFailed": "Posodobitve ni bilo mogoče namestiti. Poskusite znova."
 }

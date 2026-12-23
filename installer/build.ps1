@@ -19,6 +19,11 @@ $game = Resolve-Path "$ShieldBattery\game"
 $target = 'x86_64-pc-windows-msvc'
 $work = "$PSScriptRoot\build"
 $out = "$PSScriptRoot\out"
+# The menu compares its own version with the latest on GitHub, so both have to be right.
+$version = (Get-Content "$project\launcher\package.json" -Raw | ConvertFrom-Json).version
+if (-not (Select-String -Path "$PSScriptRoot\SmoothMotion.cs" -SimpleMatch "AssemblyFileVersion(`"$version.0`")" -Quiet)) {
+    throw "launcher\package.json says version $version, and installer\SmoothMotion.cs another."
+}
 $relay = Resolve-Path $RallyPoint
 # Built outside the project folder, which can be in a synced one.
 $link = "$relay\target\link"
@@ -68,7 +73,7 @@ $files = [ordered]@{
     'LICENSE-ShieldBattery.txt' = "$ShieldBattery\LICENSE"
     'THIRD-PARTY-LICENSES.txt' = "$work\THIRD-PARTY-LICENSES.txt"
 }
-foreach ($x in 'menu.mjs', 'menu.html', 'play.mjs', 'folder.mjs', 'maps.mjs', 'terrain.mjs', 'online.mjs', 'relay.mjs', 'campaign.mjs', 'mpq.mjs', 'package.json') { $files["launcher/$x"] = "$project\launcher\$x" }
+foreach ($x in 'menu.mjs', 'menu.html', 'play.mjs', 'folder.mjs', 'maps.mjs', 'terrain.mjs', 'online.mjs', 'relay.mjs', 'campaign.mjs', 'mpq.mjs', 'update.mjs', 'package.json') { $files["launcher/$x"] = "$project\launcher\$x" }
 foreach ($x in Get-ChildItem "$project\launcher\lang" -Filter *.json) { $files["launcher/lang/$($x.Name)"] = $x.FullName }
 foreach ($x in Get-ChildItem "$game\files\fonts\dynamic" -File) { $files["fonts/$($x.Name)"] = $x.FullName }
 $modules = (Resolve-Path $NodeModules).Path

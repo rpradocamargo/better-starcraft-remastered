@@ -160,5 +160,10 @@
   "tipAuto": "Regsklik op ’n vermoë",
   "tipAutoText": "Eenhede gebruik dit vanself, of hou op daarmee.",
   "tipPause": "U tydens ’n pouse",
-  "tipPauseText": "Hervat die wedstryd."
+  "tipPauseText": "Hervat die wedstryd.",
+  "updateReady": "{version} is beskikbaar",
+  "updateNow": "Werk by",
+  "updateNews": "Wat is nuut",
+  "updating": "Laai {version} af…",
+  "updateFailed": "Die opdatering kon nie geïnstalleer word nie. Probeer weer."
 }

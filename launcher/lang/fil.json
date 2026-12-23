@@ -160,5 +160,10 @@
   "tipAuto": "Right click sa isang kakayahan",
   "tipAutoText": "Kusa itong ginagamit ng mga unit, o itinitigil.",
   "tipPause": "U habang naka-pause",
-  "tipPauseText": "Ipinagpapatuloy ang laban."
+  "tipPauseText": "Ipinagpapatuloy ang laban.",
+  "updateReady": "Available na ang bersyong {version}",
+  "updateNow": "I-update",
+  "updateNews": "Ano ang bago",
+  "updating": "Dina-download ang {version}…",
+  "updateFailed": "Hindi ma-install ang update. Subukan ulit."
 }

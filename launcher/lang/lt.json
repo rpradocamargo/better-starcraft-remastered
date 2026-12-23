@@ -160,5 +160,10 @@
   "tipAuto": "Dešinysis spustelėjimas ant gebėjimo",
   "tipAutoText": "Vienetai jį naudoja patys arba liaujasi.",
   "tipPause": "U per pauzę",
-  "tipPauseText": "Tęsia mačą."
+  "tipPauseText": "Tęsia mačą.",
+  "updateReady": "Galima {version} versija",
+  "updateNow": "Atnaujinti",
+  "updateNews": "Kas naujo",
+  "updating": "Atsisiunčiama {version}…",
+  "updateFailed": "Naujinio įdiegti nepavyko. Bandykite dar kartą."
 }
