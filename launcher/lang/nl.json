@@ -156,9 +156,9 @@
   "restore": "Herstellen",
   "close": "Sluiten",
   "idleHint": "Selecteert de dichtstbijzijnde. Houd Ctrl ingedrukt voor allemaal.",
-  "armyHint": "Druk twee keer om naar je oudste eenheid te gaan.",
+  "armyHint": "Druk twee keer om naar de eenheid te gaan die het laatst heeft gevochten.",
   "tipAuto": "Rechtsklik op een vaardigheid",
   "tipAutoText": "Eenheden gebruiken die vanzelf, of stoppen ermee.",
-  "tipPause": "E tijdens een pauze",
+  "tipPause": "U tijdens een pauze",
   "tipPauseText": "Hervat de wedstrijd."
 }

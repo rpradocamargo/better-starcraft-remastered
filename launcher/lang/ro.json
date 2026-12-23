@@ -156,9 +156,9 @@
   "restore": "Restabilește",
   "close": "Închide",
   "idleHint": "Îl selectează pe cel mai apropiat. Ține apăsat Ctrl pentru toți.",
-  "armyHint": "Apasă de două ori ca să ajungi la cea mai veche unitate.",
+  "armyHint": "Apasă de două ori ca să ajungi la ultima unitate care a luptat.",
   "tipAuto": "Clic dreapta pe o abilitate",
   "tipAutoText": "Unitățile o folosesc singure sau se opresc.",
-  "tipPause": "E în pauză",
+  "tipPause": "U în pauză",
   "tipPauseText": "Reia meciul."
 }

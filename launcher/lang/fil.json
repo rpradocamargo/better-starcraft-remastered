@@ -156,9 +156,9 @@
   "restore": "Ibalik",
   "close": "Isara",
   "idleHint": "Pinipili ang pinakamalapit. Pindutin nang matagal ang Ctrl para sa lahat.",
-  "armyHint": "Pindutin nang dalawang beses para pumunta sa pinakamatanda mong unit.",
+  "armyHint": "Pindutin nang dalawang beses para pumunta sa unit na huling lumaban.",
   "tipAuto": "Right click sa isang kakayahan",
   "tipAutoText": "Kusa itong ginagamit ng mga unit, o itinitigil.",
-  "tipPause": "E habang naka-pause",
+  "tipPause": "U habang naka-pause",
   "tipPauseText": "Ipinagpapatuloy ang laban."
 }

@@ -156,9 +156,9 @@
   "restore": "Rejesha",
   "close": "Funga",
   "idleHint": "Huchagua aliye karibu zaidi. Shikilia Ctrl kuwachagua wote.",
-  "armyHint": "Bonyeza mara mbili kwenda kwa kikosi chako cha zamani zaidi.",
+  "armyHint": "Bonyeza mara mbili kwenda kwa kikosi kilichopigana mwisho.",
   "tipAuto": "Bofya kulia kwenye uwezo",
   "tipAutoText": "Vikosi huutumia vyenyewe, au huacha.",
-  "tipPause": "E wakati wa kusitisha",
+  "tipPause": "U wakati wa kusitisha",
   "tipPauseText": "Huendeleza mechi."
 }

@@ -156,9 +156,9 @@
   "restore": "Restaura",
   "close": "Tanca",
   "idleHint": "Selecciona el més proper. Mantén premuda Ctrl per seleccionar-los tots.",
-  "armyHint": "Prem-la dues vegades per anar a la teva unitat més antiga.",
+  "armyHint": "Prem-la dues vegades per anar a l'última unitat que ha combatut.",
   "tipAuto": "Clic dret en una habilitat",
   "tipAutoText": "Les unitats la fan servir soles, o deixen de fer-ho.",
-  "tipPause": "E durant la pausa",
+  "tipPause": "U durant la pausa",
   "tipPauseText": "Reprèn la partida."
 }

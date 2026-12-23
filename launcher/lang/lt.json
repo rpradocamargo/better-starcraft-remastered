@@ -156,9 +156,9 @@
   "restore": "Atkurti",
   "close": "Uždaryti",
   "idleHint": "Pasirenka artimiausią. Laikykite Ctrl, kad pasirinktumėte visus.",
-  "armyHint": "Paspauskite du kartus, kad pereitumėte prie seniausio vieneto.",
+  "armyHint": "Paspauskite du kartus, kad pereitumėte prie paskutinio kovojusio vieneto.",
   "tipAuto": "Dešinysis spustelėjimas ant gebėjimo",
   "tipAutoText": "Vienetai jį naudoja patys arba liaujasi.",
-  "tipPause": "E per pauzę",
+  "tipPause": "U per pauzę",
   "tipPauseText": "Tęsia mačą."
 }

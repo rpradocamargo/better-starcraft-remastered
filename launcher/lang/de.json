@@ -156,9 +156,9 @@
   "restore": "Wiederherstellen",
   "close": "Schließen",
   "idleHint": "Wählt den nächsten aus. Mit gedrückter Ctrl-Taste alle.",
-  "armyHint": "Zweimal drücken, um zur ältesten Einheit zu springen.",
+  "armyHint": "Zweimal drücken, um zur Einheit zu springen, die zuletzt gekämpft hat.",
   "tipAuto": "Rechtsklick auf eine Fähigkeit",
   "tipAutoText": "Einheiten setzen sie selbst ein oder hören damit auf.",
-  "tipPause": "E in der Pause",
+  "tipPause": "U in der Pause",
   "tipPauseText": "Setzt das Spiel fort."
 }

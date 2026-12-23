@@ -156,9 +156,9 @@
   "restore": "Herstel",
   "close": "Maak toe",
   "idleHint": "Kies die naaste een. Hou Ctrl in vir almal.",
-  "armyHint": "Druk twee keer om na jou oudste eenheid te gaan.",
+  "armyHint": "Druk twee keer om na die eenheid te gaan wat laaste geveg het.",
   "tipAuto": "Regsklik op ’n vermoë",
   "tipAutoText": "Eenhede gebruik dit vanself, of hou op daarmee.",
-  "tipPause": "E tydens ’n pouse",
+  "tipPause": "U tydens ’n pouse",
   "tipPauseText": "Hervat die wedstryd."
 }

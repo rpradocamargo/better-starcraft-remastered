@@ -35,7 +35,7 @@ The menu finds StarCraft by itself, and lets you choose the folder if it can't. 
 
 **Smooth motion.** StarCraft moves units about 24 times a second, scrolls 64 times a second and changes the picture of the gas about 12 times a second. The mod draws every frame part of the way between those steps. Game speed and rules stay the same. It follows your monitor, or a limit you choose.
 
-**Smooth pictures.** Units, gas, storms, burning and bleeding buildings get pictures in between the ones StarCraft has, made on your computer from the game's own. Units turn through every angle, flying units hover evenly, and unit portraits and progress bars move every frame.
+**Smooth pictures.** Units, gas, storms, burning and bleeding buildings get pictures in between the ones StarCraft has, made on your computer from the game's own. Units turn through every angle, flying units hover evenly, and unit portraits, progress bars and the alerts on the minimap move every frame.
 
 **Light.** Shots, explosions, lasers and spells light up the ground and the units around them. So do pylons, buildings that are warped in, and the sparks of an SCV at work.
 
@@ -43,7 +43,7 @@ The menu finds StarCraft by itself, and lets you choose the folder if it can't. 
 
 **Orders in a queue.** Hold Shift to queue moves, attacks, buildings, sieging and more. Buildings to come are shown see-through with numbers, and lines show where units will go. A worker takes new orders for later while it is building, and a right click without Shift cancels the buildings to come and gives their cost back. Buildings to come can't overlap.
 
-**Buildings in the dark.** Order a building where nobody has looked yet. The worker goes there and starts it, or calls it off and gives the cost back if something is in the way. Your own units on the spot step aside.
+**Buildings in the dark.** Order a building where nobody has looked yet. The worker goes there and starts it, or calls it off and gives the cost back if something is in the way. Your own units on the spot step aside. Terran buildings land there in the same way.
 
 **Work that goes on by itself.** SCVs repair what is damaged near them, Shield Batteries recharge units, and Carriers and Reavers make their Interceptors and Scarabs, until you right-click that button. Lights running round the button show that it is on, and quiet corners that it is off.
 
@@ -69,7 +69,7 @@ The menu finds StarCraft by itself, and lets you choose the folder if it can't. 
 
 **Upgrades in a queue.** A building takes up to five upgrades and technologies, one after another. The next level of an upgrade can be ordered once the one before it is done. With several buildings selected, all that can still be researched is shown, and goes to one that is free.
 
-**Smaller things.** The mouse wheel zooms. New workers mine when the rally point is on minerals, and the first base starts with it there. A slider sets how fast the mouse scrolls the map at the edges of the screen. One key selects the nearest idle worker, or all of them with Ctrl. Another selects the whole army, and goes to your oldest unit when pressed twice. The two counters over the minimap do the same. There is no limit to pauses, E resumes, and Esc in the countdown cancels the match. The unit keys can be StarCraft II's. A Defiler's Consume can give energy by the cost of the unit eaten.
+**Smaller things.** The mouse wheel zooms. New workers mine when the rally point is on minerals, and the first base starts with it there. A slider sets how fast the mouse scrolls the map at the edges of the screen. One key selects the nearest idle worker, or all of them with Ctrl. Another selects the whole army, and goes to the unit that fought last when pressed twice. The two counters over the minimap do the same. There is no limit to pauses, U resumes, and Esc in the countdown cancels the match. The loading screen shows a land like the one of the map. The unit keys can be StarCraft II's. A Defiler's Consume can give energy by the cost of the unit eaten.
 
 **Test mode.** A window in the match with free resources, quick building, training and upgrades, the whole map and more, to try things out.
 
@@ -144,6 +144,7 @@ The mod is a fork of [ShieldBattery](https://github.com/ShieldBattery/ShieldBatt
 | --- | --- |
 | `launcher/` | The menu, and the program that starts a match |
 | `link/` | Connects the players' PCs for online matches, with [iroh](https://github.com/n0-computer/iroh) |
+| `art/` | What paints the lands behind the loading screen |
 | `patches/` | The changes to ShieldBattery's game module, and to its relay |
 | `installer/` | The installer |
 

@@ -156,9 +156,9 @@
   "restore": "Taasta",
   "close": "Sulge",
   "idleHint": "Valib lähima. Kõigi valimiseks hoia all Ctrl-klahvi.",
-  "armyHint": "Vajuta kaks korda, et liikuda vanima üksuse juurde.",
+  "armyHint": "Vajuta kaks korda, et liikuda viimati võidelnud üksuse juurde.",
   "tipAuto": "Paremklõps võimel",
   "tipAutoText": "Üksused kasutavad seda ise või lõpetavad selle.",
-  "tipPause": "E pausi ajal",
+  "tipPause": "U pausi ajal",
   "tipPauseText": "Jätkab matši."
 }

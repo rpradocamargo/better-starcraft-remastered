@@ -156,9 +156,9 @@
   "restore": "Vrati",
   "close": "Zatvori",
   "idleHint": "Odabire najbližeg. Držite Ctrl za sve.",
-  "armyHint": "Pritisnite dvaput za prelazak na najstariju jedinicu.",
+  "armyHint": "Pritisnite dvaput za prelazak na jedinicu koja se posljednja borila.",
   "tipAuto": "Desni klik na sposobnost",
   "tipAutoText": "Jedinice je koriste same ili prestaju.",
-  "tipPause": "E tijekom pauze",
+  "tipPause": "U tijekom pauze",
   "tipPauseText": "Nastavlja meč."
 }

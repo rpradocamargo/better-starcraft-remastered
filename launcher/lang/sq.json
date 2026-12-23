@@ -156,9 +156,9 @@
   "restore": "Rikthe",
   "close": "Mbyll",
   "idleHint": "Zgjedh më të afërtin. Mbani shtypur Ctrl për të gjithë.",
-  "armyHint": "Shtypeni dy herë për të shkuar te njësia juaj më e vjetër.",
+  "armyHint": "Shtypeni dy herë për të shkuar te njësia që luftoi e fundit.",
   "tipAuto": "Klik i djathtë mbi një aftësi",
   "tipAutoText": "Njësitë e përdorin vetë ose ndalojnë.",
-  "tipPause": "E gjatë pauzës",
+  "tipPause": "U gjatë pauzës",
   "tipPauseText": "Vazhdon ndeshjen."
 }

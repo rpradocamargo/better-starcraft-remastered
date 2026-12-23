@@ -156,9 +156,9 @@
   "restore": "Obnovi",
   "close": "Zapri",
   "idleHint": "Izbere najbližjega. Za vse držite Ctrl.",
-  "armyHint": "Pritisnite dvakrat, da greste k najstarejši enoti.",
+  "armyHint": "Pritisnite dvakrat, da greste k enoti, ki se je zadnja borila.",
   "tipAuto": "Desni klik na sposobnost",
   "tipAutoText": "Enote jo uporabljajo same ali prenehajo.",
-  "tipPause": "E med premorom",
+  "tipPause": "U med premorom",
   "tipPauseText": "Nadaljuje tekmo."
 }

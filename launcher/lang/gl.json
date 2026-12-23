@@ -156,9 +156,9 @@
   "restore": "Restaurar",
   "close": "Pechar",
   "idleHint": "Selecciona o máis próximo. Mantén premido Ctrl para seleccionalos todos.",
-  "armyHint": "Prémea dúas veces para ir á túa unidade máis antiga.",
+  "armyHint": "Prémea dúas veces para ir á última unidade que combateu.",
   "tipAuto": "Clic dereito nunha habilidade",
   "tipAutoText": "As unidades úsana soas ou deixan de facelo.",
-  "tipPause": "E durante a pausa",
+  "tipPause": "U durante a pausa",
   "tipPauseText": "Continúa a partida."
 }

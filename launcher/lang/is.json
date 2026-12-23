@@ -156,9 +156,9 @@
   "restore": "Endurheimta",
   "close": "Loka",
   "idleHint": "Velur þann næsta. Haltu Ctrl inni til að velja alla.",
-  "armyHint": "Ýttu tvisvar til að fara að elstu einingunni þinni.",
+  "armyHint": "Ýttu tvisvar til að fara að einingunni sem barðist síðast.",
   "tipAuto": "Hægrismellur á hæfileika",
   "tipAutoText": "Einingar nota hann sjálfar eða hætta því.",
-  "tipPause": "E í hléi",
+  "tipPause": "U í hléi",
   "tipPauseText": "Heldur leiknum áfram."
 }

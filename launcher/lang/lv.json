@@ -156,9 +156,9 @@
   "restore": "Atjaunot",
   "close": "Aizvērt",
   "idleHint": "Atlasa tuvāko. Turiet Ctrl, lai atlasītu visus.",
-  "armyHint": "Nospiediet divreiz, lai dotos pie vecākās vienības.",
+  "armyHint": "Nospiediet divreiz, lai dotos pie vienības, kas cīnījās pēdējā.",
   "tipAuto": "Labais klikšķis uz spējas",
   "tipAutoText": "Vienības to lieto pašas vai pārtrauc.",
-  "tipPause": "E pauzes laikā",
+  "tipPause": "U pauzes laikā",
   "tipPauseText": "Turpina maču."
 }

@@ -156,9 +156,9 @@
   "restore": "Khôi phục",
   "close": "Đóng",
   "idleHint": "Chọn đơn vị gần nhất. Giữ Ctrl để chọn tất cả.",
-  "armyHint": "Nhấn hai lần để đến đơn vị lâu đời nhất của bạn.",
+  "armyHint": "Nhấn hai lần để đến đơn vị giao tranh gần đây nhất.",
   "tipAuto": "Nhấp chuột phải vào kỹ năng",
   "tipAutoText": "Đơn vị tự dùng kỹ năng đó, hoặc ngừng dùng.",
-  "tipPause": "E khi tạm dừng",
+  "tipPause": "U khi tạm dừng",
   "tipPauseText": "Tiếp tục trận đấu."
 }

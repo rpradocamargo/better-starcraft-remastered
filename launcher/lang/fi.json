@@ -156,9 +156,9 @@
   "restore": "Palauta",
   "close": "Sulje",
   "idleHint": "Valitsee lähimmän. Valitse kaikki pitämällä Ctrl pohjassa.",
-  "armyHint": "Siirry vanhimpaan yksikköösi painamalla kahdesti.",
+  "armyHint": "Siirry viimeksi taistelleeseen yksikköön painamalla kahdesti.",
   "tipAuto": "Kykyä oikealla painikkeella",
   "tipAutoText": "Yksiköt käyttävät sitä itse tai lopettavat käytön.",
-  "tipPause": "E tauon aikana",
+  "tipPause": "U tauon aikana",
   "tipPauseText": "Jatkaa ottelua."
 }

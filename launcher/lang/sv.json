@@ -156,9 +156,9 @@
   "restore": "Återställ",
   "close": "Stäng",
   "idleHint": "Väljer den närmaste. Håll ned Ctrl för att välja alla.",
-  "armyHint": "Tryck två gånger för att gå till din äldsta enhet.",
+  "armyHint": "Tryck två gånger för att gå till enheten som stred senast.",
   "tipAuto": "Högerklick på en förmåga",
   "tipAutoText": "Enheterna använder den själva, eller slutar.",
-  "tipPause": "E under paus",
+  "tipPause": "U under paus",
   "tipPauseText": "Återupptar matchen."
 }

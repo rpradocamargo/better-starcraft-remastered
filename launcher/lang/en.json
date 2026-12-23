@@ -156,9 +156,9 @@
   "restore": "Restore",
   "close": "Close",
   "idleHint": "Selects the nearest one. Hold Ctrl for all of them.",
-  "armyHint": "Press it twice to go to your oldest unit.",
+  "armyHint": "Press it twice to go to the unit that fought last.",
   "tipAuto": "Right click on an ability",
   "tipAutoText": "Units use it on their own, or stop doing so.",
-  "tipPause": "E while paused",
+  "tipPause": "U while paused",
   "tipPauseText": "Resumes the match."
 }

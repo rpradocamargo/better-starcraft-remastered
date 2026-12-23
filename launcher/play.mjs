@@ -11,6 +11,7 @@ import stimpack from '@shieldbattery/stimpack'
 import { WebSocketServer } from 'ws'
 
 import { findStarcraft } from './folder.mjs'
+import { terrainOf } from './maps.mjs'
 
 const { launch, terminate, waitForExit } = stimpack
 
@@ -211,7 +212,7 @@ const setup = {
     name: opt['map-name'] ?? session?.mapName ?? path.parse(mapPath).name.replace(/^\(\d\)\s*/, ''),
     description: '',
     mapData: {
-      height: 128, width: 128, umsSlots: 8, slots: 8, tileset: 0, isEud: false,
+      height: 128, width: 128, umsSlots: 8, slots: 8, tileset: terrainOf(mapPath), isEud: false,
       umsForces: mission ? [{ players: slots.map(x => ({ id: x.playerId, race: x.race })) }] : [],
     },
     imageVersion: 0,

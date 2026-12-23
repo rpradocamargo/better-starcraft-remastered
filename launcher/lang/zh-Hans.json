@@ -156,9 +156,9 @@
   "restore": "还原",
   "close": "关闭",
   "idleHint": "选择最近的一个。按住 Ctrl 可全选。",
-  "armyHint": "按两次可跳到你最早的单位。",
+  "armyHint": "按两次可跳到最近参战的单位。",
   "tipAuto": "右键单击技能",
   "tipAutoText": "让单位自动使用该技能，或停止自动使用。",
-  "tipPause": "暂停时按 E",
+  "tipPause": "暂停时按 U",
   "tipPauseText": "继续对战。"
 }

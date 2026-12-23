@@ -156,9 +156,9 @@
   "restore": "Gjenopprett",
   "close": "Lukk",
   "idleHint": "Velger den nærmeste. Hold inne Ctrl for å velge alle.",
-  "armyHint": "Trykk to ganger for å gå til den eldste enheten din.",
+  "armyHint": "Trykk to ganger for å gå til enheten som kjempet sist.",
   "tipAuto": "Høyreklikk på en evne",
   "tipAutoText": "Enhetene bruker den selv, eller slutter med det.",
-  "tipPause": "E under pause",
+  "tipPause": "U under pause",
   "tipPauseText": "Fortsetter kampen."
 }

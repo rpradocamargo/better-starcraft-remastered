@@ -156,9 +156,9 @@
   "restore": "이전 크기로",
   "close": "닫기",
   "idleHint": "가장 가까운 하나를 선택합니다. Ctrl을 누르고 있으면 모두 선택합니다.",
-  "armyHint": "두 번 누르면 가장 오래된 유닛으로 이동합니다.",
+  "armyHint": "두 번 누르면 마지막으로 전투한 유닛으로 이동합니다.",
   "tipAuto": "능력 오른쪽 클릭",
   "tipAutoText": "유닛이 알아서 사용하게 하거나 멈춥니다.",
-  "tipPause": "일시 정지 중 E",
+  "tipPause": "일시 정지 중 U",
   "tipPauseText": "경기를 재개합니다."
 }

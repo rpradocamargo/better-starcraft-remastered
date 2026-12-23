@@ -202,3 +202,9 @@ export function describeMap(file) {
     return { starts: [], resources: [] }
   }
 }
+
+/** The number that the game has for the terrain of a map; that of space for a map that can't be read. */
+export function terrainOf(file) {
+  const found = TERRAINS.indexOf(describeMap(file).terrain)
+  return found < 0 ? TERRAINS.indexOf('space') : found
+}

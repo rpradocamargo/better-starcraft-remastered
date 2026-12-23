@@ -156,9 +156,9 @@
   "restore": "Előző méret",
   "close": "Bezárás",
   "idleHint": "A legközelebbit jelöli ki. Az összeshez tartsd lenyomva a Ctrl billentyűt.",
-  "armyHint": "Nyomd meg kétszer, hogy a legrégebbi egységedhez ugorj.",
+  "armyHint": "Nyomd meg kétszer, hogy a legutóbb harcoló egységhez ugorj.",
   "tipAuto": "Jobb klikk egy képességre",
   "tipAutoText": "Az egységek maguktól használják, vagy abbahagyják.",
-  "tipPause": "E szünet közben",
+  "tipPause": "U szünet közben",
   "tipPauseText": "Folytatja a meccset."
 }

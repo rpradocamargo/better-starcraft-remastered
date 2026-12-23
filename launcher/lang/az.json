@@ -156,9 +156,9 @@
   "restore": "Bərpa et",
   "close": "Bağla",
   "idleHint": "Ən yaxındakını seçir. Hamısı üçün Ctrl düyməsini basılı saxlayın.",
-  "armyHint": "Ən köhnə vahidinizə keçmək üçün iki dəfə basın.",
+  "armyHint": "Sonuncu döyüşmüş vahidə keçmək üçün iki dəfə basın.",
   "tipAuto": "Bacarığa sağ klik",
   "tipAutoText": "Vahidlər onu özləri istifadə edir və ya dayandırır.",
-  "tipPause": "Fasilədə E",
+  "tipPause": "Fasilədə U",
   "tipPauseText": "Oyunu davam etdirir."
 }

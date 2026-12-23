@@ -156,9 +156,9 @@
   "restore": "Obnoviť",
   "close": "Zavrieť",
   "idleHint": "Vyberie najbližšieho. Podržaním Ctrl vyberiete všetkých.",
-  "armyHint": "Dvojitým stlačením prejdete na najstaršiu jednotku.",
+  "armyHint": "Dvojitým stlačením prejdete na jednotku, ktorá bojovala naposledy.",
   "tipAuto": "Pravý klik na schopnosť",
   "tipAutoText": "Jednotky ju používajú samy alebo prestanú.",
-  "tipPause": "E počas pauzy",
+  "tipPause": "U počas pauzy",
   "tipPauseText": "Pokračuje v zápase."
 }

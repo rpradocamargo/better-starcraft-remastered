@@ -156,9 +156,9 @@
   "restore": "Önceki boyut",
   "close": "Kapat",
   "idleHint": "En yakındakini seçer. Hepsi için Ctrl tuşunu basılı tutun.",
-  "armyHint": "En eski biriminize gitmek için iki kez basın.",
+  "armyHint": "En son savaşan birime gitmek için iki kez basın.",
   "tipAuto": "Bir yeteneğe sağ tık",
   "tipAutoText": "Birimler onu kendiliğinden kullanır veya bırakır.",
-  "tipPause": "Duraklatmada E",
+  "tipPause": "Duraklatmada U",
   "tipPauseText": "Maçı sürdürür."
 }

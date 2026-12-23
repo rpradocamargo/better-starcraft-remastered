@@ -156,9 +156,9 @@
   "restore": "Pulihkan",
   "close": "Tutup",
   "idleHint": "Memilih yang terdekat. Tahan Ctrl untuk memilih semuanya.",
-  "armyHint": "Tekan dua kali untuk menuju unit tertua Anda.",
+  "armyHint": "Tekan dua kali untuk menuju unit yang terakhir bertempur.",
   "tipAuto": "Klik kanan pada kemampuan",
   "tipAutoText": "Unit memakainya sendiri, atau berhenti memakainya.",
-  "tipPause": "E saat jeda",
+  "tipPause": "U saat jeda",
   "tipPauseText": "Melanjutkan pertandingan."
 }

@@ -156,9 +156,9 @@
   "restore": "Gendan",
   "close": "Luk",
   "idleHint": "Vælger den nærmeste. Hold Ctrl nede for at vælge alle.",
-  "armyHint": "Tryk to gange for at gå til din ældste enhed.",
+  "armyHint": "Tryk to gange for at gå til den enhed, der kæmpede sidst.",
   "tipAuto": "Højreklik på en evne",
   "tipAutoText": "Enhederne bruger den selv eller holder op med det.",
-  "tipPause": "E under pause",
+  "tipPause": "U under pause",
   "tipPauseText": "Genoptager kampen."
 }

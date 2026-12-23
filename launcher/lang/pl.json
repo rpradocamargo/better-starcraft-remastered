@@ -156,9 +156,9 @@
   "restore": "Przywróć",
   "close": "Zamknij",
   "idleHint": "Zaznacza najbliższego. Przytrzymaj Ctrl, aby zaznaczyć wszystkich.",
-  "armyHint": "Naciśnij dwa razy, aby przejść do najstarszej jednostki.",
+  "armyHint": "Naciśnij dwa razy, aby przejść do jednostki, która walczyła jako ostatnia.",
   "tipAuto": "Prawy klik na zdolności",
   "tipAutoText": "Jednostki używają jej same albo przestają.",
-  "tipPause": "E podczas pauzy",
+  "tipPause": "U podczas pauzy",
   "tipPauseText": "Wznawia mecz."
 }
