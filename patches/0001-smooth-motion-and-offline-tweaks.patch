@@ -28121,10 +28121,10 @@ index 0000000..942766b
 +}
 diff --git a/game/src/bw_scr/offline_tweaks.rs b/game/src/bw_scr/offline_tweaks.rs
 new file mode 100644
-index 0000000..8fbd9bc
+index 0000000..aa4d2e4
 --- /dev/null
 +++ b/game/src/bw_scr/offline_tweaks.rs
-@@ -0,0 +1,2305 @@
+@@ -0,0 +1,2312 @@
 +//! Changes to how StarCraft plays, for matches against the computer on this PC alone: selections
 +//! and control groups of any size, keys that select every idle worker or the whole army, and a
 +//! Consume that gives a Defiler energy by what the eaten unit is worth. Several buildings can be
@@ -28145,6 +28145,7 @@ index 0000000..8fbd9bc
 +mod cards;
 +mod combat;
 +pub(super) mod debug_tools;
++mod flyers;
 +pub(super) mod gaps;
 +mod held_key;
 +mod holds;
@@ -28295,6 +28296,9 @@ index 0000000..8fbd9bc
 +    /// The selection is being changed by this module.
 +    selecting: AtomicBool,
 +    in_step: AtomicBool,
++    /// Whether this step has yet to show the flyers over high ground, which the game hides again in
++    /// every one before its units act.
++    flyers_unseen: AtomicBool,
 +    /// The first letter of each of the game's texts, which is a button's key.
 +    keys: Mutex<Vec<u8>>,
 +    /// Which of the game's texts is the first of `texts::PLAIN`, or 0 if they aren't there.
@@ -28475,6 +28479,7 @@ index 0000000..8fbd9bc
 +            sending: AtomicBool::new(false),
 +            selecting: AtomicBool::new(false),
 +            in_step: AtomicBool::new(false),
++            flyers_unseen: AtomicBool::new(false),
 +            keys: Mutex::new(Vec::new()),
 +            added_texts: AtomicU16::new(0),
 +            plain_buttons: Mutex::new(Vec::new()),
@@ -30111,6 +30116,7 @@ index 0000000..8fbd9bc
 +            self.attack_sooner();
 +            let tweaks = &self.offline_tweaks;
 +            tweaks.in_step.store(true, Ordering::Relaxed);
++            tweaks.flyers_unseen.store(true, Ordering::Relaxed);
 +            let player = self.tweaked_player();
 +            let paused = player.map(|x| (x, self.pause_training(x)));
 +            let result = step();
@@ -30119,6 +30125,7 @@ index 0000000..8fbd9bc
 +            }
 +            tweaks.in_step.store(false, Ordering::Relaxed);
 +            self.face_the_way();
++            self.see_flyers();
 +            self.scale_consume();
 +            if self.tweaked_player().is_some() {
 +                self.run_rallies(self.local_unique_player_id.resolve() as u8);
@@ -32367,6 +32374,149 @@ index 0000000..475f88c
 +        }
 +    }
 +}
+diff --git a/game/src/bw_scr/offline_tweaks/flyers.rs b/game/src/bw_scr/offline_tweaks/flyers.rs
+new file mode 100644
+index 0000000..77cd4c1
+--- /dev/null
++++ b/game/src/bw_scr/offline_tweaks/flyers.rs
+@@ -0,0 +1,137 @@
++//! Flyers that are seen whatever the ground under them is like, as in StarCraft II.
++//!
++//! In StarCraft what is on the ground doesn't see up a cliff, and nor does it see what flies up
++//! there: a Spore Colony below lets a Science Vessel over the edge do as it likes, near as it is.
++//! Every player's units see flyers here, so that it helps nobody more than the others. Cloaked
++//! ones still have to be detected.
++
++use bw_dat::{Game, Unit, UnitId, unit, upgrade};
++
++use crate::bw::Bw;
++use crate::bw_scr::BwScr;
++
++/// Players that own units of their own in a match.
++const PLAYERS: u8 = 8;
++const TILE: i32 = 32;
++/// How many tiles a blind unit sees.
++const BLIND: i32 = 2;
++
++/// Something that looks around.
++struct Eye {
++    at: (i32, i32),
++    /// In pixels.
++    sight: i32,
++    /// A bit for each player that sees what it does.
++    players: u8,
++}
++
++/// Which upgrade makes the unit see further, and how far it sees then, in tiles.
++fn better_sight(id: UnitId) -> Option<(bw_dat::UpgradeId, i32)> {
++    Some(match id {
++        unit::GHOST => (upgrade::OCULAR_IMPLANTS, 11),
++        unit::OVERLORD => (upgrade::ANTENNAE, 11),
++        unit::OBSERVER => (upgrade::SENSOR_ARRAY, 11),
++        unit::SCOUT => (upgrade::APIAL_SENSORS, 10),
++        _ => return None,
++    })
++}
++
++/// The players that see what is at `at`. `eyes` go from left to right, and none sees further than
++/// `furthest`.
++fn seen_by(eyes: &[Eye], furthest: i32, at: (i32, i32)) -> u8 {
++    let first = eyes.partition_point(|x| x.at.0 < at.0 - furthest);
++    eyes[first..]
++        .iter()
++        .take_while(|x| x.at.0 <= at.0 + furthest)
++        .filter(|x| {
++            let (dx, dy) = (x.at.0 - at.0, x.at.1 - at.1);
++            dx * dx + dy * dy <= x.sight * x.sight
++        })
++        .fold(0, |all, x| all | x.players)
++}
++
++fn place(unit: Unit) -> (i32, i32) {
++    let at = unit.position();
++    (i32::from(at.x), i32::from(at.y))
++}
++
++impl BwScr {
++    /// Shows every player the flyers that their units are near enough to see.
++    pub(super) unsafe fn see_flyers(&self) {
++        unsafe {
++            #[cfg(debug_assertions)]
++            if std::env::var_os("SB_TEST_NO_FLYERS").is_some() {
++                return;
++            }
++            let game = Game::from_ptr(self.game());
++            let sprite_of = |x: Unit| (**x).flingy.sprite;
++            let there = |x: &Unit| !x.is_hidden() && !sprite_of(*x).is_null();
++            let flyers: Vec<Unit> = self
++                .active_units()
++                .filter(|x| x.is_air() && !x.id().is_subunit() && there(x))
++                .collect();
++            if flyers.is_empty() {
++                return;
++            }
++            let sees_for: [u8; PLAYERS as usize] = std::array::from_fn(|owner| {
++                (0..PLAYERS)
++                    .filter(|&x| x as usize == owner || game.shared_vision(owner as u8, x))
++                    .fold(0, |all, x| all | 1 << x)
++            });
++            let mut eyes: Vec<Eye> = self
++                .active_units()
++                .filter(|x| {
++                    x.player() < PLAYERS && x.is_completed() && !x.id().is_subunit() && there(x)
++                })
++                .map(|x| {
++                    let better = better_sight(x.id())
++                        .filter(|y| game.upgrade_level(x.player(), y.0) != 0)
++                        .map(|y| y.1);
++                    let tiles = match x.is_blind() {
++                        true => BLIND,
++                        false => better.unwrap_or(i32::from(x.id().sight_range())),
++                    };
++                    Eye {
++                        at: place(x),
++                        sight: tiles * TILE,
++                        players: sees_for[usize::from(x.player())],
++                    }
++                })
++                .collect();
++            eyes.sort_unstable_by_key(|x| x.at.0);
++            let furthest = eyes.iter().map(|x| x.sight).max().unwrap_or(0);
++            for flyer in flyers {
++                let seen = seen_by(&eyes, furthest, place(flyer));
++                (*sprite_of(flyer)).visibility_mask |= seen;
++                if let Some(part) = flyer.subunit_linked() {
++                    let sprite = sprite_of(part);
++                    if !sprite.is_null() {
++                        (*sprite).visibility_mask |= seen;
++                    }
++                }
++            }
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn flyers_are_seen_by_who_is_near() {
++        let eye = |x: i32, y: i32, tiles: i32, players: u8| Eye {
++            at: (x, y),
++            sight: tiles * TILE,
++            players,
++        };
++        let eyes = [eye(0, 0, 7, 1), eye(100, 0, 10, 2), eye(900, 0, 10, 4)];
++        let seen = |at| seen_by(&eyes, 320, at);
++        assert_eq!(seen((50, 0)), 3);
++        assert_eq!(seen((224, 0)), 3);
++        assert_eq!(seen((225, 0)), 2);
++        assert_eq!(seen((100, 321)), 0);
++        assert_eq!(seen((600, 0)), 4);
++        assert_eq!(seen_by(&[], 0, (0, 0)), 0);
++    }
++}
 diff --git a/game/src/bw_scr/offline_tweaks/gaps.rs b/game/src/bw_scr/offline_tweaks/gaps.rs
 new file mode 100644
 index 0000000..e234f9a
@@ -32922,16 +33072,18 @@ index 0000000..e468e23
 +}
 diff --git a/game/src/bw_scr/offline_tweaks/holds.rs b/game/src/bw_scr/offline_tweaks/holds.rs
 new file mode 100644
-index 0000000..48665b3
+index 0000000..ebbd50e
 --- /dev/null
 +++ b/game/src/bw_scr/offline_tweaks/holds.rs
-@@ -0,0 +1,320 @@
+@@ -0,0 +1,325 @@
 +//! What a building costs is taken when it is ordered, the way it is with StarCraft II's queued
 +//! ones, and given back if it is called off before it is put up.
 +//!
 +//! The game takes the cost itself, once the worker gets there. So it is lent back for just that:
 +//! while the worker does its order, and while the command to build is carried out, since the game
 +//! looks at what the player has then too. If the game took it, that was that.
++
++use std::sync::atomic::Ordering;
 +
 +use bw_dat::{Game, OrderId, Unit, UnitId, order};
 +
@@ -33132,10 +33284,13 @@ index 0000000..48665b3
 +        step: impl FnOnce(),
 +    ) {
 +        unsafe {
-+            if !self
-+                .offline_tweaks
-+                .in_step
-+                .load(std::sync::atomic::Ordering::Relaxed)
++            if self.offline_tweaks.flyers_unseen.load(Ordering::Relaxed) {
++                self.offline_tweaks
++                    .flyers_unseen
++                    .store(false, Ordering::Relaxed);
++                self.see_flyers();
++            }
++            if !self.offline_tweaks.in_step.load(Ordering::Relaxed)
 +                || Unit::from_ptr(unit).is_none_or(|x| !x.id().is_worker())
 +            {
 +                return step();
@@ -40421,10 +40576,10 @@ index 0000000..aaff1a5
 +}
 diff --git a/game/src/bw_scr/offline_tweaks/self_test_round.rs b/game/src/bw_scr/offline_tweaks/self_test_round.rs
 new file mode 100644
-index 0000000..0acb2f1
+index 0000000..743b595
 --- /dev/null
 +++ b/game/src/bw_scr/offline_tweaks/self_test_round.rs
-@@ -0,0 +1,817 @@
+@@ -0,0 +1,1042 @@
 +//! Matches that try out attacks given again and again, selections of several kinds with workers and
 +//! larvae in them, rally points, and what units do by themselves next to a Shield Battery.
 +
@@ -40453,6 +40608,7 @@ index 0000000..0acb2f1
 +            | "pause"
 +            | "ctrl"
 +            | "drift"
++            | "guards"
 +    )
 +}
 +
@@ -41235,6 +41391,230 @@ index 0000000..0acb2f1
 +                        130 => post([key(0x75), vec![Event::Wait { ms: 90 }], key(0x75)].concat()),
 +                        145 => tell("the army, twice"),
 +                        _ => (),
++                    }
++                }
++                // What defends by itself against flyers, the player's own and the computer's: at some
++                // distances, against each kind, flying past, and after growing from a colony.
++                "guards" => {
++                    let of: usize = std::env::var("SB_TEST_OF")
++                        .ok()
++                        .and_then(|x| x.parse().ok())
++                        .unwrap_or(0);
++                    const EVERY: u32 = 160;
++                    // The guard, the flyer, how far off it is, and whether it flies past.
++                    let spore = unit::SPORE_COLONY;
++                    let vessel = unit::SCIENCE_VESSEL;
++                    let rounds: Vec<(UnitId, UnitId, i32, bool)> = match of {
++                        0 => [110, 170, 220, 250, 280, 310]
++                            .map(|x| (spore, vessel, x, false))
++                            .to_vec(),
++                        1 => vec![
++                            (spore, vessel, 0, false),
++                            (spore, vessel, 330, true),
++                            (unit::MISSILE_TURRET, vessel, 330, true),
++                            (unit::PHOTON_CANNON, vessel, 330, true),
++                            (unit::MISSILE_TURRET, vessel, 110, false),
++                            (unit::PHOTON_CANNON, vessel, 110, false),
++                        ],
++                        2 => [
++                            unit::OVERLORD,
++                            unit::DROPSHIP,
++                            unit::MUTALISK,
++                            unit::WRAITH,
++                            unit::VALKYRIE,
++                            unit::SHUTTLE,
++                        ]
++                        .map(|x| (spore, x, 110, false))
++                        .to_vec(),
++                        // Nobody here detects.
++                        5 => [unit::OBSERVER, unit::OBSERVER, unit::OBSERVER]
++                            .into_iter()
++                            .chain([unit::OVERLORD; 3])
++                            .map(|x| (unit::MARINE, x, 110, false))
++                            .collect(),
++                        6 => [unit::MARINE, unit::HYDRALISK, unit::DRAGOON]
++                            .into_iter()
++                            .flat_map(|x| {
++                                [(x, unit::OVERLORD, 110, false), (x, vessel, 110, false)]
++                            })
++                            .collect(),
++                        3 => vec![(spore, vessel, 110, false), (spore, vessel, 330, true)],
++                        _ => [110, 200, 110, 200, 110, 200]
++                            .map(|x| (spore, vessel, x, false))
++                            .to_vec(),
++                    };
++                    let Some(enemy) = self
++                        .active_units()
++                        .find(|x| x.player() != player && x.player() < 8 && x.id().is_worker())
++                        .map(|x| x.player())
++                    else {
++                        return;
++                    };
++                    #[derive(Clone, Copy)]
++                    struct Pair {
++                        guard: SelectedUnit,
++                        flyer: SelectedUnit,
++                        shots: u32,
++                        first: Option<u32>,
++                        cooldown: u8,
++                        nearest: i32,
++                        ids: (u16, u16, u8, i32, bool),
++                    }
++                    unsafe impl Send for Pair {}
++                    static PAIRS: Mutex<Vec<Pair>> = Mutex::new(Vec::new());
++                    // Colonies need some time to grow first.
++                    let grows = of == 3;
++                    let begin = if grows { 900 } else { 24 };
++                    if grows && frame == 24 {
++                        make(unit::EVOLUTION_CHAMBER, 230, 330);
++                        make(unit::CREEP_COLONY, 350, -250);
++                        make(unit::CREEP_COLONY, 350, 150);
++                    }
++                    if grows && matches!(frame, 60 | 80) {
++                        let colonies = own(unit::CREEP_COLONY);
++                        if let Some(x) = colonies.first() {
++                            select(vec![*x]);
++                            let [a, b] = unit::SPORE_COLONY.0.to_le_bytes();
++                            let morph = [0x35, a, b];
++                            (self.send_command)(morph.as_ptr(), morph.len());
++                        }
++                    }
++                    if grows && frame % 100 == 0 && frame < begin {
++                        for x in own(unit::SPORE_COLONY)
++                            .iter()
++                            .chain(&own(unit::CREEP_COLONY))
++                        {
++                            debug!(
++                                "Tweaks test: guards frame {frame}: grown {:?}, done {}, order {}",
++                                x.id(),
++                                x.is_completed(),
++                                x.order().0
++                            );
++                        }
++                    }
++                    if frame < begin {
++                        return;
++                    }
++                    let (round, at) = (((frame - begin) / EVERY) as usize, (frame - begin) % EVERY);
++                    let mut pairs = PAIRS.lock();
++                    for x in pairs.iter_mut() {
++                        if !x.guard.is_current() || !x.flyer.is_current() {
++                            continue;
++                        }
++                        let (guard, flyer) = (&*x.guard.unit(), &*x.flyer.unit());
++                        if guard.air_cooldown > x.cooldown {
++                            x.shots += 1;
++                            x.first.get_or_insert(at);
++                        }
++                        x.cooldown = guard.air_cooldown;
++                        if at == 2 {
++                            let fog = |unit: &bw::Unit| {
++                                let at = unit.flingy.position;
++                                let tile = at.y as usize / 32
++                                    * usize::from((*self.game()).map_width_tiles)
++                                    + at.x as usize / 32;
++                                self.map_tile_flags_slice(game).map(|x| x[tile])
++                            };
++                            debug!(
++                                "Tweaks test: guards {:?} tiles: guard {:x?}, flyer {:x?}",
++                                x.ids,
++                                fog(guard),
++                                fog(flyer)
++                            );
++                        }
++                        if at % 40 == 39 && x.shots == 0 {
++                            let game = &*self.game();
++                            let of = |unit: &bw::Unit| {
++                                let sprite = &*unit.flingy.sprite;
++                                let at = unit.flingy.position;
++                                (
++                                    (at.x, at.y),
++                                    sprite.visibility_mask,
++                                    sprite.flags,
++                                    unit.flags,
++                                    unit.detection_status,
++                                    unit.order,
++                                    (unit.order_state, unit.order_timer, unit.order_wait),
++                                )
++                            };
++                            debug!(
++                                "Tweaks test: guards {:?} silent at {at}, map {}x{}, guard {:x?}, \
++                                 flyer {:x?}, target {:?}, first {:?}",
++                                x.ids,
++                                game.map_width_tiles,
++                                game.map_height_tiles,
++                                of(guard),
++                                of(flyer),
++                                guard.order_target.unit,
++                                x.first,
++                            );
++                        }
++                        let by = |a: i16, b: i16| i32::from(a) - i32::from(b);
++                        let (a, b) = (guard.flingy.position, flyer.flingy.position);
++                        let apart = f64::from(by(a.x, b.x)).hypot(f64::from(by(a.y, b.y))) as i32;
++                        x.nearest = x.nearest.min(apart);
++                    }
++                    if at == EVERY - 1 {
++                        for x in pairs.drain(..) {
++                            debug!(
++                                "Tweaks test: guards {:?}: {} shots, first after {:?}, nearest {}, \
++                                 order {}, health {}",
++                                x.ids,
++                                x.shots,
++                                x.first,
++                                x.nearest,
++                                (*x.guard.unit()).order,
++                                (*x.flyer.unit()).flingy.hitpoints / 256
++                            );
++                        }
++                    }
++                    let Some(&(guard, flyer, away, past)) = rounds.get(round) else {
++                        return;
++                    };
++                    if at == 0 {
++                        let x = 350 + (round % 3) as i32 * 650;
++                        for (owner, y) in [(player, -250), (enemy, 450)] {
++                            let other = if owner == player { enemy } else { player };
++                            if grows && owner == enemy {
++                                continue;
++                            }
++                            let before: Vec<usize> =
++                                self.active_units().map(|x| *x as usize).collect();
++                            let y = if grows { [-250, 150][round] } else { y };
++                            let x = if grows { 350 } else { x };
++                            if !grows {
++                                make_for(guard, x, y, owner);
++                            }
++                            make_for(flyer, x + away, y, other);
++                            let new: Vec<Unit> = self
++                                .active_units()
++                                .filter(|x| !before.contains(&(**x as usize)))
++                                .collect();
++                            let here = near(x, y);
++                            let a = match grows {
++                                false => new.iter().copied().find(|x| x.id() == guard),
++                                true => own(guard).into_iter().min_by_key(|u| {
++                                    let at = u.position();
++                                    (i32::from(at.x) - here.0).abs()
++                                        + (i32::from(at.y) - here.1).abs()
++                                }),
++                            };
++                            let b = new.iter().copied().find(|x| x.id() == flyer);
++                            if let (Some(a), Some(b)) = (a, b) {
++                                if past {
++                                    self.order_now(b, order::MOVE, near(x - 330, y + 40));
++                                }
++                                pairs.push(Pair {
++                                    guard: SelectedUnit::of(*a),
++                                    flyer: SelectedUnit::of(*b),
++                                    shots: 0,
++                                    first: None,
++                                    cooldown: 0,
++                                    nearest: i32::MAX,
++                                    ids: (guard.0, flyer.0, owner, away, past),
++                                });
++                            }
++                        }
 +                    }
 +                }
 +                _ => (),

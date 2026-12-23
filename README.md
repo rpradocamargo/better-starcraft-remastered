@@ -65,6 +65,8 @@ The menu finds StarCraft by itself, and lets you choose the folder if it can't. 
 
 **Straighter ways, and room to walk.** Units take a short way around what is between them and their goal, and idle units of yours step aside for those that walk.
 
+**Flyers over cliffs.** In StarCraft, what stands on low ground can't see what flies over higher ground, so a Spore Colony lets a Science Vessel hover right next to it. Here every unit and building sees the flyers in its sight range, as in StarCraft II, and shoots them if it can. This goes for every player in the match. Cloaked ones still have to be detected.
+
 **One spell at a time.** With several casters or Comsat Stations selected, each use of a spell is cast by the nearest with enough energy. Use it again and the next one casts. When nobody has the energy, the spell can't be aimed and you are told so.
 
 **Units in a queue without supply.** Order units while supply is short, and they start when there is enough, those ordered first before the others. At 200 of 200 nothing more is queued.
@@ -89,7 +91,7 @@ There is nothing to set up in a router.
 
 Up to eight people can play. Everyone needs the same version of the mod and of StarCraft. The match runs through the host's PC, so the host's connection counts most, and the match ends for the others if the host turns the PC off. If Windows asks whether `link.exe` may use the network, it works with either answer in most homes; allowing it makes a direct connection likelier.
 
-Online, StarCraft's own rules apply to everyone. Selection without a limit, queued orders, your keys, the panel and smooth motion still work. Units in a queue without supply, paying when you order, faster turning, shorter ways and test mode are only for matches against the computer.
+Online, StarCraft's own rules apply to everyone. Selection without a limit, queued orders, your keys, the panel and smooth motion still work. Units in a queue without supply, paying when you order, faster turning, shorter ways, seeing flyers over cliffs and test mode are only for matches against the computer.
 
 The players' PCs connect to each other, so players can find out each other's internet address. Play with people you trust.
 
