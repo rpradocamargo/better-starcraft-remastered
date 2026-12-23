@@ -148,6 +148,7 @@
   "prepare": "Paruošti",
   "preparing": "Ruošiama…",
   "missionWon": "Laimėta",
+  "missionLocked": "Laimėk misiją, kad atrakintum kitą.",
   "campaignNote": "Misijos prasideda be instruktažų ir filmukų. Misijos viduryje išsaugoti negalima.",
   "campaignFailed": "Nepavyko nuskaityti misijų iš StarCraft. {error}",
   "cancelCountdown": "Esc – atšaukti",

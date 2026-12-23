@@ -8,7 +8,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { CAMPAIGNS, countRead, isReady, missionFile, packMissions } from './campaign.mjs'
+import { CAMPAIGNS, countRead, isReady, missionFile, openMissions, packMissions } from './campaign.mjs'
 import { SETTINGS_FILE, findStarcraft, isStarcraft, readJson, registry } from './folder.mjs'
 import { describeMap, readTiles } from './maps.mjs'
 import { codeOf, hashOf, nameOf, openRoom } from './online.mjs'
@@ -38,6 +38,10 @@ const DEFAULT_KEYS = { idleWorkers: 'F1', army: 'F6', subgroup: 'Tab', lastAlert
 // The missions made out of the player's own StarCraft, and which of them are won.
 const MISSIONS = path.join(ROOT, 'campaign')
 const PROGRESS_FILE = path.join(ROOT, 'campaign.json')
+const wonMissions = () => {
+  const { won } = readJson(PROGRESS_FILE)
+  return Array.isArray(won) ? won : []
+}
 const TOOLS = path.join(APP, 'online')
 const token = randomBytes(24).toString('hex')
 
@@ -257,10 +261,10 @@ const ownArgs = x => [
 ]
 const save = x => fs.writeFileSync(CHOICES_FILE, JSON.stringify(x, null, 2))
 
-/** Starts the game and waits until it is closed. Returns what went wrong, and how the match ended. */
+/** Starts the game and waits until it is closed. Returns what went wrong, and whether a match was won. */
 async function run(args, more = {}) {
   let errors = ''
-  let result
+  let victory = false
   const env = { ...process.env, ...more }
   if (DRAWN.has(language())) {
     const { terran, zerg, protoss, random, computer, players, skipCountdown, cancelCountdown } = texts(language())
@@ -271,9 +275,7 @@ async function run(args, more = {}) {
   const child = (game = spawn(process.execPath, args, { cwd: HERE, windowsHide: true, env }))
   child.stdout.on('data', data => {
     process.stdout.write(data)
-    // Restarted from its menu: how the one before went is of no interest any more.
-    if (String(data).includes('Starting the match again')) result = undefined
-    result = /Result: (\w+)/.exec(data)?.[1] ?? result
+    victory ||= String(data).includes('Result: victory')
   })
   child.stderr.on('data', data => {
     process.stderr.write(data)
@@ -283,7 +285,7 @@ async function run(args, more = {}) {
   const code = await new Promise(resolve => child.on('close', resolve))
   game = undefined
   setTimeout(exitIfDone, 0)
-  return { error: code ? { text: 'didNotStart', error: errors.trim() || String(code) } : undefined, result }
+  return { error: code ? { text: 'didNotStart', error: errors.trim() || String(code) } : undefined, victory }
 }
 const cannotStart = async () =>
   !folder ? 'folderMissing' : game ? 'matchRunning' : (await starcraftIsOpen()) ? 'alreadyOpen' : undefined
@@ -393,6 +395,7 @@ async function prepare() {
 async function playMission(x) {
   const mission = CAMPAIGNS.flatMap(c => c.missions).find(([id]) => id === x.mission)
   if (!mission || !ready) return 'campaignFailed'
+  if (!openMissions(wonMissions()).includes(mission[0])) return 'missionLocked'
   const wrong = await cannotStart()
   if (wrong) return wrong
   save(x.choices)
@@ -401,11 +404,11 @@ async function playMission(x) {
     ...ownArgs(x.choices), '--map', missionFile(MISSIONS, mission[0]), '--mission', '--map-name', mission[1],
     ...(x.choices.debug ? ['--debug'] : []),
     ...(x.choices.originalGameplay ? ['--original-gameplay'] : []),
-  ]).then(({ error, result }) => {
+  ]).then(({ error, victory }) => {
     ended = error
-    if (result !== 'victory') return
-    const { won = [] } = readJson(PROGRESS_FILE)
-    fs.writeFileSync(PROGRESS_FILE, JSON.stringify({ won: [...new Set([...won, mission[0]])] }, null, 2))
+    // Once won it stays won, also when it was started again after that.
+    if (!victory) return
+    fs.writeFileSync(PROGRESS_FILE, JSON.stringify({ won: [...new Set([...wonMissions(), mission[0]])] }, null, 2))
   })
 }
 
@@ -450,7 +453,7 @@ const server = http.createServer(async (request, response) => {
   }
   if (request.method === 'GET' && url.pathname === '/state') {
     return send(200, JSON.stringify({
-      playing: !!game && !preparing, ended, room: room?.show(), preparing, ready, won: readJson(PROGRESS_FILE).won ?? [],
+      playing: !!game && !preparing, ended, room: room?.show(), preparing, ready, won: wonMissions(), open: openMissions(wonMissions()),
       update: updates.show(), updateError,
     }))
   }

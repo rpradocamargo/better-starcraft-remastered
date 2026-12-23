@@ -148,6 +148,7 @@
   "prepare": "Förbered",
   "preparing": "Förbereder…",
   "missionWon": "Vunnet",
+  "missionLocked": "Vinn ett uppdrag för att låsa upp nästa.",
   "campaignNote": "Uppdragen startar utan genomgångar och filmer. Du kan inte spara mitt i ett uppdrag.",
   "campaignFailed": "Uppdragen kunde inte läsas från StarCraft. {error}",
   "cancelCountdown": "Esc för att avbryta",

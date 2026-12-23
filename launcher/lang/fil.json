@@ -148,6 +148,7 @@
   "prepare": "Ihanda",
   "preparing": "Inihahanda…",
   "missionWon": "Panalo",
+  "missionLocked": "Manalo sa isang misyon para mabuksan ang susunod.",
   "campaignNote": "Nagsisimula ang mga misyon nang walang briefing at pelikula. Hindi ka puwedeng mag-save sa gitna ng misyon.",
   "campaignFailed": "Hindi mabasa ang mga misyon mula sa StarCraft. {error}",
   "cancelCountdown": "Esc para kanselahin",

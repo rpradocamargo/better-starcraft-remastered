@@ -148,6 +148,7 @@
   "prepare": "Preparar",
   "preparing": "Preparando…",
   "missionWon": "Vencida",
+  "missionLocked": "Vença uma missão para desbloquear a próxima.",
   "campaignNote": "As missões começam sem as instruções iniciais e os filmes. Não é possível salvar no meio de uma missão.",
   "campaignFailed": "Não foi possível ler as missões do StarCraft. {error}",
   "cancelCountdown": "Esc para cancelar",

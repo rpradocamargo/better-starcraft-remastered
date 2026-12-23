@@ -148,6 +148,7 @@
   "prepare": "Andaa",
   "preparing": "Inaandaa…",
   "missionWon": "Umeshinda",
+  "missionLocked": "Shinda misheni ili kufungua inayofuata.",
   "campaignNote": "Misheni huanza bila maelezo ya awali na filamu. Huwezi kuhifadhi katikati ya misheni.",
   "campaignFailed": "Misheni hazikuweza kusomwa kutoka StarCraft. {error}",
   "cancelCountdown": "Esc ili kughairi",

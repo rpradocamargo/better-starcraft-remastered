@@ -46,6 +46,25 @@ export const CAMPAIGNS = [
   ] },
 ]
 
+// Missions that aren't simply opened by the one before them. One of the missions named opens it.
+const OPENED_BY = {
+  // The tutorial can be skipped.
+  'terran/terran01': [],
+  // One mission in two versions, of which one has to be won.
+  'expterran/terran05b': ['expterran/terran04'],
+  'expterran/terran06': ['expterran/terran05a', 'expterran/terran05b'],
+  // Dark Origin is an extra.
+  'expzerg/zerg10': ['expzerg/zerg09'],
+}
+
+/** The missions that can be played: the first of each campaign, and then the next with each win. */
+export function openMissions(won) {
+  return CAMPAIGNS.flatMap(({ missions }) => missions.map(([id]) => id).filter((id, i, all) => {
+    const by = OPENED_BY[id] ?? all.slice(Math.max(i - 1, 0), i)
+    return won.includes(id) || !by.length || by.some(x => won.includes(x))
+  }))
+}
+
 function sections(map) {
   const all = {}
   for (let at = 0; at + 8 <= map.length;) {

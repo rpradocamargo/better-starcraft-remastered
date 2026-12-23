@@ -224,7 +224,8 @@ input[type=text]:hover{background:var(--fill-hover)}
 .story>div{overflow:auto;min-height:0}
 .story .card{padding:8px}
 .mission{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:12px;width:100%;align-items:center;padding:10px 12px;border-radius:4px;text-align:start}
-.mission:hover{background:var(--fill)}
+.mission:enabled:hover{background:var(--fill)}
+.mission:disabled{color:var(--muted);cursor:default}
 .mission[aria-checked=true]{background:var(--accent-soft)}
 .mission>:first-child{color:var(--muted);text-align:end}
 .mission .won{color:var(--accent);display:flex;align-items:center;gap:6px;font-size:12px}
@@ -466,7 +467,7 @@ let maps = [], keys = {}, texts = {}, folder, playing = false
 let error, keyNote
 let look = { language: 'en', theme: 'dark' }
 let update, updateError, later
-let room, ready = false, preparing, won = [], campaigns = [], tale, mission, copied = false
+let room, ready = false, preparing, won = [], unlocked = [], campaigns = [], tale, mission, copied = false
 let choice = { name: '', map: 'BroodWar\\(2)Astral Balance.scm', race: 'r', opponents: ['r'], watch: false, motion: 'smooth',
   fps: 'display', animation: true, consume: 'scaled', hotkeys: 'classic', warnings: 'text', zoom: '0.75', scroll: 100,
   response: 'fast', debug: false, windowed: false, originalGameplay: false }
@@ -729,17 +730,23 @@ function drawCampaign() {
   }))
   $('missions').replaceChildren(...(tale?.missions ?? []).map(([id, name], i) => {
     const done = make('span', { className: 'won', hidden: !won.includes(id) }, make('span', { className: 'icon', textContent: '\uE73E' }), t('missionWon'))
-    const button = make('button', { className: 'mission', onclick: () => { mission = id; error = undefined; draw() } },
-      make('span', { textContent: number(i + 1) }), make('span', { textContent: name }), done)
+    const locked = !unlocked.includes(id)
+    const lock = make('span', { className: 'icon', textContent: '\uE72E' })
+    const button = make('button', { className: 'mission', disabled: locked, title: locked ? t('missionLocked') : '', onclick: () => { mission = id; error = undefined; draw() } },
+      make('span', { textContent: number(i + 1) }), make('span', { textContent: name }), locked ? lock : done)
     button.setAttribute('role', 'radio')
     button.setAttribute('aria-checked', id === mission)
     return button
-  }), make('p', { className: 'small note', textContent: t('campaignNote') }))
+  }), make('p', { className: 'small note', textContent: `${t('missionLocked')} ${t('campaignNote')}` }))
 }
-// A campaign, at the first mission that isn't won.
+// A campaign, at the mission that comes next.
 function pickTale(x) {
   tale = x
-  mission = (x.missions.find(([id]) => !won.includes(id)) ?? x.missions[0])[0]
+  const ids = x.missions.map(([id]) => id)
+  // Of a mission in two versions, one is enough.
+  const left = ids.filter(id => unlocked.includes(id) && !won.includes(id) && !won.includes(id.replace(/b$/, 'a')))
+  const last = ids.findLastIndex(id => won.includes(id))
+  mission = left.find(id => ids.indexOf(id) > last) ?? left[0] ?? ids[0]
 }
 function drawAll() {
   drawTexts(); draw(); drawMaps()
@@ -836,7 +843,7 @@ async function watchGame() {
   last = now
   if (state.playing !== playing || state.preparing || preparing) error = state.ended && [state.ended.text, state.ended]
   const more = state.won.length !== won.length || state.ready !== ready
-  ;({ playing, room, ready, preparing, won, update, updateError } = state)
+  ;({ playing, room, ready, preparing, won, open: unlocked, update, updateError } = state)
   // On to the next mission after a win.
   if (more && tale) pickTale(tale)
   draw()

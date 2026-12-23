@@ -148,6 +148,7 @@
   "prepare": "เตรียม",
   "preparing": "กำลังเตรียม…",
   "missionWon": "ชนะแล้ว",
+  "missionLocked": "ชนะภารกิจเพื่อปลดล็อกภารกิจถัดไป",
   "campaignNote": "ภารกิจจะเริ่มโดยไม่มีการบรรยายสรุปและภาพยนตร์ และบันทึกเกมกลางภารกิจไม่ได้",
   "campaignFailed": "อ่านภารกิจจาก StarCraft ไม่ได้ {error}",
   "cancelCountdown": "กด Esc เพื่อยกเลิก",

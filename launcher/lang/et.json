@@ -148,6 +148,7 @@
   "prepare": "Valmista ette",
   "preparing": "Ettevalmistamine…",
   "missionWon": "Võidetud",
+  "missionLocked": "Järgmise missiooni avamiseks võida eelmine.",
   "campaignNote": "Missioonid algavad ilma briifingute ja filmideta. Missiooni keskel ei saa salvestada.",
   "campaignFailed": "Missioone ei saanud StarCraftist lugeda. {error}",
   "cancelCountdown": "Loobumiseks Esc",

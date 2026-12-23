@@ -148,6 +148,7 @@
   "prepare": "Hazırla",
   "preparing": "Hazırlanır…",
   "missionWon": "Qazanıldı",
+  "missionLocked": "Növbəti missiyanı açmaq üçün cari missiyada qalib gəlin.",
   "campaignNote": "Missiyalar brifinqsiz və filmsiz başlayır. Missiyanın ortasında yadda saxlamaq olmur.",
   "campaignFailed": "Missiyaları StarCraft-dan oxumaq mümkün olmadı. {error}",
   "cancelCountdown": "Ləğv etmək üçün Esc",

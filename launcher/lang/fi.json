@@ -148,6 +148,7 @@
   "prepare": "Valmistele",
   "preparing": "Valmistellaan…",
   "missionWon": "Voitettu",
+  "missionLocked": "Voita tehtävä, niin seuraava avautuu.",
   "campaignNote": "Tehtävät alkavat ilman tehtävänantoja ja elokuvia. Kesken tehtävän ei voi tallentaa.",
   "campaignFailed": "Tehtäviä ei voitu lukea StarCraftista. {error}",
   "cancelCountdown": "Peruuta painamalla Esc",

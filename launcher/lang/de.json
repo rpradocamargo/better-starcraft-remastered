@@ -148,6 +148,7 @@
   "prepare": "Vorbereiten",
   "preparing": "Wird vorbereitet…",
   "missionWon": "Gewonnen",
+  "missionLocked": "Gewinne eine Mission, um die nächste freizuschalten.",
   "campaignNote": "Missionen starten ohne Einsatzbesprechungen und Filme. Mitten in einer Mission kannst du nicht speichern.",
   "campaignFailed": "Die Missionen konnten nicht aus StarCraft gelesen werden. {error}",
   "cancelCountdown": "Esc zum Abbrechen",

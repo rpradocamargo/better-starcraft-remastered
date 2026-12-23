@@ -148,6 +148,7 @@
   "prepare": "Prepara",
   "preparing": "S'està preparant…",
   "missionWon": "Guanyada",
+  "missionLocked": "Guanya una missió per desbloquejar la següent.",
   "campaignNote": "Les missions comencen sense els informes ni les cinemàtiques. No pots desar a mitja missió.",
   "campaignFailed": "No s'han pogut llegir les missions de StarCraft. {error}",
   "cancelCountdown": "Esc per cancel·lar",

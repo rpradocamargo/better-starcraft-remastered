@@ -148,6 +148,7 @@
   "prepare": "Préparer",
   "preparing": "Préparation…",
   "missionWon": "Gagnée",
+  "missionLocked": "Gagnez une mission pour débloquer la suivante.",
   "campaignNote": "Les missions commencent sans les briefings ni les cinématiques. Impossible de sauvegarder en cours de mission.",
   "campaignFailed": "Les missions n'ont pas pu être lues depuis StarCraft. {error}",
   "cancelCountdown": "Échap pour annuler",

@@ -148,6 +148,7 @@
   "prepare": "প্রস্তুত করুন",
   "preparing": "প্রস্তুত হচ্ছে…",
   "missionWon": "জয়",
+  "missionLocked": "পরের মিশনটি খুলতে একটি মিশন জিতুন।",
   "campaignNote": "মিশন ব্রিফিং ও সিনেমাটিক ছাড়াই শুরু হয়। মিশনের মাঝখানে সেভ করা যায় না।",
   "campaignFailed": "StarCraft থেকে মিশনগুলো পড়া যায়নি। {error}",
   "cancelCountdown": "বাতিল করতে Esc",

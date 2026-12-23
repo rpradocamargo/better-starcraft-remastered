@@ -148,6 +148,7 @@
   "prepare": "Připravit",
   "preparing": "Připravuje se…",
   "missionWon": "Splněno",
+  "missionLocked": "Vyhraj misi a odemkne se další.",
   "campaignNote": "Mise začínají bez brífinků a filmů. Uprostřed mise nejde ukládat.",
   "campaignFailed": "Mise se nepodařilo načíst ze StarCraftu. {error}",
   "cancelCountdown": "Esc pro zrušení",

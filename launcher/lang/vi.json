@@ -148,6 +148,7 @@
   "prepare": "Chuẩn bị",
   "preparing": "Đang chuẩn bị…",
   "missionWon": "Đã thắng",
+  "missionLocked": "Thắng một nhiệm vụ để mở khóa nhiệm vụ tiếp theo.",
   "campaignNote": "Nhiệm vụ bắt đầu mà không có phần giao nhiệm vụ và phim. Bạn không thể lưu giữa chừng nhiệm vụ.",
   "campaignFailed": "Không đọc được nhiệm vụ từ StarCraft. {error}",
   "cancelCountdown": "Esc để hủy",

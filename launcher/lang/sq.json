@@ -148,6 +148,7 @@
   "prepare": "Përgatit",
   "preparing": "Po përgatitet…",
   "missionWon": "E fituar",
+  "missionLocked": "Fito një mision për të zhbllokuar tjetrin.",
   "campaignNote": "Misionet nisin pa udhëzimet hyrëse dhe filmat. Nuk mund të ruash lojën në mes të një misioni.",
   "campaignFailed": "Misionet nuk u lexuan dot nga StarCraft. {error}",
   "cancelCountdown": "Esc për të anuluar",

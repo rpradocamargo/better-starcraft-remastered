@@ -148,6 +148,7 @@
   "prepare": "Voorbereiden",
   "preparing": "Voorbereiden…",
   "missionWon": "Gewonnen",
+  "missionLocked": "Win een missie om de volgende te ontgrendelen.",
   "campaignNote": "Missies starten zonder de briefings en filmpjes. Je kunt niet midden in een missie opslaan.",
   "campaignFailed": "De missies konden niet uit StarCraft worden gelezen. {error}",
   "cancelCountdown": "Esc om te annuleren",

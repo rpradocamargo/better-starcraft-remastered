@@ -148,6 +148,7 @@
   "prepare": "تیار کریں",
   "preparing": "تیار ہو رہا ہے…",
   "missionWon": "جیت لیا",
+  "missionLocked": "اگلا مشن کھولنے کے لیے ایک مشن جیتیں۔",
   "campaignNote": "مشن بریفنگ اور فلموں کے بغیر شروع ہوتے ہیں۔ آپ مشن کے درمیان میں گیم محفوظ نہیں کر سکتے۔",
   "campaignFailed": "StarCraft سے مشن پڑھے نہیں جا سکے۔ {error}",
   "cancelCountdown": "منسوخ کرنے کے لیے Esc",

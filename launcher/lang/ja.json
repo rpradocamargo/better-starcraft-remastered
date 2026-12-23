@@ -148,6 +148,7 @@
   "prepare": "準備",
   "preparing": "準備中…",
   "missionWon": "勝利",
+  "missionLocked": "ミッションに勝利すると、次のミッションが解放されます。",
   "campaignNote": "ミッションはブリーフィングとムービーなしで始まります。ミッションの途中ではセーブできません。",
   "campaignFailed": "StarCraft からミッションを読み込めませんでした。{error}",
   "cancelCountdown": "Esc でキャンセル",

@@ -148,6 +148,7 @@
   "prepare": "Berei voor",
   "preparing": "Berei tans voor…",
   "missionWon": "Gewen",
+  "missionLocked": "Wen 'n sending om die volgende een te ontsluit.",
   "campaignNote": "Missies begin sonder die inligtingsessies en films. Jy kan nie in die middel van 'n missie stoor nie.",
   "campaignFailed": "Die missies kon nie uit StarCraft gelees word nie. {error}",
   "cancelCountdown": "Esc om te kanselleer",

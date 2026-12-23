@@ -148,6 +148,7 @@
   "prepare": "הכן",
   "preparing": "מכין…",
   "missionWon": "ניצחון",
+  "missionLocked": "נצחו במשימה כדי לפתוח את הבאה.",
   "campaignNote": "המשימות מתחילות בלי התדריכים והסרטונים. אי אפשר לשמור באמצע משימה.",
   "campaignFailed": "לא ניתן היה לקרוא את המשימות מ-StarCraft. {error}",
   "cancelCountdown": "Esc לביטול",

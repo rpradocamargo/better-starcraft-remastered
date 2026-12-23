@@ -1740,7 +1740,7 @@ index 0ea5456..a5030c0 100644
      };
      let raw = egui::RawInput {
 diff --git a/game/scr-analysis/src/lib.rs b/game/scr-analysis/src/lib.rs
-index 336482d..fd53267 100644
+index 336482d..da25605 100644
 --- a/game/scr-analysis/src/lib.rs
 +++ b/game/scr-analysis/src/lib.rs
 @@ -210,6 +210,28 @@ impl<'e> Analysis<'e> {
@@ -1819,6 +1819,18 @@ index 336482d..fd53267 100644
      pub fn move_screen(&mut self) -> Option<VirtualAddress> {
          self.0.move_screen()
      }
+@@ -1775,6 +1823,11 @@ impl<'e> Analysis<'e> {
+         self.0.last_free_placement_rect()
+     }
+ 
++    /// The array of every image's GRP, by image id.
++    pub fn image_grps(&mut self) -> Option<Operand<'e>> {
++        self.0.image_grps()
++    }
++
+     /// Base of the static pool of 0xc images the local selection's health bars come from,
+     /// outside the main image pool.
+     pub fn hp_bar_images(&mut self) -> Option<Operand<'e>> {
 diff --git a/game/smooth-motion/Cargo.toml b/game/smooth-motion/Cargo.toml
 new file mode 100644
 index 0000000..2ba15ce
@@ -4241,7 +4253,7 @@ index e0c0835..746bacf 100644
      pub user_id: SbUserId,
      pub division: MatchmakingDivision,
 diff --git a/game/src/bw_scr.rs b/game/src/bw_scr.rs
-index c3b0f8d..ca66a31 100644
+index c3b0f8d..81573fc 100644
 --- a/game/src/bw_scr.rs
 +++ b/game/src/bw_scr.rs
 @@ -69,11 +69,13 @@ pub mod scr;
@@ -4319,7 +4331,7 @@ index c3b0f8d..ca66a31 100644
      update_game_screen_size: unsafe extern "C" fn(f32),
      move_unit: Thiscall<unsafe extern "C" fn(*mut bw::Unit, i32, i32)>,
      render_screen: unsafe extern "C" fn(*mut c_void, usize),
-@@ -522,6 +547,17 @@ pub struct BwScr {
+@@ -522,6 +547,20 @@ pub struct BwScr {
      unit_health_bars: unit_health_bars::UnitHealthBars,
      /// The units of the on-screen count's group the watcher is pointing at, lit up as drawn.
      unit_highlights: unit_highlights::UnitHighlights,
@@ -4328,8 +4340,11 @@ index c3b0f8d..ca66a31 100644
 +    minimap_alerts: minimap_alerts::MinimapAlerts,
 +    recharges: recharge::Recharges,
 +    videos: video_motion::Videos,
-+    /// Health bars of the units selected past what the game itself can have selected.
++    /// Circles and health bars of the units selected past what the game itself can have selected.
 +    selection_bars: unit_health_bars::UnitHealthBars,
++    /// Every image's GRP, by image id. `None` if analysis could not find them, which leaves those
++    /// units without circles.
++    image_grps: Option<Value<*mut *mut c_void>>,
 +    offline_tweaks: offline_tweaks::OfflineTweaks,
 +    /// The game's functions that create a unit and finish it, for `run_tweaks_test`.
 +    #[cfg(debug_assertions)]
@@ -4337,7 +4352,7 @@ index c3b0f8d..ca66a31 100644
      /// The span of this frame's draw commands that are the software cursor's, which goes to the
      /// backbuffer as well and must be stepped past the same way.
      software_cursor_draw_commands: (AtomicU32, AtomicU32),
-@@ -2569,6 +2605,24 @@ impl BwScr {
+@@ -2569,6 +2608,24 @@ impl BwScr {
          }
      }
  
@@ -4362,7 +4377,7 @@ index c3b0f8d..ca66a31 100644
      unsafe fn center_screen(&self, pos: &bw::Point) {
          unsafe {
              let width = self.game_screen_width_bwpx.resolve();
-@@ -4310,6 +4364,12 @@ impl BwScr {
+@@ -4310,6 +4367,12 @@ impl BwScr {
              // Pauses are counted per person rather than per side: in a shared-control game the
              // players on one side each have their own.
              let local = self.local_unique_player_id.resolve() as usize;
@@ -4375,7 +4390,7 @@ index c3b0f8d..ca66a31 100644
              let left = *(**game).pauses_remaining.get(local)?;
              (left > 0).then_some(PauseControl::Pause { left: Some(left) })
          }
-@@ -4537,6 +4597,266 @@ impl BwScr {
+@@ -4537,6 +4600,303 @@ impl BwScr {
          }
      }
  
@@ -4429,18 +4444,55 @@ index c3b0f8d..ca66a31 100644
 +                return None;
 +            }
 +            let now = crate::frame_pacing::tick_clock_elapsed();
-+            let offset = self.sprite_motion.offset(
-+                sprite as usize,
-+                ((*sprite).sprite_id, (*sprite).player),
-+                self.sprite_pixel_position(sprite as *const scr::Sprite),
-+                now,
-+            );
++            let offset = self.sprite_offset(sprite, now);
 +            let hover = self.sprite_motion.hover(image, now);
 +            if offset.is_none() && hover == 0.0 {
 +                return None;
 +            }
 +            let (x, y) = offset.unwrap_or((0.0, 0.0));
 +            self.map_distance_on_screen(x, y + hover)
++        }
++    }
++
++    /// How far `sprite` is drawn from where it is, right and down the map in map pixels.
++    unsafe fn sprite_offset(&self, sprite: *mut bw::Sprite, now: Duration) -> Option<(f32, f32)> {
++        unsafe {
++            self.sprite_motion.offset(
++                sprite as usize,
++                ((*sprite).sprite_id, (*sprite).player),
++                self.sprite_pixel_position(sprite as *const scr::Sprite),
++                now,
++            )
++        }
++    }
++
++    /// Draws the circle of a unit selected past what the game can have selected, right before the
++    /// game draws the unit itself, which `image` may be.
++    unsafe fn draw_selection_circle(
++        &self,
++        image: *mut bw::Image,
++        draw_image: impl FnOnce(*mut bw::Image),
++    ) {
++        unsafe {
++            let Some(grps) = &self.image_grps else {
++                return;
++            };
++            self.selection_bars
++                .before_image(image, grps.resolve(), |circle| {
++                    let commands = self.draw_commands.resolve();
++                    if commands.is_null() {
++                        return;
++                    }
++                    let first = (*commands).draw_command_count;
++                    draw_image(circle);
++                    let now = crate::frame_pacing::tick_clock_elapsed();
++                    if let Some((x, y)) = self.sprite_offset((*circle).parent, now)
++                        && let Some(shift) = self.map_distance_on_screen(x, y)
++                    {
++                        let vertices = self.vertex_buffer.resolve();
++                        sprite_motion::shift_vertices(commands, vertices, first, None, shift);
++                    }
++                });
 +        }
 +    }
 +
@@ -4642,7 +4694,7 @@ index c3b0f8d..ca66a31 100644
      pub(crate) unsafe fn rollback_set_next_game_step_tick(&self, value: u32) {
          unsafe {
              if let Some(tick) = &self.next_game_step_tick {
-@@ -5770,6 +6090,15 @@ impl bw::Bw for BwScr {
+@@ -5770,6 +6130,15 @@ impl bw::Bw for BwScr {
              {
                  return None;
              }
@@ -4658,7 +4710,7 @@ index c3b0f8d..ca66a31 100644
              let mut render_state = match self.render_state.lock() {
                  Some(s) => s,
                  None => {
-@@ -5783,9 +6112,13 @@ impl bw::Bw for BwScr {
+@@ -5783,9 +6152,13 @@ impl bw::Bw for BwScr {
                  }
              };
              let first_dialog = self.resolve_first_dialog();
@@ -4674,7 +4726,7 @@ index c3b0f8d..ca66a31 100644
          }
      }
  
-@@ -6736,6 +7069,15 @@ mod hooks {
+@@ -6736,6 +7109,15 @@ mod hooks {
          !0 => NetFormatTurnRate(*mut scr::NetFormatTurnRateResult, bool) ->
              *mut scr::NetFormatTurnRateResult;
          !0 => UpdateGameScreenSize(f32);
@@ -4690,7 +4742,7 @@ index c3b0f8d..ca66a31 100644
          // The default middle-mouse-down/up UI event handlers. Each takes the event and returns a
          // value the dispatcher ignores. Down is hooked to swap in the custom-sensitivity grab pan
          // callback after the original installs the built-in one; up to restore the cursor position.
-@@ -6855,6 +7197,18 @@ mod hooks {
+@@ -6855,6 +7237,18 @@ mod hooks {
      // The game's per-frame update of its building placement preview. cdecl, no arguments.
      whack_hooks!(0, // cdecl
          !0 => UpdateBuildingPlacementPreview();
@@ -4709,7 +4761,7 @@ index c3b0f8d..ca66a31 100644
      );
  
      // The rest of what the client-only sprite pool hooks, each taking its one argument in ecx on
-@@ -6914,6 +7268,19 @@ mod hooks {
+@@ -6914,6 +7308,19 @@ mod hooks {
          !0 => Renderer_Render(*mut scr::Renderer, *mut scr::DrawCommands, u32, u32) -> u32;
          // Ignores `this`; SC:R's Prism renderer keeps its swap chain in globals.
          !0 => Renderer_SwapBuffers(*mut scr::Renderer) -> usize;
@@ -4729,7 +4781,7 @@ index c3b0f8d..ca66a31 100644
          !0 => Renderer_CreateShader(
              *mut scr::Renderer,
              *mut scr::Shader,
-@@ -7012,6 +7379,39 @@ unsafe fn step_game_logic_hook(
+@@ -7012,6 +7419,39 @@ unsafe fn step_game_logic_hook(
      bw: &'static BwScr,
      param: usize, // Always 0, nonzero would affect replay playback somehow
      orig: unsafe extern "C" fn(usize) -> usize,
@@ -4769,7 +4821,7 @@ index c3b0f8d..ca66a31 100644
  ) -> usize {
      if !bw.first_game_logic_frame_done.load(Ordering::Relaxed) {
          bw.first_game_logic_frame_done
-@@ -7028,6 +7428,7 @@ unsafe fn step_game_logic_hook(
+@@ -7028,6 +7468,7 @@ unsafe fn step_game_logic_hook(
              #[cfg(debug_assertions)]
              bw.apply_replay_speed_from_env();
          } else {
@@ -97899,7 +97951,7 @@ index 684de73..6da20e5 100644
      /// callback runs for a file that opened, the callback is destroyed (and freed if it lives on
      /// the heap), then the handle itself.
 diff --git a/game/src/bw_scr/init.rs b/game/src/bw_scr/init.rs
-index d4a79b9..080bb01 100644
+index d4a79b9..8e29f25 100644
 --- a/game/src/bw_scr/init.rs
 +++ b/game/src/bw_scr/init.rs
 @@ -122,6 +122,8 @@ impl BwScr {
@@ -97937,7 +97989,18 @@ index d4a79b9..080bb01 100644
          let move_unit = analysis.move_unit().ok_or("move_unit")?;
          let get_render_target = analysis.get_render_target().ok_or("get_render_target")?;
          let load_consoles = analysis.load_consoles().ok_or("load_consoles")?;
-@@ -901,6 +922,12 @@ impl BwScr {
+@@ -659,6 +680,10 @@ impl BwScr {
+         let observer_ui_callbacks = ObserverUiCallbacks::analyze(&mut analysis);
+         let selection_visuals = SelectionVisuals::analyze(&mut analysis);
+         let selection_visual_pools = SelectionVisualPools::analyze(&mut analysis, ctx);
++        let image_grps = analysis.image_grps().map(|x| Value::new(ctx, x));
++        if image_grps.is_none() {
++            warn!("Analysis could not find the image GRPs");
++        }
+         let click_feedback = ClickFeedback::analyze(&mut analysis);
+         let placement_overlays = PlacementOverlayPools::analyze(&mut analysis, ctx);
+         let delayed_control_activations = (|| {
+@@ -901,6 +926,12 @@ impl BwScr {
              tick_gated_work,
              delayed_control_activations,
              load_ddsgrp_cursor,
@@ -97950,11 +98013,12 @@ index d4a79b9..080bb01 100644
              update_game_screen_size: unsafe { mem::transmute(update_game_screen_size.0) },
              init_network_player_info: unsafe { mem::transmute(init_network_player_info.0) },
              step_network: unsafe { mem::transmute(step_network.0) },
-@@ -1011,7 +1038,16 @@ impl BwScr {
+@@ -1011,7 +1042,17 @@ impl BwScr {
              hd_switching: AtomicBool::new(false),
              overlay_draw_commands: (AtomicU32::new(0), AtomicU32::new(0)),
              unit_health_bars: super::unit_health_bars::UnitHealthBars::new(),
 +            selection_bars: super::unit_health_bars::UnitHealthBars::new(),
++            image_grps,
 +            offline_tweaks: super::offline_tweaks::OfflineTweaks::new(),
 +            #[cfg(debug_assertions)]
 +            test_unit_creation,
@@ -97967,7 +98031,7 @@ index d4a79b9..080bb01 100644
              software_cursor_draw_commands: (AtomicU32::new(0), AtomicU32::new(0)),
              starting_fog: AtomicStartingFog::new(StartingFog::Transparent),
              saved_minimap_color_mode: AtomicU8::new(0),
-@@ -1092,6 +1128,22 @@ impl BwScr {
+@@ -1092,6 +1133,22 @@ impl BwScr {
      }
  }
  
@@ -112263,10 +112327,10 @@ index 0000000..aaff1a5
 +}
 diff --git a/game/src/bw_scr/offline_tweaks/self_test_round.rs b/game/src/bw_scr/offline_tweaks/self_test_round.rs
 new file mode 100644
-index 0000000..0d3373d
+index 0000000..f28d18e
 --- /dev/null
 +++ b/game/src/bw_scr/offline_tweaks/self_test_round.rs
-@@ -0,0 +1,1293 @@
+@@ -0,0 +1,1411 @@
 +//! Matches that try out attacks given again and again, selections of several kinds with workers and
 +//! larvae in them, rally points, and what units do by themselves next to a Shield Battery.
 +
@@ -112299,6 +112363,7 @@ index 0000000..0d3373d
 +            | "firm"
 +            | "main"
 +            | "map"
++            | "circles"
 +    )
 +}
 +
@@ -112575,6 +112640,123 @@ index 0000000..0d3373d
 +                            game.supply_used(player, bw_dat::Race::Zerg),
 +                            game.supply_provided(player, bw_dat::Race::Zerg)
 +                        );
++                    }
++                }
++                // The green circles of a selection: the game's own, and those past its limit.
++                "circles" => {
++                    const SIZES: [UnitId; 9] = [
++                        unit::SUPPLY_DEPOT,
++                        unit::BARRACKS,
++                        unit::COMMAND_CENTER,
++                        unit::MISSILE_TURRET,
++                        unit::PYLON,
++                        unit::SIEGE_TANK_TANK,
++                        unit::MUTALISK,
++                        unit::ZERGLING,
++                        unit::BATTLECRUISER,
++                    ];
++                    let kinds =
++                        |ids: &[UnitId]| ids.iter().flat_map(|&x| own(x)).collect::<Vec<_>>();
++                    match frame {
++                        24 => {
++                            make(unit::PYLON, 60, 170);
++                            make(unit::PYLON, 130, 170);
++                            for (i, x) in [
++                                unit::SUPPLY_DEPOT,
++                                unit::SUPPLY_DEPOT,
++                                unit::BARRACKS,
++                                unit::BARRACKS,
++                            ]
++                            .into_iter()
++                            .enumerate()
++                            {
++                                make(x, 190 + 110 * (i as i32 % 2), -110 + 100 * (i as i32 / 2));
++                            }
++                            make(unit::MISSILE_TURRET, 200, 90);
++                            make(unit::MISSILE_TURRET, 250, 90);
++                            for i in 0..16 {
++                                make(unit::MARINE, 180 + 24 * (i % 8), 130 + 26 * (i / 8));
++                            }
++                            for i in 0..2 {
++                                make(unit::SIEGE_TANK_TANK, 400, -60 + 60 * i);
++                                make(unit::MUTALISK, 400, 60 + 50 * i);
++                                make(unit::ZERGLING, 370, 130 + 30 * i);
++                                make(unit::BATTLECRUISER, 30, -130 + 20 * i);
++                            }
++                        }
++                        // Each size as the game makes it.
++                        40..=130 if frame.is_multiple_of(10) => {
++                            let size = SIZES.get((frame as usize - 40) / 10);
++                            if let Some(&id) = size {
++                                select(own(id).into_iter().take(1).collect());
++                            }
++                        }
++                        140 => select(kinds(&[
++                            unit::COMMAND_CENTER,
++                            unit::BARRACKS,
++                            unit::SUPPLY_DEPOT,
++                            unit::MISSILE_TURRET,
++                            unit::PYLON,
++                        ])),
++                        190 => select(kinds(&[
++                            unit::MARINE,
++                            unit::SIEGE_TANK_TANK,
++                            unit::MUTALISK,
++                            unit::ZERGLING,
++                            unit::BATTLECRUISER,
++                        ])),
++                        _ => (),
++                    }
++                    // On the way they keep their circles.
++                    if frame == 215 {
++                        let (x, y) = self.test_window_size();
++                        post(press_mouse((x / 2, y / 4), Button::Right));
++                    }
++                    // The graphics of 1998, with F5.
++                    if frame == 30 && std::env::var("SB_TEST_OF").is_ok_and(|x| x == "1") {
++                        post(key(0x74));
++                    }
++                    if frame % 50 == 0 {
++                        debug!(
++                            "Tweaks test: circles, frame {frame}: {} selected",
++                            self.offline_tweaks.state.lock().selected.len()
++                        );
++                    }
++                    if (45..=135).contains(&frame) && frame % 10 == 5 {
++                        for x in &self.game_selection() {
++                            let sprite = (*x.unit()).flingy.sprite;
++                            let mut image = (*sprite).version_specific.scr.first_image;
++                            debug!("Tweaks test: circles, kind {}", kind_of(x).0);
++                            while !image.is_null() {
++                                let i = &*image;
++                                debug!(
++                                    "Tweaks test: circles image {:x} func {} dir {} flags {:x} offset {} {} frame {} {} bounds {:?} grp {:p} size {:?} param {:p} map {:?} unit {:?} screen {:?} draw {:x} step {:x}",
++                                    i.image_id,
++                                    i.drawfunc,
++                                    i.direction,
++                                    i.flags,
++                                    i.x_offset,
++                                    i.y_offset,
++                                    i.frameset,
++                                    i.frame,
++                                    (
++                                        i.grp_bounds.left,
++                                        i.grp_bounds.top,
++                                        i.grp_bounds.right,
++                                        i.grp_bounds.bottom
++                                    ),
++                                    i.grp,
++                                    *i.grp.cast::<[u16; 7]>(),
++                                    i.drawfunc_param,
++                                    (i.map_position.x, i.map_position.y),
++                                    ((*x.unit()).flingy.position.x, (*x.unit()).flingy.position.y),
++                                    (i.screen_position.x, i.screen_position.y),
++                                    i.draw,
++                                    i.step_frame,
++                                );
++                                image = i.next;
++                            }
++                        }
 +                    }
 +                }
 +                // The rally points of a Zerg hall, of a larva and of an egg.
@@ -116777,7 +116959,7 @@ index 0000000..201ac67
 +    }
 +}
 diff --git a/game/src/bw_scr/rendering.rs b/game/src/bw_scr/rendering.rs
-index 76c020f..cbc3316 100644
+index 76c020f..ac5c57e 100644
 --- a/game/src/bw_scr/rendering.rs
 +++ b/game/src/bw_scr/rendering.rs
 @@ -12,8 +12,9 @@ use crate::game_thread;
@@ -116792,7 +116974,7 @@ index 76c020f..cbc3316 100644
  };
  
  impl BwScr {
-@@ -120,24 +121,81 @@ impl BwScr {
+@@ -120,24 +121,82 @@ impl BwScr {
                  );
              }
  
@@ -116806,6 +116988,7 @@ index 76c020f..cbc3316 100644
              exe.hook_closure_address(
                  DrawImage,
                  move |image, orig| {
++                    self.draw_selection_circle(image, |circle| orig(circle));
                      let commands = self.draw_commands.resolve();
 +                    let first_command = match commands.is_null() {
 +                        true => 0,
@@ -116878,7 +117061,7 @@ index 76c020f..cbc3316 100644
                  },
                  address,
              );
-@@ -183,16 +241,48 @@ impl BwScr {
+@@ -183,16 +242,48 @@ impl BwScr {
                      let graphic_layers =
                          self.graphic_layers.and_then(|x| NonNull::new(x.resolve()));
                      let callbacks = with_tooltip_layer_hider(extra_funcs, extra_func_len);
@@ -116927,7 +117110,7 @@ index 76c020f..cbc3316 100644
                      self.unit_highlights.set_drawing(false);
                      let renderer = self.renderer.resolve();
                      if !renderer.is_null() {
-@@ -288,6 +378,12 @@ impl BwScr {
+@@ -288,6 +379,12 @@ impl BwScr {
                      // A second pass of this hook is the other graphics mode's while SD and HD fade
                      // into each other, and draws to its own UI target; the backbuffer is shared, so
                      // the overlay is drawn by the first pass alone.
@@ -116940,7 +117123,7 @@ index 76c020f..cbc3316 100644
                      if second_draw != 0 {
                          return;
                      }
-@@ -383,6 +479,8 @@ impl BwScr {
+@@ -383,6 +480,8 @@ impl BwScr {
                          // Every frame rather than once: the game can switch languages from its
                          // options while running.
                          overlay_ui::i18n::set_locale(self.overlay_locale());
@@ -116949,7 +117132,7 @@ index 76c020f..cbc3316 100644
                          for _ in 0..2 {
                              let overlay_out = render_state.overlay.step(
                                  &draw_overlay::BwVars {
-@@ -413,6 +511,7 @@ impl BwScr {
+@@ -413,6 +512,7 @@ impl BwScr {
                                      game_started,
                                      local_player_id,
                                      replay,
@@ -116957,7 +117140,7 @@ index 76c020f..cbc3316 100644
                                      stat_txt: self.stat_txt,
                                      alliance_rules,
                                      pause_control,
-@@ -443,6 +542,9 @@ impl BwScr {
+@@ -443,6 +543,9 @@ impl BwScr {
                                  &self.observer_panels,
                                  perspectives.as_ref(),
                              );
@@ -116967,7 +117150,7 @@ index 76c020f..cbc3316 100644
                              if cfg!(debug_assertions) {
                                  self.handle_debug_ui_actions(&overlay_out, &mut render_state);
                              }
-@@ -485,6 +587,10 @@ impl BwScr {
+@@ -485,6 +588,10 @@ impl BwScr {
                              if is_replay {
                                  self.apply_perspective_vision(overlay_out.perspective_vision);
                              }
@@ -116978,7 +117161,7 @@ index 76c020f..cbc3316 100644
                              if overlay_out.leave_game {
                                  // What the in-game menu's End Game does: the step loop exits
                                  // once it sees the flag, and a stalled step lets it go too (see
-@@ -565,6 +671,7 @@ impl BwScr {
+@@ -565,6 +672,7 @@ impl BwScr {
                                  statres_icons,
                                  cmdicons,
                                  wirefram,
@@ -116986,7 +117169,7 @@ index 76c020f..cbc3316 100644
                                  vertex_colors_bgra: is_dx9_renderer,
                              };
                              if overlay_out.run_second_draw {
-@@ -730,6 +837,10 @@ impl BwScr {
+@@ -730,6 +838,10 @@ impl BwScr {
                  Renderer_Render,
                  move |renderer, commands, width, height, orig| {
                      crate::frame_pacing::render_started();
@@ -116997,7 +117180,7 @@ index 76c020f..cbc3316 100644
                      let draw_command_count = (*commands).draw_command_count as usize;
  
                      // Update is_hd value based on what BW output to final render target draw
-@@ -860,6 +971,8 @@ impl BwScr {
+@@ -860,6 +972,8 @@ impl BwScr {
                      };
                      let vertex_buffer = self.vertex_buffer.resolve();
                      let brightness_exponent = crate::forge::gamma::shader_brightness_exponent();
@@ -117006,7 +117189,7 @@ index 76c020f..cbc3316 100644
                      let mut edge_bindings = smallvec::SmallVec::<[(*mut usize, usize); 2]>::new();
                      for i in 0..draw_command_count {
                          let cmd = &raw mut (*commands).commands[i];
-@@ -878,6 +991,12 @@ impl BwScr {
+@@ -878,6 +992,12 @@ impl BwScr {
                                  (*cmd).shader_id
                              );
                          }
@@ -117019,7 +117202,7 @@ index 76c020f..cbc3316 100644
                          if (*cmd).shader_id == SHADER_ID_MASK {
                              let is_minimap = is_minimap_mask_draw(&*cmd, vertex_buffer);
                              let (origin, span) = if is_minimap {
-@@ -935,6 +1054,33 @@ impl BwScr {
+@@ -935,6 +1055,33 @@ impl BwScr {
                  relative,
              );
  
@@ -117054,7 +117237,7 @@ index 76c020f..cbc3316 100644
              let relative = create_shader.cast_usize() - base;
              exe.hook_closure_address(
 diff --git a/game/src/bw_scr/selection.rs b/game/src/bw_scr/selection.rs
-index 06dee14..eb1e7f9 100644
+index 06dee14..e3a29c0 100644
 --- a/game/src/bw_scr/selection.rs
 +++ b/game/src/bw_scr/selection.rs
 @@ -183,7 +183,7 @@ pub(crate) struct SelectedUnit {
@@ -117066,6 +117249,23 @@ index 06dee14..eb1e7f9 100644
          unsafe {
              SelectedUnit {
                  unit,
+@@ -368,14 +368,14 @@ const HP_BAR_POOL_LEN: usize = 0xc;
+ /// Sprite flag: the sprite is in the local selection and shows a health bar.
+ pub(super) const SPRITE_SELECTED: u8 = 0x8;
+ /// Sprite flag: the sprite shows a selection circle from images `SELECTION_CIRCLE_IMAGES`.
+-const SPRITE_SELECTION_CIRCLE: u8 = 0x1;
++pub(super) const SPRITE_SELECTION_CIRCLE: u8 = 0x1;
+ /// Sprite flags: how many teammates have the sprite selected, as a two-bit count; a sprite with
+ /// any shows one circle from images `TEAM_SELECTION_CIRCLE_IMAGES`.
+ const SPRITE_TEAM_SELECTION_COUNT: u8 = 0x6;
+ /// Every sprite flag saying the sprite shows a selection visual.
+ pub(super) const SPRITE_SELECTION_VISUALS: u8 =
+     SPRITE_SELECTED | SPRITE_SELECTION_CIRCLE | SPRITE_TEAM_SELECTION_COUNT;
+-const SELECTION_CIRCLE_IMAGES: std::ops::RangeInclusive<u16> = 0x231..=0x23a;
++pub(super) const SELECTION_CIRCLE_IMAGES: std::ops::RangeInclusive<u16> = 0x231..=0x23a;
+ const TEAM_SELECTION_CIRCLE_IMAGES: std::ops::RangeInclusive<u16> = 0x23b..=0x244;
+ /// The draw function of a health bar image.
+ const HP_BAR_DRAWFUNC: u8 = 0xb;
 diff --git a/game/src/bw_scr/shaders/brightness.hlsli b/game/src/bw_scr/shaders/brightness.hlsli
 index 7d42e95..4c972f9 100644
 --- a/game/src/bw_scr/shaders/brightness.hlsli
@@ -118395,6 +118595,162 @@ index ae27df9..5754d45 100644
  /// How many native ticks have to pass for a native `GetTickCount` to read at least `min_elapsed`
  /// milliseconds later.
  fn native_ticks_for(min_elapsed: u32) -> u64 {
+diff --git a/game/src/bw_scr/unit_health_bars.rs b/game/src/bw_scr/unit_health_bars.rs
+index beb0493..aaf1dab 100644
+--- a/game/src/bw_scr/unit_health_bars.rs
++++ b/game/src/bw_scr/unit_health_bars.rs
+@@ -14,6 +14,10 @@
+ //! commands, and what the game keeps of a bar between frames it drops for any unit that is not
+ //! selected. The bar is then exactly the game's, in its place among the sprites and in how it
+ //! looks under every graphics setting.
++//!
++//! The circle around a selected unit is one more image of its sprite too, right behind the unit
++//! and in front of its shadow, and is drawn here in the same way for the units the tweaks have
++//! selected past what the game can.
+ 
+ use std::mem;
+ use std::sync::atomic::{AtomicBool, Ordering};
+@@ -23,13 +27,16 @@ use hashbrown::HashMap;
+ use libc::c_void;
+ use parking_lot::Mutex;
+ 
+-use super::selection::SPRITE_SELECTED;
++use super::selection::{SELECTION_CIRCLE_IMAGES, SPRITE_SELECTED, SPRITE_SELECTION_CIRCLE};
+ use crate::bw;
+ 
+ /// The image the game's health bars are, and the draw function that makes an image one.
+ const HEALTH_BAR_IMAGE: u16 = 0x230;
+ const HEALTH_BAR_DRAW_FUNC: u8 = 0xb;
+ 
++/// The draw function of a selection circle, which is in the color of the unit's owner.
++const CIRCLE_DRAW_FUNC: u8 = 0xd;
++
+ /// Set on an image whose frame has changed since it was drawn, which the game sets on a bar image
+ /// it has just set up and clears as it draws it.
+ const IMAGE_REDRAW: u16 = 0x1;
+@@ -127,6 +134,23 @@ struct BarGrp {
+ struct Bar {
+     unit: Unit,
+     bar_box: BarBox,
++    circle: Circle,
++}
++
++/// A unit's selection circle: its image, and how far below where the unit stands its middle is.
++#[derive(Clone, Copy)]
++struct Circle {
++    image_id: u16,
++    down: i8,
++}
++
++/// The top left corner of the picture of a circle around a unit standing at `position`, with the
++/// head of its GRP: the GRP's size, and where in it the picture is.
++fn circle_corner(position: bw::Point, down: i8, size: (u16, u16), picture: (u8, u8)) -> bw::Point {
++    bw::Point {
++        x: position.x - (size.0 / 2) as i16 + i16::from(picture.0),
++        y: position.y + i16::from(down) - (size.1 / 2) as i16 + i16::from(picture.1),
++    }
+ }
+ 
+ /// The units the game is to draw health bars under though they are not selected.
+@@ -170,7 +194,16 @@ impl UnitHealthBars {
+                 id.has_shields(),
+                 third_row,
+             );
+-            wanted.insert(*sprite as usize, Bar { unit, bar_box });
++            let circle = Circle {
++                image_id: SELECTION_CIRCLE_IMAGES.start() + u16::from(fields.selection_circle()),
++                down: fields.selection_y(),
++            };
++            let bar = Bar {
++                unit,
++                bar_box,
++                circle,
++            };
++            wanted.insert(*sprite as usize, bar);
+         }
+     }
+ 
+@@ -182,6 +215,66 @@ impl UnitHealthBars {
+         self.drawing.store(drawing, Ordering::Relaxed);
+     }
+ 
++    /// Called before the game draws `image`, with the game's own function for drawing one. Draws the
++    /// circle of the unit `image` is the main image of, if it is wanted.
++    ///
++    /// # Safety
++    ///
++    /// As for [`Self::image_drawn`], and `grps` must be the game's array of every image's GRP.
++    pub unsafe fn before_image(
++        &self,
++        image: *mut bw::Image,
++        grps: *mut *mut c_void,
++        draw_image: impl FnOnce(*mut bw::Image),
++    ) {
++        if !self.drawing.load(Ordering::Relaxed) {
++            return;
++        }
++        unsafe {
++            let sprite = (*image).parent;
++            if sprite.is_null()
++                || (*sprite).version_specific.scr.main_image != image
++                || (*image).flags & IMAGE_HIDDEN != 0
++                || (*sprite).flags & (SPRITE_SELECTION_CIRCLE | SPRITE_HIDDEN) != 0
++            {
++                return;
++            }
++            let Some(Bar { unit, circle, .. }) =
++                self.wanted.lock().get(&(sprite as usize)).copied()
++            else {
++                return;
++            };
++            if (**unit).flingy.sprite != sprite {
++                return;
++            }
++            let grp = (*grps.add(usize::from(circle.image_id))).cast::<BarGrp>();
++            if grp.is_null() {
++                return;
++            }
++            let head = &*grp;
++            let mut circle_image: bw::Image = mem::zeroed();
++            circle_image.image_id = circle.image_id;
++            circle_image.drawfunc = CIRCLE_DRAW_FUNC;
++            circle_image.flags = IMAGE_REDRAW;
++            circle_image.y_offset = circle.down;
++            circle_image.map_position = circle_corner(
++                unit.position(),
++                circle.down,
++                (head.width, head.height),
++                (head.frame_x, head.frame_y),
++            );
++            circle_image.grp_bounds = bw::Rect {
++                left: 0,
++                top: 0,
++                right: i16::from(head.frame_width),
++                bottom: i16::from(head.frame_height),
++            };
++            circle_image.grp = grp.cast();
++            circle_image.parent = sprite;
++            draw_image(&raw mut circle_image);
++        }
++    }
++
+     /// Called once the game has drawn `image`, with the game's own function for drawing one.
+     /// Draws the bar of the unit whose sprite `image` was the last image of, if it is wanted.
+     ///
+@@ -285,6 +378,13 @@ mod tests {
+         assert_eq!(BarBox::new(0, 0, false, false).width, 19);
+     }
+ 
++    #[test]
++    fn a_circle_goes_where_the_game_draws_its_own() {
++        // A command center's, in the middle of its picture of 148 by 148.
++        let at = circle_corner(bw::Point { x: 384, y: 240 }, 6, (148, 148), (1, 30));
++        assert_eq!((at.x, at.y), (311, 202));
++    }
++
+     #[test]
+     fn a_bar_with_a_third_row_is_taller_and_starts_higher() {
+         // A high templar's: shields, and energy under them.
 diff --git a/game/src/bw_scr/video_motion.rs b/game/src/bw_scr/video_motion.rs
 new file mode 100644
 index 0000000..b55d811

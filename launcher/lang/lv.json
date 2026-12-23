@@ -148,6 +148,7 @@
   "prepare": "Sagatavot",
   "preparing": "Sagatavo…",
   "missionWon": "Uzvarēta",
+  "missionLocked": "Uzvari misijā, lai atbloķētu nākamo.",
   "campaignNote": "Misijas sākas bez instruktāžas un filmām. Misijas vidū saglabāt nevar.",
   "campaignFailed": "Neizdevās nolasīt misijas no StarCraft. {error}",
   "cancelCountdown": "Esc, lai atceltu",

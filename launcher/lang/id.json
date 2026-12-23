@@ -148,6 +148,7 @@
   "prepare": "Siapkan",
   "preparing": "Menyiapkan…",
   "missionWon": "Menang",
+  "missionLocked": "Menangkan satu misi untuk membuka misi berikutnya.",
   "campaignNote": "Misi dimulai tanpa pengarahan dan film. Kamu tidak bisa menyimpan di tengah misi.",
   "campaignFailed": "Misi tidak bisa dibaca dari StarCraft. {error}",
   "cancelCountdown": "Esc untuk membatalkan",

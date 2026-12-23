@@ -148,6 +148,7 @@
   "prepare": "Undirbúa",
   "preparing": "Undirbý…",
   "missionWon": "Sigur",
+  "missionLocked": "Vinndu verkefni til að opna það næsta.",
   "campaignNote": "Verkefnin byrja án kynninga og kvikmynda. Ekki er hægt að vista í miðju verkefni.",
   "campaignFailed": "Ekki tókst að lesa verkefnin úr StarCraft. {error}",
   "cancelCountdown": "Esc til að hætta við",

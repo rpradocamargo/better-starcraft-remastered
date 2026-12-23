@@ -148,6 +148,7 @@
   "prepare": "Pripravi",
   "preparing": "Pripravljanje…",
   "missionWon": "Zmaga",
+  "missionLocked": "Zmagaj v misiji, da odkleneš naslednjo.",
   "campaignNote": "Misije se začnejo brez uvodnih navodil in filmov. Sredi misije ni mogoče shraniti igre.",
   "campaignFailed": "Misij ni bilo mogoče prebrati iz StarCrafta. {error}",
   "cancelCountdown": "Esc za preklic",

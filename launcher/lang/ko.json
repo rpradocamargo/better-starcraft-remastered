@@ -148,6 +148,7 @@
   "prepare": "준비",
   "preparing": "준비 중…",
   "missionWon": "승리",
+  "missionLocked": "임무에서 승리하면 다음 임무가 열립니다.",
   "campaignNote": "임무는 브리핑과 영상 없이 시작됩니다. 임무 도중에는 저장할 수 없습니다.",
   "campaignFailed": "StarCraft에서 임무를 읽지 못했습니다. {error}",
   "cancelCountdown": "Esc로 취소",

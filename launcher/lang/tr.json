@@ -148,6 +148,7 @@
   "prepare": "Hazırla",
   "preparing": "Hazırlanıyor…",
   "missionWon": "Kazanıldı",
+  "missionLocked": "Sonraki görevin kilidini açmak için bir görevi kazan.",
   "campaignNote": "Görevler brifingler ve filmler olmadan başlar. Görevin ortasında kayıt yapamazsın.",
   "campaignFailed": "Görevler StarCraft'tan okunamadı. {error}",
   "cancelCountdown": "İptal için Esc",

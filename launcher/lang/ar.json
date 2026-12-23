@@ -148,6 +148,7 @@
   "prepare": "تجهيز",
   "preparing": "جارٍ التجهيز…",
   "missionWon": "تم الفوز",
+  "missionLocked": "افُز بمهمة لفتح المهمة التالية.",
   "campaignNote": "تبدأ المهمات بدون الإحاطات والمشاهد السينمائية. لا يمكنك الحفظ في منتصف المهمة.",
   "campaignFailed": "تعذّرت قراءة المهمات من StarCraft. {error}",
   "cancelCountdown": "Esc للإلغاء",

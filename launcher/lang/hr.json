@@ -148,6 +148,7 @@
   "prepare": "Pripremi",
   "preparing": "Priprema…",
   "missionWon": "Pobjeda",
+  "missionLocked": "Pobijedi u misiji da otključaš sljedeću.",
   "campaignNote": "Misije počinju bez uvodnih uputa i filmova. Usred misije nije moguće spremanje.",
   "campaignFailed": "Misije se nisu mogle učitati iz StarCrafta. {error}",
   "cancelCountdown": "Esc za odustajanje",

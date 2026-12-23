@@ -148,6 +148,7 @@
   "prepare": "Przygotuj",
   "preparing": "Przygotowywanie…",
   "missionWon": "Wygrana",
+  "missionLocked": "Wygraj misję, aby odblokować następną.",
   "campaignNote": "Misje zaczynają się bez odpraw i filmów. Nie można zapisać gry w trakcie misji.",
   "campaignFailed": "Nie udało się odczytać misji ze StarCrafta. {error}",
   "cancelCountdown": "Esc, aby anulować",

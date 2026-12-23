@@ -148,6 +148,7 @@
   "prepare": "Pregătește",
   "preparing": "Se pregătește…",
   "missionWon": "Câștigată",
+  "missionLocked": "Câștigă o misiune ca s-o deblochezi pe următoarea.",
   "campaignNote": "Misiunile încep fără instructaje și filme. Nu poți salva în mijlocul unei misiuni.",
   "campaignFailed": "Misiunile nu au putut fi citite din StarCraft. {error}",
   "cancelCountdown": "Esc pentru anulare",

@@ -148,6 +148,7 @@
   "prepare": "准备",
   "preparing": "正在准备…",
   "missionWon": "已通关",
+  "missionLocked": "赢得一个任务即可解锁下一个任务。",
   "campaignNote": "任务开始时没有简报和过场动画。任务途中无法存档。",
   "campaignFailed": "无法从 StarCraft 读取任务。{error}",
   "cancelCountdown": "按 Esc 取消",

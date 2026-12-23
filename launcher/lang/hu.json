@@ -148,6 +148,7 @@
   "prepare": "Előkészítés",
   "preparing": "Előkészítés…",
   "missionWon": "Megnyerve",
+  "missionLocked": "Nyerj meg egy küldetést a következő feloldásához.",
   "campaignNote": "A küldetések eligazítás és filmek nélkül indulnak. Küldetés közben nem lehet menteni.",
   "campaignFailed": "A küldetéseket nem sikerült beolvasni a StarCraftból. {error}",
   "cancelCountdown": "Esc a megszakításhoz",

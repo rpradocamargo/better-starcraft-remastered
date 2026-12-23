@@ -148,6 +148,7 @@
   "prepare": "Klargør",
   "preparing": "Klargør…",
   "missionWon": "Vundet",
+  "missionLocked": "Vind en mission for at låse op for den næste.",
   "campaignNote": "Missionerne starter uden briefinger og film. Du kan ikke gemme midt i en mission.",
   "campaignFailed": "Missionerne kunne ikke læses fra StarCraft. {error}",
   "cancelCountdown": "Esc for at annullere",

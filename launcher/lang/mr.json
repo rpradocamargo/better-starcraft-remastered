@@ -148,6 +148,7 @@
   "prepare": "तयार करा",
   "preparing": "तयार होत आहे…",
   "missionWon": "जिंकले",
+  "missionLocked": "पुढचे मिशन उघडण्यासाठी एक मिशन जिंका.",
   "campaignNote": "मिशन्स ब्रीफिंग आणि फिल्म्सशिवाय सुरू होतात. मिशनच्या मध्यात सेव्ह करता येत नाही.",
   "campaignFailed": "StarCraft मधून मिशन्स वाचता आली नाहीत. {error}",
   "cancelCountdown": "रद्द करण्यासाठी Esc",

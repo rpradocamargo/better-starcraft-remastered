@@ -148,6 +148,7 @@
   "prepare": "Klargjør",
   "preparing": "Klargjør…",
   "missionWon": "Vunnet",
+  "missionLocked": "Vinn et oppdrag for å låse opp det neste.",
   "campaignNote": "Oppdragene starter uten orienteringer og filmer. Du kan ikke lagre midt i et oppdrag.",
   "campaignFailed": "Oppdragene kunne ikke leses fra StarCraft. {error}",
   "cancelCountdown": "Esc for å avbryte",

@@ -148,6 +148,7 @@
   "prepare": "Prepare",
   "preparing": "Preparing…",
   "missionWon": "Won",
+  "missionLocked": "Win a mission to unlock the next one.",
   "campaignNote": "Missions start without the briefings and films. You can't save in the middle of one.",
   "campaignFailed": "The missions couldn't be read from StarCraft. {error}",
   "cancelCountdown": "Esc to cancel",

@@ -97,7 +97,7 @@ The players' PCs connect to each other, so players can find out each other's int
 
 ## Campaign
 
-All 59 missions of StarCraft and Brood War, with this mod's motion and controls. Open **Campaign** and press **Prepare**: the missions are read from your own StarCraft, once, and stay on your PC. They take 420 MB. Missions you win are marked.
+All 59 missions of StarCraft and Brood War, with this mod's motion and controls. Open **Campaign** and press **Prepare**: the missions are read from your own StarCraft, once, and stay on your PC. They take 420 MB. The first mission of each campaign is open, and each win unlocks the next one. The tutorial and the secret mission Dark Origin are optional, and of the two versions of Emperor's Fall one win is enough.
 
 Missions start without the briefings and films between them, and can't be saved halfway.
 
