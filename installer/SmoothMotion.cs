@@ -12,14 +12,18 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("Better StarCraft Remastered")]
-[assembly: AssemblyProduct("Better StarCraft Remastered")]
-[assembly: AssemblyVersion("1.4.0.0")]
-[assembly: AssemblyFileVersion("1.4.0.0")]
+[assembly: AssemblyTitle(SmoothMotion.Name)]
+[assembly: AssemblyProduct(SmoothMotion.Name)]
+[assembly: AssemblyVersion("1.4.1.0")]
+[assembly: AssemblyFileVersion("1.4.1.0")]
 
 static class SmoothMotion
 {
-    const string Name = "Better StarCraft Remastered";
+#if STORE
+    public const string Name = "Star Unleashed";
+#else
+    public const string Name = "Better StarCraft Remastered";
+#endif
     const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\BetterStarCraftRemastered";
     const string Website = "https://github.com/rpradocamargo/better-starcraft-remastered";
 
@@ -64,10 +68,14 @@ static class SmoothMotion
 
     static void OpenMenu()
     {
-        var start = new ProcessStartInfo(Node, "\"" + Menu + "\"");
+        // From the Store, the files are where Windows put this program. The installer isn't with them.
+        string here = AppDomain.CurrentDomain.BaseDirectory;
+        bool store = File.Exists(Path.Combine(here, "AppxManifest.xml"));
+        var start = new ProcessStartInfo(store ? Path.Combine(here, "node.exe") : Node,
+            "\"" + (store ? Path.Combine(here, @"launcher\menu.mjs") : Menu) + "\"");
         start.UseShellExecute = false;
         start.CreateNoWindow = true;
-        start.WorkingDirectory = Root;
+        start.WorkingDirectory = store ? here : Root;
         Process.Start(start);
     }
 
@@ -206,7 +214,7 @@ class SetupWindow : Form
     public SetupWindow()
     {
         using (Graphics g = CreateGraphics()) unit = g.DpiX / 96;
-        Text = "Better StarCraft Remastered";
+        Text = SmoothMotion.Name;
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.CenterScreen;

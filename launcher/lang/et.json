@@ -165,5 +165,7 @@
   "updateNow": "Uuenda",
   "updateNews": "Mis on uut",
   "updating": "Versiooni {version} allalaadimine…",
-  "updateFailed": "Uuendust ei õnnestunud paigaldada. Proovi uuesti."
+  "updateFailed": "Uuendust ei õnnestunud paigaldada. Proovi uuesti.",
+  "donate": "Anneta",
+  "donateTip": "Toeta arendust PayPali annetusega"
 }

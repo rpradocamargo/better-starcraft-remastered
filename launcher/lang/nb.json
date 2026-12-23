@@ -165,5 +165,7 @@
   "updateNow": "Oppdater",
   "updateNews": "Nyheter",
   "updating": "Laster ned {version}…",
-  "updateFailed": "Oppdateringen kunne ikke installeres. Prøv igjen."
+  "updateFailed": "Oppdateringen kunne ikke installeres. Prøv igjen.",
+  "donate": "Doner",
+  "donateTip": "Støtt utviklingen med en donasjon via PayPal"
 }

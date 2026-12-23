@@ -165,5 +165,7 @@
   "updateNow": "Uppfæra",
   "updateNews": "Nýjungar",
   "updating": "Sæki {version}…",
-  "updateFailed": "Ekki tókst að setja uppfærsluna upp. Reyndu aftur."
+  "updateFailed": "Ekki tókst að setja uppfærsluna upp. Reyndu aftur.",
+  "donate": "Styrkja",
+  "donateTip": "Styðjið þróunina með framlagi í gegnum PayPal"
 }

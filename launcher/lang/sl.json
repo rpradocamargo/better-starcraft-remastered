@@ -165,5 +165,7 @@
   "updateNow": "Posodobi",
   "updateNews": "Novosti",
   "updating": "Prenašanje {version}…",
-  "updateFailed": "Posodobitve ni bilo mogoče namestiti. Poskusite znova."
+  "updateFailed": "Posodobitve ni bilo mogoče namestiti. Poskusite znova.",
+  "donate": "Doniraj",
+  "donateTip": "Podprite razvoj z donacijo prek PayPala"
 }

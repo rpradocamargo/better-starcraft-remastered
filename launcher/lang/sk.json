@@ -165,5 +165,7 @@
   "updateNow": "Aktualizovať",
   "updateNews": "Čo je nové",
   "updating": "Sťahuje sa {version}…",
-  "updateFailed": "Aktualizáciu sa nepodarilo nainštalovať. Skúste to znova."
+  "updateFailed": "Aktualizáciu sa nepodarilo nainštalovať. Skúste to znova.",
+  "donate": "Prispieť",
+  "donateTip": "Podporte vývoj príspevkom cez PayPal"
 }

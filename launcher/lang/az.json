@@ -165,5 +165,7 @@
   "updateNow": "Yenilə",
   "updateNews": "Yeniliklər",
   "updating": "{version} endirilir…",
-  "updateFailed": "Yeniləmə quraşdırılmadı. Yenidən cəhd edin."
+  "updateFailed": "Yeniləmə quraşdırılmadı. Yenidən cəhd edin.",
+  "donate": "İanə et",
+  "donateTip": "Tərtibatı PayPal ianəsi ilə dəstəkləyin"
 }

@@ -165,5 +165,7 @@
   "updateNow": "Përditëso",
   "updateNews": "Çfarë ka të re",
   "updating": "Po shkarkohet {version}…",
-  "updateFailed": "Përditësimi nuk u instalua. Provoni përsëri."
+  "updateFailed": "Përditësimi nuk u instalua. Provoni përsëri.",
+  "donate": "Dhuro",
+  "donateTip": "Mbështetni zhvillimin me një dhurim përmes PayPal"
 }

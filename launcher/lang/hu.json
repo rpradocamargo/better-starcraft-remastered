@@ -165,5 +165,7 @@
   "updateNow": "Frissítés",
   "updateNews": "Újdonságok",
   "updating": "{version} letöltése…",
-  "updateFailed": "A frissítést nem sikerült telepíteni. Próbáld újra."
+  "updateFailed": "A frissítést nem sikerült telepíteni. Próbáld újra.",
+  "donate": "Adományozás",
+  "donateTip": "Támogasd a fejlesztést PayPal-adománnyal"
 }

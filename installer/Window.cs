@@ -216,7 +216,7 @@ public class MenuWindow : Form, Web.IEnvironmentDone, Web.IControllerDone, Web.I
         this.data = data;
         placeFile = Path.Combine(data, "window.txt");
         Directory.CreateDirectory(data);
-        Text = "Better StarCraft Remastered";
+        Text = SmoothMotion.Name;
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         AutoScaleMode = AutoScaleMode.None;
         StartPosition = FormStartPosition.Manual;

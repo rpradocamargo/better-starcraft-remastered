@@ -165,5 +165,7 @@
   "updateNow": "Uppdatera",
   "updateNews": "Nyheter",
   "updating": "Hämtar {version}…",
-  "updateFailed": "Uppdateringen kunde inte installeras. Försök igen."
+  "updateFailed": "Uppdateringen kunde inte installeras. Försök igen.",
+  "donate": "Donera",
+  "donateTip": "Stöd utvecklingen med en donation via PayPal"
 }

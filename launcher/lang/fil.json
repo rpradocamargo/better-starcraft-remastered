@@ -165,5 +165,7 @@
   "updateNow": "I-update",
   "updateNews": "Ano ang bago",
   "updating": "Dina-download ang {version}…",
-  "updateFailed": "Hindi ma-install ang update. Subukan ulit."
+  "updateFailed": "Hindi ma-install ang update. Subukan ulit.",
+  "donate": "Mag-donate",
+  "donateTip": "Suportahan ang development sa pamamagitan ng donasyon sa PayPal"
 }

@@ -165,5 +165,7 @@
   "updateNow": "Ažuriraj",
   "updateNews": "Što je novo",
   "updating": "Preuzimanje verzije {version}…",
-  "updateFailed": "Ažuriranje nije instalirano. Pokušajte ponovno."
+  "updateFailed": "Ažuriranje nije instalirano. Pokušajte ponovno.",
+  "donate": "Doniraj",
+  "donateTip": "Podržite razvoj donacijom putem PayPala"
 }

@@ -165,5 +165,7 @@
   "updateNow": "Päivitä",
   "updateNews": "Uutta",
   "updating": "Ladataan versiota {version}…",
-  "updateFailed": "Päivitystä ei voitu asentaa. Yritä uudelleen."
+  "updateFailed": "Päivitystä ei voitu asentaa. Yritä uudelleen.",
+  "donate": "Lahjoita",
+  "donateTip": "Tue kehitystä PayPal-lahjoituksella"
 }

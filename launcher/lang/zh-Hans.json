@@ -165,5 +165,7 @@
   "updateNow": "更新",
   "updateNews": "新增内容",
   "updating": "正在下载 {version}…",
-  "updateFailed": "无法安装更新。请重试。"
+  "updateFailed": "无法安装更新。请重试。",
+  "donate": "捐赠",
+  "donateTip": "通过 PayPal 捐赠支持开发"
 }

@@ -165,5 +165,7 @@
   "updateNow": "Perbarui",
   "updateNews": "Yang baru",
   "updating": "Mengunduh {version}…",
-  "updateFailed": "Pembaruan tidak dapat dipasang. Coba lagi."
+  "updateFailed": "Pembaruan tidak dapat dipasang. Coba lagi.",
+  "donate": "Donasi",
+  "donateTip": "Dukung pengembangan dengan donasi lewat PayPal"
 }

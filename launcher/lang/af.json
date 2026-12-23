@@ -165,5 +165,7 @@
   "updateNow": "Werk by",
   "updateNews": "Wat is nuut",
   "updating": "Laai {version} af…",
-  "updateFailed": "Die opdatering kon nie geïnstalleer word nie. Probeer weer."
+  "updateFailed": "Die opdatering kon nie geïnstalleer word nie. Probeer weer.",
+  "donate": "Skenk",
+  "donateTip": "Ondersteun die ontwikkeling met 'n PayPal-skenking"
 }

@@ -165,5 +165,7 @@
   "updateNow": "Sasisha",
   "updateNews": "Mapya",
   "updating": "Inapakua {version}…",
-  "updateFailed": "Sasisho halikuweza kusakinishwa. Jaribu tena."
+  "updateFailed": "Sasisho halikuweza kusakinishwa. Jaribu tena.",
+  "donate": "Changia",
+  "donateTip": "Saidia utengenezaji kwa mchango kupitia PayPal"
 }

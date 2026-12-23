@@ -165,5 +165,7 @@
   "updateNow": "업데이트",
   "updateNews": "새로운 기능",
   "updating": "{version} 다운로드 중…",
-  "updateFailed": "업데이트를 설치하지 못했습니다. 다시 시도하세요."
+  "updateFailed": "업데이트를 설치하지 못했습니다. 다시 시도하세요.",
+  "donate": "후원",
+  "donateTip": "PayPal 후원으로 개발 지원하기"
 }

@@ -116,7 +116,7 @@ const mapPath = path.resolve(
   opt.map ?? path.join(opt.game, 'Maps', 'BroodWar', '(2)Astral Balance.scm'),
 )
 const modulePath = path.resolve(
-  opt.module ?? path.join(os.homedir(), '.sc-smooth-motion', 'shieldbattery_64.dll'),
+  opt.module ?? path.join(import.meta.dirname, '..', 'shieldbattery_64.dll'),
 )
 for (const file of [exe, mapPath, modulePath]) {
   if (!fs.existsSync(file)) fail(`Not found: ${file}`)

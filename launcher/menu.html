@@ -12,7 +12,7 @@
   --fill:#ffffff0f; --fill-hover:#ffffff18; --track:#ffffff1f; --edge:#ffffff8a;
   --text:#fff; --dim:#ffffffc5; --muted:#ffffff9d;
   --accent:#5ee38a; --accent-hover:#77e89c; --accent-pressed:#4fc477; --on-accent:#0b2615; --accent-soft:#5ee38a26;
-  --top:48px; --danger:#ff99a4; --start:#5ee38a;
+  --top:48px; --danger:#ff99a4; --heart:#ff6b81; --start:#5ee38a;
 }
 :root[data-theme=light]{
   color-scheme:light;
@@ -20,7 +20,7 @@
   --fill:#ffffffb3; --fill-hover:#f9f9f980; --track:#0000001c; --edge:#00000072;
   --text:#000000e4; --dim:#000000b0; --muted:#0000008a;
   --accent:#0f7b3f; --accent-hover:#1a8a4c; --accent-pressed:#2c9a5c; --on-accent:#fff; --accent-soft:#0f7b3f1f;
-  --danger:#c42b1c;
+  --danger:#c42b1c; --heart:#d13438;
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
@@ -64,14 +64,20 @@ nav button[aria-selected=true]::before{transform:none}
 :root[data-theme=light] .stars{display:none}
 
 main{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;min-width:0;min-height:0}
-.bar{grid-row:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:12px;height:var(--top);padding-inline:24px;margin-bottom:8px}
+.bar{grid-row:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(max-content,1.1fr);gap:12px;height:var(--top);padding-inline:24px;margin-bottom:8px}
 .bar>div{display:flex;align-items:center;gap:16px;min-width:0}
 .bar h1{font:600 20px/28px "Segoe UI Variable Display","Segoe UI",sans-serif;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar .switch{width:208px;height:32px;flex:none}
 .bar .switch span{height:26px}
 .theme{display:flex;align-items:center;gap:8px;white-space:nowrap;margin-inline-start:auto}
+.theme span:last-child{max-width:112px;overflow:hidden;text-overflow:ellipsis}
 .theme .icon{color:var(--muted);transition:color .12s}
 .theme:has(:checked) .moon,.theme:not(:has(:checked)) .sun{color:var(--accent)}
+.donate{display:flex;align-items:center;gap:8px;height:28px;padding-inline:10px;border:1px solid var(--divider);border-radius:4px;background:var(--fill);color:inherit;text-decoration:none;white-space:nowrap;font-size:13px;flex:none;transition:background-color .12s}
+.donate:hover{background:var(--fill-hover)}
+.donate:active{color:var(--dim)}
+.donate .icon{font-size:13px;color:var(--heart);transition:transform .12s}
+.donate:active .icon{transform:scale(.9)}
 .caption{display:none}
 .framed .caption{display:flex;margin-inline-end:-24px}
 .caption button{width:46px;height:var(--top);font:10px/1 "Segoe Fluent Icons","Segoe MDL2 Assets"}
@@ -253,7 +259,10 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
   main{padding-top:12px}
 }
 @media (max-height:680px){.land{display:none}footer .ground{display:block}}
-@media (max-width:1200px){.theme span:last-child{display:none}}
+@media (max-width:1239px){.theme span:last-child{display:none}}
+@media (max-width:1100px){.language{flex-basis:144px}.donate span:last-child{display:none}}
+@media (min-width:901px) and (max-width:1000px){.bar h1{display:none}.bar>div:last-child{gap:10px}.language{flex-basis:120px}}
+@media (max-width:700px){.bar>div:last-child{gap:10px}.language{flex-basis:110px}}
 @media (max-width:700px){
   .match,.match.alone,.story{grid-template-columns:minmax(0,1fr);overflow:auto}
   .story>div{overflow:visible}
@@ -310,6 +319,7 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
     <div>
       <div class="language"><span class="icon" aria-hidden="true">&#xE774;</span><select id="language" data-label="language"></select></div>
       <label class="theme"><span class="icon moon" aria-hidden="true">&#xE708;</span><input type="checkbox" role="switch" id="theme" data-label="darkTheme"><span class="icon sun" aria-hidden="true">&#xE706;</span><span data-t="darkTheme"></span></label>
+      <a class="donate" id="donate" href="https://www.paypal.com/donate/?hosted_button_id=7V8NP5HAPYMB6" target="_blank" rel="noreferrer"><span class="icon" aria-hidden="true">&#xEB51;</span><span data-t="donate"></span></a>
       <div class="caption"><button id="minimize" data-label="minimize">&#xE921;</button><button id="maximize">&#xE922;</button><button id="close" data-label="close">&#xE8BB;</button></div>
     </div>
   </header>
@@ -491,6 +501,7 @@ function drawTexts() {
   document.documentElement.lang = look.language
   document.documentElement.dir = ['ar', 'fa', 'he', 'ur'].includes(look.language) ? 'rtl' : 'ltr'
   for (const x of all('[data-t]')) x.textContent = t(x.dataset.t)
+  $('donate').title = t('donateTip')
   for (const x of all('[data-label]')) x.setAttribute('aria-label', t(x.dataset.label).replace(/^\W+/, ''))
   drawFrame()
   $('search').placeholder = t('search')
@@ -889,7 +900,7 @@ if (frame) {
   addEventListener('pointermove', e => { document.documentElement.style.cursor = edge(e) ? 'ns-resize' : '' })
   addEventListener('pointerdown', e => {
     if (e.button || !e.isPrimary) return
-    const held = e.target.closest('.bar,.brand') && !e.target.closest('button,select,input,label')
+    const held = e.target.closest('.bar,.brand') && !e.target.closest('button,select,input,label,a')
     if (edge(e) || held) {
       e.preventDefault()
       document.activeElement?.blur()

@@ -165,5 +165,7 @@
   "updateNow": "Atnaujinti",
   "updateNews": "Kas naujo",
   "updating": "Atsisiunčiama {version}…",
-  "updateFailed": "Naujinio įdiegti nepavyko. Bandykite dar kartą."
+  "updateFailed": "Naujinio įdiegti nepavyko. Bandykite dar kartą.",
+  "donate": "Paremti",
+  "donateTip": "Paremkite kūrimą auka per „PayPal“"
 }

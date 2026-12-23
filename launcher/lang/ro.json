@@ -165,5 +165,7 @@
   "updateNow": "Actualizează",
   "updateNews": "Noutăți",
   "updating": "Se descarcă {version}…",
-  "updateFailed": "Actualizarea nu a putut fi instalată. Încearcă din nou."
+  "updateFailed": "Actualizarea nu a putut fi instalată. Încearcă din nou.",
+  "donate": "Donează",
+  "donateTip": "Susține dezvoltarea cu o donație prin PayPal"
 }

@@ -225,22 +225,24 @@ index 0025b48..262d235 100644
              // The end of a game someone watched is neither a win nor a loss: the overlay's own cool
              // blue, lit enough to read as an ending, with no gold and nothing red in it.
 diff --git a/game/overlay-ui/src/game_menu.rs b/game/overlay-ui/src/game_menu.rs
-index 9839a67..3920f20 100644
+index 9839a67..48c24ad 100644
 --- a/game/overlay-ui/src/game_menu.rs
 +++ b/game/overlay-ui/src/game_menu.rs
-@@ -5,9 +5,9 @@
+@@ -5,9 +5,11 @@
  //! of its key (see [`OPTIONS_KEY`]). Everything here is a pure fn of plain data plus an
  //! [`egui::Context`], so the same code renders in the injected game DLL and in the host preview.
  
 -use egui::{Align, Context, Id, Layout, Ui, Vec2, vec2};
-+use egui::{Align, Context, Id, Response, Sense, Ui, pos2, vec2};
++use std::sync::LazyLock;
  
 -use crate::kit::text::{self, BodyWeight};
++use egui::{Align, Context, Id, Response, Sense, Ui, pos2, vec2};
++
 +use crate::kit::text;
  use crate::kit::widgets::{self, ButtonPlate};
  use crate::kit::{theme, tiers};
  use crate::{tr, tr_plural};
-@@ -17,21 +17,20 @@ const MENU_WIDTH: f32 = 400.0;
+@@ -17,21 +19,23 @@ const MENU_WIDTH: f32 = 400.0;
  
  /// The height of one of the menu's buttons, and the gap between two of them.
  const BUTTON_HEIGHT: f32 = 44.0;
@@ -264,11 +266,14 @@ index 9839a67..3920f20 100644
  /// The product's name, which is a name and not a phrase: it reads the same in every language the
  /// overlay speaks, so it never goes through the translation catalogs.
 -const WORDMARK: &str = "ShieldBattery";
-+const WORDMARK: &str = "Better StarCraft Remastered";
++static WORDMARK: LazyLock<String> = LazyLock::new(|| {
++    // The launcher says so when it goes by another name.
++    std::env::var("SB_NAME").unwrap_or_else(|_| "Better StarCraft Remastered".into())
++});
  
  /// The keys the menu's buttons answer to, as their keycaps name them. SC:R's own where it has one:
  /// `O` for Options and `E` for End Mission, which presses the leave button, so `F10`, `E`, `Q`
-@@ -43,6 +42,8 @@ pub const OBJECTIVES_KEY: &str = "M";
+@@ -43,6 +47,8 @@ pub const OBJECTIVES_KEY: &str = "M";
  /// SC:R gives pausing no key of its own; `P` is the one a player reaches for.
  pub const PAUSE_KEY: &str = "P";
  pub const LEAVE_KEY: &str = "E";
@@ -277,7 +282,7 @@ index 9839a67..3920f20 100644
  pub const RETURN_KEY: &str = "Esc";
  
  /// The keys the leave question takes as its answer: SC:R's own quit dialogs leave on `Q` from a
-@@ -98,80 +99,72 @@ pub fn render_game_menu(
+@@ -98,80 +104,72 @@ pub fn render_game_menu(
      })
  }
  
@@ -293,7 +298,7 @@ index 9839a67..3920f20 100644
 -        ui.add_space(theme::SPACE_SM + 2.0);
 -        draw_clock(ui, game_seconds);
 -    });
-+    let name = text::player_name(WORDMARK_SIZE).galley(ui, WORDMARK);
++    let name = text::player_name(WORDMARK_SIZE).galley(ui, WORDMARK.as_str());
 +    let clock = text::numeral(CLOCK_SIZE)
 +        .with_color(theme::TEXT_SECONDARY)
 +        .galley(ui, &clock_text(game_seconds));
@@ -393,7 +398,7 @@ index 9839a67..3920f20 100644
          outcome.open_objectives = objectives.clicked();
      }
      if let Some(pause) = pause {
-@@ -189,8 +182,8 @@ fn draw_actions(ui: &mut Ui, playing: bool, pause: Option<PauseControl>) -> Game
+@@ -189,8 +187,8 @@ fn draw_actions(ui: &mut Ui, playing: bool, pause: Option<PauseControl>) -> Game
              PauseControl::Pause { left: None } => (tr!("gameMenu.pauseGame", "Pause game"), true),
              PauseControl::Resume => (tr!("gameMenu.resumeGame", "Resume game"), false),
          };
@@ -404,7 +409,7 @@ index 9839a67..3920f20 100644
          if button.clicked() {
              outcome.set_paused = Some(pausing);
          }
-@@ -199,6 +192,7 @@ fn draw_actions(ui: &mut Ui, playing: bool, pause: Option<PauseControl>) -> Game
+@@ -199,6 +197,7 @@ fn draw_actions(ui: &mut Ui, playing: bool, pause: Option<PauseControl>) -> Game
      outcome.leave = leave_button(ui, LEAVE_KEY);
      ui.add_space(BUTTON_GAP);
      outcome.return_to_game = return_button(ui);
@@ -412,7 +417,7 @@ index 9839a67..3920f20 100644
      outcome
  }
  
-@@ -211,33 +205,25 @@ pub fn leave_asks_first(replay: bool) -> bool {
+@@ -211,33 +210,25 @@ pub fn leave_asks_first(replay: bool) -> bool {
  
  /// The button that leaves the game, marked with `key`.
  fn leave_button(ui: &mut Ui, key: &str) -> bool {
@@ -450,7 +455,7 @@ index 9839a67..3920f20 100644
      button.clicked()
  }
  
-@@ -279,9 +265,11 @@ fn draw_leave_actions(ui: &mut Ui, replay: bool) -> LeaveConfirmOutcome {
+@@ -279,9 +270,11 @@ fn draw_leave_actions(ui: &mut Ui, replay: bool) -> LeaveConfirmOutcome {
      };
      let leave = leave_button(ui, key);
      ui.add_space(BUTTON_GAP);

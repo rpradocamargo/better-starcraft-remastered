@@ -165,5 +165,7 @@
   "updateNow": "Güncelle",
   "updateNews": "Yenilikler",
   "updating": "{version} indiriliyor…",
-  "updateFailed": "Güncelleme yüklenemedi. Tekrar deneyin."
+  "updateFailed": "Güncelleme yüklenemedi. Tekrar deneyin.",
+  "donate": "Bağış yap",
+  "donateTip": "Geliştirmeyi PayPal bağışıyla destekleyin"
 }

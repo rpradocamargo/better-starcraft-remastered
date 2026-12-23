@@ -165,5 +165,7 @@
   "updateNow": "Bijwerken",
   "updateNews": "Wat is er nieuw",
   "updating": "{version} downloaden…",
-  "updateFailed": "De update kon niet worden geïnstalleerd. Probeer het opnieuw."
+  "updateFailed": "De update kon niet worden geïnstalleerd. Probeer het opnieuw.",
+  "donate": "Doneren",
+  "donateTip": "Steun de ontwikkeling met een donatie via PayPal"
 }

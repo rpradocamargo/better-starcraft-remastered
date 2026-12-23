@@ -165,5 +165,7 @@
   "updateNow": "Atjaunināt",
   "updateNews": "Jaunumi",
   "updating": "Lejupielādē {version}…",
-  "updateFailed": "Atjauninājumu neizdevās instalēt. Mēģiniet vēlreiz."
+  "updateFailed": "Atjauninājumu neizdevās instalēt. Mēģiniet vēlreiz.",
+  "donate": "Ziedot",
+  "donateTip": "Atbalstiet izstrādi ar ziedojumu, izmantojot PayPal"
 }

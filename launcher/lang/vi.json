@@ -165,5 +165,7 @@
   "updateNow": "Cập nhật",
   "updateNews": "Có gì mới",
   "updating": "Đang tải {version}…",
-  "updateFailed": "Không cài được bản cập nhật. Hãy thử lại."
+  "updateFailed": "Không cài được bản cập nhật. Hãy thử lại.",
+  "donate": "Ủng hộ",
+  "donateTip": "Hỗ trợ phát triển bằng khoản ủng hộ qua PayPal"
 }

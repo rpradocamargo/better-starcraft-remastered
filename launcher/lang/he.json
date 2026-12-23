@@ -165,5 +165,7 @@
   "updateNow": "עדכון",
   "updateNews": "מה חדש",
   "updating": "מוריד את {version}…",
-  "updateFailed": "לא ניתן היה להתקין את העדכון. נסה שוב."
+  "updateFailed": "לא ניתן היה להתקין את העדכון. נסה שוב.",
+  "donate": "תרומה",
+  "donateTip": "תמכו בפיתוח בתרומה דרך PayPal"
 }

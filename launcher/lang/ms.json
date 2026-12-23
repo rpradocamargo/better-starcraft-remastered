@@ -165,5 +165,7 @@
   "updateNow": "Kemas kini",
   "updateNews": "Perkara baharu",
   "updating": "Memuat turun {version}…",
-  "updateFailed": "Kemas kini tidak dapat dipasang. Cuba lagi."
+  "updateFailed": "Kemas kini tidak dapat dipasang. Cuba lagi.",
+  "donate": "Derma",
+  "donateTip": "Sokong pembangunan dengan derma melalui PayPal"
 }

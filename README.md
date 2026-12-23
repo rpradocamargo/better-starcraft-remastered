@@ -14,6 +14,10 @@
 </p>
 
 <p align="center">
+  <a href="https://www.paypal.com/donate/?hosted_button_id=7V8NP5HAPYMB6"><img src="docs/donate.svg" height="32" alt="Donate with PayPal"></a>
+</p>
+
+<p align="center">
   <img src="docs/menu.png" width="820" alt="The menu">
 </p>
 
@@ -117,6 +121,10 @@ On an RTX 4070 with a 1920×1080 monitor at 280 Hz, in offline matches:
 | Vespene gas | A new look on 88% of frames |
 | Burning and bleeding buildings | A new look on 98% of frames |
 | Flying units that hover | A new height on over 99% of frames, instead of 3 positions |
+
+## Support
+
+The mod is free, with every feature, and stays that way. If you like it, you can [**donate with PayPal**](https://www.paypal.com/donate/?hosted_button_id=7V8NP5HAPYMB6). The menu also has a *Donate* button at the top of its window.
 
 ## Is this allowed?
 

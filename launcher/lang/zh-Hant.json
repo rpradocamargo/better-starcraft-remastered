@@ -165,5 +165,7 @@
   "updateNow": "更新",
   "updateNews": "新功能",
   "updating": "正在下載 {version}…",
-  "updateFailed": "無法安裝更新。請再試一次。"
+  "updateFailed": "無法安裝更新。請再試一次。",
+  "donate": "贊助",
+  "donateTip": "透過 PayPal 贊助支持開發"
 }

@@ -165,5 +165,7 @@
   "updateNow": "Mettre à jour",
   "updateNews": "Nouveautés",
   "updating": "Téléchargement de la version {version}…",
-  "updateFailed": "La mise à jour n'a pas pu être installée. Réessayez."
+  "updateFailed": "La mise à jour n'a pas pu être installée. Réessayez.",
+  "donate": "Faire un don",
+  "donateTip": "Soutenir le développement par un don PayPal"
 }

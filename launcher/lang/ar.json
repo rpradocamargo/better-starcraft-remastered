@@ -165,5 +165,7 @@
   "updateNow": "تحديث",
   "updateNews": "ما الجديد",
   "updating": "جارٍ تنزيل {version}…",
-  "updateFailed": "تعذّر تثبيت التحديث. حاول مرة أخرى."
+  "updateFailed": "تعذّر تثبيت التحديث. حاول مرة أخرى.",
+  "donate": "تبرّع",
+  "donateTip": "ادعم التطوير بالتبرّع عبر PayPal"
 }

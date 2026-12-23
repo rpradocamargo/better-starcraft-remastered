@@ -165,5 +165,7 @@
   "updateNow": "Aktualisieren",
   "updateNews": "Neuerungen",
   "updating": "{version} wird heruntergeladen…",
-  "updateFailed": "Das Update konnte nicht installiert werden. Versuche es erneut."
+  "updateFailed": "Das Update konnte nicht installiert werden. Versuche es erneut.",
+  "donate": "Spenden",
+  "donateTip": "Die Entwicklung mit einer PayPal-Spende unterstützen"
 }

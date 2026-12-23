@@ -165,5 +165,7 @@
   "updateNow": "Aktualizuj",
   "updateNews": "Co nowego",
   "updating": "Pobieranie {version}…",
-  "updateFailed": "Nie udało się zainstalować aktualizacji. Spróbuj ponownie."
+  "updateFailed": "Nie udało się zainstalować aktualizacji. Spróbuj ponownie.",
+  "donate": "Wesprzyj",
+  "donateTip": "Wesprzyj rozwój darowizną przez PayPal"
 }

@@ -21,6 +21,12 @@ if (process.env.SB_MENU_WINDOW) process.exit(0)
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.join(os.homedir(), '.sc-smooth-motion')
+// The programs: in the same folder, or in the one Windows keeps for an app from the Store.
+const APP = path.dirname(HERE)
+const FROM_STORE = fs.existsSync(path.join(APP, 'AppxManifest.xml'))
+const NAME = FROM_STORE ? 'Star Unleashed' : 'Better StarCraft Remastered'
+// For the menu inside a match.
+process.env.SB_NAME = NAME
 let folder = findStarcraft()
 const CHOICES_FILE = path.join(ROOT, 'menu.json')
 // Where the menu that is open now can be reached, for a second click on the shortcut.
@@ -32,7 +38,7 @@ const DEFAULT_KEYS = { idleWorkers: 'F1', army: 'F6', subgroup: 'Tab', lastAlert
 // The missions made out of the player's own StarCraft, and which of them are won.
 const MISSIONS = path.join(ROOT, 'campaign')
 const PROGRESS_FILE = path.join(ROOT, 'campaign.json')
-const TOOLS = path.join(ROOT, 'online')
+const TOOLS = path.join(APP, 'online')
 const token = randomBytes(24).toString('hex')
 
 // The language: what the player chose before, or else the one Windows is in.
@@ -150,7 +156,7 @@ let maps = findMaps()
 const edge = [process.env['ProgramFiles(x86)'], process.env.ProgramFiles]
   .map(folder => path.join(folder ?? '', 'Microsoft', 'Edge', 'Application', 'msedge.exe'))
   .find(file => fs.existsSync(file))
-const ownWindow = [path.join(ROOT, 'Better StarCraft Remastered.exe')].find(file => fs.existsSync(file))
+const ownWindow = [path.join(APP, `${NAME}.exe`)].find(file => fs.existsSync(file))
 /** Shows the page in the program's own window. Without the part of Windows that needs, in one of Edge's. */
 function openWindow(url) {
   // As on the page, so that nothing flashes before it is there.
@@ -191,7 +197,8 @@ if ((ownWindow || edge) && other.port && !process.env.MENU_TEST_URL_FILE) {
   }
 }
 
-const updates = openUpdates({
+// The Store updates what came from it.
+const updates = FROM_STORE ? { show() {}, isBusy: () => false, async install() {} } : openUpdates({
   installed: readJson(path.join(HERE, 'package.json')).version,
   folder: path.join(ROOT, 'data', 'update'),
 })
@@ -317,7 +324,7 @@ function online(x) {
     room?.leave()
     save(mine)
     // Everyone has to have the same mod and the same StarCraft, or the match would come apart.
-    version ??= `${hashOf(path.join(ROOT, 'shieldbattery_64.dll')).slice(0, 16)}-${fs.statSync(path.join(folder, 'x86_64', 'StarCraft.exe')).size}`
+    version ??= `${hashOf(path.join(APP, 'shieldbattery_64.dll')).slice(0, 16)}-${fs.statSync(path.join(folder, 'x86_64', 'StarCraft.exe')).size}`
     room = openRoom({
       code, me: { name: mine.name, race: mine.race }, tools: TOOLS, version,
       inbox: path.join(ROOT, 'data', 'online-maps'),
@@ -420,7 +427,12 @@ const server = http.createServer(async (request, response) => {
   if (!mine) return send(403, '{}')
   if (request.method === 'GET' && FILES[url.pathname]) {
     const [file, type] = FILES[url.pathname]
-    return send(200, fs.readFileSync(path.join(HERE, file)), type)
+    let page = fs.readFileSync(path.join(HERE, file), 'utf8')
+    if (FROM_STORE) {
+      page = page.replace('<title>Better StarCraft Remastered<', `<title>${NAME}<`)
+        .replace('<span>Better StarCraft<span class="small">Remastered<', '<span>Star<span class="small">Unleashed<')
+    }
+    return send(200, page, type)
   }
   if (request.method === 'GET' && url.pathname === '/map.png') {
     const map = maps.find(x => x.file === url.searchParams.get('file'))
