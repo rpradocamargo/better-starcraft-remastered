@@ -1,6 +1,6 @@
 // Starts an offline StarCraft: Remastered match against the computer with the smooth-motion game
 // module. Never signs in to Battle.net: it doesn't pass the game the `-uid` argument that would.
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { randomInt, randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -302,6 +302,11 @@ process.env.SB_RESPONSE = opt.response
 process.env.SB_SHOW_APM = showsApm ? '1' : '0'
 process.env.SB_SHOW_CLOCK = showsClock ? '1' : '0'
 process.env.SB_DEBUG_MODE = opt.debug ? '1' : '0'
+// Restarting a match from its menu: the game leaves this file behind for the match to start again.
+// Not for one with others in it.
+const restartFile = path.join(dataDir, `restart-${process.pid}`)
+fs.rmSync(restartFile, { force: true })
+process.env.SB_RESTART_FILE = session ? '' : restartFile
 process.env.__COMPAT_LAYER = 'RunAsInvoker'
 if (opt.trace) process.env.SB_MOTION_TRACE = path.resolve(opt.trace)
 const { port } = server.address()
@@ -322,7 +327,7 @@ if (opt['run-seconds']) {
     const at = opt['screenshot-at']?.split(',').map(x => Number(x) * 1000) ?? [Math.max(0, ms - 4000)]
     for (const x of at) setTimeout(() => command('debugControl', { type: 'screenshot' }), x)
   }
-  if (opt.input) {
+  if (opt.input && !process.env.SC_RESTARTED) {
     for (const { at, events } of JSON.parse(fs.readFileSync(opt.input, 'utf8'))) {
       setTimeout(() => command('debugControl', { type: 'input', events }), at)
     }
@@ -339,4 +344,13 @@ if (opt['run-seconds']) {
 const code = await waitForExit(proc)
 console.log(`StarCraft closed (code 0x${code.toString(16)})`)
 server.close()
-process.exit(0)
+if (!fs.existsSync(restartFile)) process.exit(0)
+fs.rmSync(restartFile, { force: true })
+console.log('Starting the match again')
+const again = spawn(process.execPath, process.argv.slice(1), {
+  stdio: 'inherit',
+  windowsHide: true,
+  env: { ...process.env, SC_RESTARTED: '1' },
+})
+again.on('error', err => fail(`The match could not be started again: ${err.message}`))
+again.on('exit', code => process.exit(code ?? 1))

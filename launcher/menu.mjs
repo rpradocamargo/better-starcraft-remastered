@@ -271,6 +271,8 @@ async function run(args, more = {}) {
   const child = (game = spawn(process.execPath, args, { cwd: HERE, windowsHide: true, env }))
   child.stdout.on('data', data => {
     process.stdout.write(data)
+    // Restarted from its menu: how the one before went is of no interest any more.
+    if (String(data).includes('Starting the match again')) result = undefined
     result = /Result: (\w+)/.exec(data)?.[1] ?? result
   })
   child.stderr.on('data', data => {

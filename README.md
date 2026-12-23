@@ -61,9 +61,9 @@ The menu finds StarCraft by itself, and lets you choose the folder if it can't. 
 
 **Hold a key to repeat it.** Hold a unit's key to fill the queue of one building or of many, or to turn larvae into units as minerals come in. Hold M or A to move or attack where the cursor is.
 
-**Rally points for each.** Hatcheries have one for Drones and one for everything else, and a single larva or egg can have its own. Workers can be sent to a gas building that is still going up, or to minerals nobody has seen yet, and start work by themselves.
+**Rally points for each.** Hatcheries have one for Drones and one for everything else, and a single larva or egg can have its own. Workers can be sent to a gas building that is still going up, or to minerals nobody has seen yet, and start work by themselves. A right click on the minimap sets the rally point there, for buildings, larvae and eggs.
 
-**Straighter ways, and room to walk.** Units take a short way around what is between them and their goal, and idle units of yours step aside for those that walk.
+**Straighter ways, and room to walk.** Units take a short way around what is between them and their goal without turning back halfway, large ones too, and idle units of yours step aside for those that walk.
 
 **Flyers over cliffs.** In StarCraft, what stands on low ground can't see what flies over higher ground, so a Spore Colony lets a Science Vessel hover right next to it. Here every unit and building sees the flyers in its sight range, as in StarCraft II, and shoots them if it can. This goes for every player in the match. Cloaked ones still have to be detected.
 
@@ -75,7 +75,7 @@ The menu finds StarCraft by itself, and lets you choose the folder if it can't. 
 
 **Upgrades in a queue.** A building takes up to five upgrades and technologies, one after another. The next level of an upgrade can be ordered once the one before it is done. With several buildings selected, all that can still be researched is shown, and goes to one that is free.
 
-**Smaller things.** The mouse wheel zooms. New workers mine when the rally point is on minerals, and the first base starts with it there. A slider sets how fast the mouse scrolls the map at the edges of the screen. One key selects the nearest idle worker, or all of them with Ctrl. Another selects the whole army, and goes to the unit that fought last when pressed twice. The two counters over the minimap do the same. There is no limit to pauses, U resumes, and Esc in the countdown cancels the match. The loading screen shows a land like the one of the map. The unit keys can be StarCraft II's. A Defiler's Consume can give energy by the cost of the unit eaten.
+**Smaller things.** The mouse wheel zooms. New workers mine when the rally point is on minerals, and the first base starts with it there. A slider sets how fast the mouse scrolls the map at the edges of the screen. One key selects the nearest idle worker, or all of them with Ctrl. Another selects the whole army, and goes to the unit that fought last when pressed twice. The two counters over the minimap do the same. Pressing a control group's key twice goes to where most of the group is. The match's menu can start the same match again. There is no limit to pauses, U resumes, and Esc in the countdown cancels the match. The loading screen shows a land like the one of the map. The keys of units, buildings and upgrades can be StarCraft II's. A Defiler's Consume can give energy by the cost of the unit eaten.
 
 **Test mode.** A window in the match with free resources, quick building, training and upgrades, the whole map and more, to try things out.
 
@@ -154,10 +154,11 @@ The mod is a fork of [ShieldBattery](https://github.com/ShieldBattery/ShieldBatt
 | --- | --- |
 | `launcher/` | The menu, and the program that starts a match |
 | `link/` | Connects the players' PCs for online matches, with [iroh](https://github.com/n0-computer/iroh) |
-| `art/` | What paints the lands behind the loading screen |
 | `patches/` | The changes to ShieldBattery's game module, and to its relay |
 | `installer/` | The installer |
 
 ## Licenses
 
 This project is under the [MIT license](LICENSE), as is [ShieldBattery](LICENSE-ShieldBattery). The installer also has ShieldBattery's injector, unmodified, under [its own license](installer/SB_INIT_BINARY_LICENSE.txt): it may be shared as part of a fork that isn't sold, and never used with Battle.net. The other parts are listed in `THIRD-PARTY-LICENSES.txt`, which is installed with the mod.
+
+The lands behind the loading screen were made with Google Gemini. They are not from StarCraft.
