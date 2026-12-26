@@ -135,7 +135,8 @@ function findMaps() {
       const file = path.join(inside, x.name)
       if (x.isDirectory()) look(file)
       const [, players, name] = /^\((\d)\)\s*(.+)\.sc[mx]$/i.exec(x.name) ?? []
-      if (x.isFile() && name) {
+      // One for a single player is a mission, with players of its own: no match can be set up on it.
+      if (x.isFile() && name && Number(players) > 1) {
         maps.push({ file, name, players: Number(players), folder: inside, ...describe(file) })
       }
     }

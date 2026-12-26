@@ -85,8 +85,8 @@ Everything can be changed in the menu, which shows the chosen map with its start
 
 There is nothing to set up in a router.
 
-1. One player opens **Online**, presses **Create** and sends the invite code to the others.
-2. The others paste it under **Join a match**. They get the map by itself if they don't have it.
+1. One player opens **Online**, presses **Create match** and sends the invite code to the others.
+2. The others paste it there and press **Join match**. They get the map by itself if they don't have it.
 3. The host adds computers if wanted, and presses **Play**.
 
 Up to eight people can play. Everyone needs the same version of the mod and of StarCraft. The match runs through the host's PC, so the host's connection counts most, and the match ends for the others if the host turns the PC off. If Windows asks whether `link.exe` may use the network, it works with either answer in most homes; allowing it makes a direct connection likelier.
@@ -97,7 +97,7 @@ The players' PCs connect to each other, so players can find out each other's int
 
 ## Campaign
 
-All 59 missions of StarCraft and Brood War, with this mod's motion and controls. Open **Campaign** and press **Prepare**: the missions are read from your own StarCraft, once, and stay on your PC. They take 420 MB. The first mission of each campaign is open, and each win unlocks the next one. The tutorial and the secret mission Dark Origin are optional, and of the two versions of Emperor's Fall one win is enough.
+All 59 missions of StarCraft and Brood War, with this mod's motion and controls. Open **Campaign** and press **Prepare campaign**: the missions are read from your own StarCraft, once, and stay on your PC. They take 420 MB. The first mission of each campaign is open, and each win unlocks the next one. The tutorial and the secret mission Dark Origin are optional, and of the two versions of Emperor's Fall one win is enough.
 
 Missions start without the briefings and films between them, and can't be saved halfway.
 
