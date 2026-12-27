@@ -4995,7 +4995,7 @@ index 0000000..0115559
 +}
 diff --git a/game/src/bw_scr/counters.rs b/game/src/bw_scr/counters.rs
 new file mode 100644
-index 0000000..f0c19ef
+index 0000000..fea7414
 --- /dev/null
 +++ b/game/src/bw_scr/counters.rs
 @@ -0,0 +1,553 @@
@@ -5354,8 +5354,8 @@ index 0000000..f0c19ef
 +                ];
 +                for vertex in places(picture, 4) {
 +                    let [x, y] = vertex.read_unaligned();
-+                    let x = (x * width).clamp(used[0], used[2]);
-+                    let y = ((1.0 - y) * 1080.0).clamp(used[1], used[3]);
++                    let x = (x * width).min(used[2]).max(used[0]);
++                    let y = ((1.0 - y) * 1080.0).min(used[3]).max(used[1]);
 +                    move_to(vertex, place(x, y));
 +                    // Where in the picture that is, which comes after where it goes.
 +                    vertex.add(1).write_unaligned([
@@ -96701,10 +96701,10 @@ index 810b5c8..252c530 100644
      (order::HARVEST.0..=order::HARVEST_INTERRUPTED_SHIELD_RECHARGE.0).contains(&order.0)
 diff --git a/game/src/bw_scr/draw_overlay/tweaks_hud.rs b/game/src/bw_scr/draw_overlay/tweaks_hud.rs
 new file mode 100644
-index 0000000..b0a131b
+index 0000000..29153a8
 --- /dev/null
 +++ b/game/src/bw_scr/draw_overlay/tweaks_hud.rs
-@@ -0,0 +1,1101 @@
+@@ -0,0 +1,1175 @@
 +//! What an offline match with the tweaks shows the way StarCraft II does: every selected unit in the
 +//! middle of the console, the control groups above it, where units go next, what buildings are
 +//! making, and how many workers each base has.
@@ -96740,6 +96740,44 @@ index 0000000..b0a131b
 +const PAGE_TAB: f32 = 22.0;
 +/// How far from a town hall its minerals and geysers are, in map pixels.
 +const RESOURCE_RANGE: i32 = 10 * 32;
++
++/// Where the selected units go in the console's panel.
++struct Grid {
++    pages: usize,
++    tabs: f32,
++    columns: usize,
++    cell: Vec2,
++    area: Rect,
++}
++
++impl Grid {
++    fn new(panel: Rect, middle: f32, units: usize, unit: f32) -> Grid {
++        let pages = units.div_ceil(PAGE).clamp(1, MOST_PAGES);
++        let tabs = if pages > 1 { PAGE_TAB * unit } else { 0.0 };
++        let columns = match units <= FEW_COLUMNS * ROWS {
++            true => FEW_COLUMNS,
++            false => COLUMNS,
++        };
++        let height = panel.height() / ROWS as f32;
++        let cell = vec2(
++            ((panel.width() - tabs) / COLUMNS as f32).min(height * 1.1),
++            height,
++        );
++        let size = vec2(cell.x * columns as f32 + tabs, panel.height());
++        // Not `clamp`: a grid as wide as the panel can come out a hair wider than it, for which
++        // that panics.
++        let left = (middle - size.x / 2.0)
++            .min(panel.right() - size.x)
++            .max(panel.left());
++        Grid {
++            pages,
++            tabs,
++            columns,
++            cell,
++            area: Rect::from_min_size(pos2(left, panel.top()), size),
++        }
++    }
++}
 +
 +const GREEN: Color32 = Color32::from_rgb(0x5e, 0xe3, 0x8a);
 +const YELLOW: Color32 = Color32::from_rgb(240, 210, 50);
@@ -97555,23 +97593,16 @@ index 0000000..b0a131b
 +            pos2(left * unit, top * unit),
 +            pos2(screen_width - right * unit, bottom * unit),
 +        );
-+        let pages = hud.selected.len().div_ceil(PAGE).min(MOST_PAGES);
-+        let mut page = self.hud_page.min(pages - 1);
-+        let tabs = if pages > 1 { PAGE_TAB * unit } else { 0.0 };
-+        let columns = match hud.selected.len() <= FEW_COLUMNS * ROWS {
-+            true => FEW_COLUMNS,
-+            false => COLUMNS,
-+        };
-+        let height = panel.height() / ROWS as f32;
-+        let cell = vec2(
-+            ((panel.width() - tabs) / COLUMNS as f32).min(height * 1.1),
-+            height,
-+        );
 +        // With the middle of what the game shows of a single unit.
 +        let middle = console.middle.left() + 309.0 * unit;
-+        let size = vec2(cell.x * columns as f32 + tabs, panel.height());
-+        let left = (middle - size.x / 2.0).clamp(panel.left(), panel.right() - size.x);
-+        let area = Rect::from_min_size(pos2(left, panel.top()), size);
++        let Grid {
++            pages,
++            tabs,
++            columns,
++            cell,
++            area,
++        } = Grid::new(panel, middle, hud.selected.len(), unit);
++        let mut page = self.hud_page.min(pages - 1);
 +        let mut clicked = None;
 +        egui::Area::new(Id::new("sb_tweaks_selection"))
 +            .fixed_pos(panel.min)
@@ -97804,6 +97835,49 @@ index 0000000..b0a131b
 +        area.right_bottom() - vec2(way - width - height, 0.0)
 +    } else {
 +        area.left_bottom() - vec2(0.0, way - 2.0 * width - height)
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn any_selection_fits_the_panel() {
++        // As in counters.rs, for Terran, Protoss and Zerg.
++        let panels = [
++            [362.0, 880.0, 544.0, 1074.0],
++            [368.0, 874.0, 542.0, 1072.0],
++            [380.0, 896.0, 586.0, 1074.0],
++        ];
++        for [left, top, right, bottom] in panels {
++            for height in 480..=2400 {
++                for ratio in [4.0 / 3.0, 16.0 / 10.0, 16.0 / 9.0, 64.0 / 27.0, 32.0 / 9.0] {
++                    let unit = height as f32 / 1080.0;
++                    let width = (height as f32 * ratio).round();
++                    let panel = Rect::from_min_max(
++                        pos2(left * unit, top * unit),
++                        pos2(width - right * unit, bottom * unit),
++                    );
++                    for units in [1, 12, 24, 25, 39, 42, 43, 107, 378, 400, 1700] {
++                        let grid = Grid::new(panel, panel.center().x, units, unit);
++                        assert!(grid.area.left() >= panel.left());
++                        assert!(grid.area.right() <= panel.right() + 0.01);
++                        assert!((1..=MOST_PAGES).contains(&grid.pages));
++                    }
++                }
++            }
++        }
++    }
++
++    /// 39 units selected as Protoss at 1920x1080, which ended a match.
++    #[test]
++    fn a_grid_a_hair_wider_than_the_panel() {
++        let panel = Rect::from_min_max(pos2(368.0, 874.0), pos2(1378.0, 1072.0));
++        let grid = Grid::new(panel, 860.0, 39, 1.0);
++        let width = grid.cell.x * grid.columns as f32 + grid.tabs;
++        assert!(panel.right() - width < panel.left());
++        assert_eq!(grid.area.left(), 368.0);
 +    }
 +}
 diff --git a/game/src/bw_scr/file_hook.rs b/game/src/bw_scr/file_hook.rs
@@ -112327,10 +112401,10 @@ index 0000000..aaff1a5
 +}
 diff --git a/game/src/bw_scr/offline_tweaks/self_test_round.rs b/game/src/bw_scr/offline_tweaks/self_test_round.rs
 new file mode 100644
-index 0000000..f28d18e
+index 0000000..2ef72d6
 --- /dev/null
 +++ b/game/src/bw_scr/offline_tweaks/self_test_round.rs
-@@ -0,0 +1,1411 @@
+@@ -0,0 +1,1431 @@
 +//! Matches that try out attacks given again and again, selections of several kinds with workers and
 +//! larvae in them, rally points, and what units do by themselves next to a Shield Battery.
 +
@@ -112364,6 +112438,7 @@ index 0000000..f28d18e
 +            | "main"
 +            | "map"
 +            | "circles"
++            | "crowd"
 +    )
 +}
 +
@@ -112640,6 +112715,25 @@ index 0000000..f28d18e
 +                            game.supply_used(player, bw_dat::Race::Zerg),
 +                            game.supply_provided(player, bw_dat::Race::Zerg)
 +                        );
++                    }
++                }
++                // More units than fit in the middle of the panel, and then more than on one page.
++                "crowd" => {
++                    let zealots = || own(unit::ZEALOT);
++                    match frame {
++                        24 | 160 => {
++                            let more = if frame == 24 { 0..39 } else { 39..49 };
++                            for i in more {
++                                make(unit::ZEALOT, 100 + 26 * (i % 10), -80 + 28 * (i / 10));
++                            }
++                        }
++                        80 | 200 => select(zealots()),
++                        120 | 260 => debug!(
++                            "Tweaks test, frame {frame}: {} zealots, {} selected",
++                            zealots().len(),
++                            self.offline_tweaks.state.lock().selected.len()
++                        ),
++                        _ => (),
 +                    }
 +                }
 +                // The green circles of a selection: the game's own, and those past its limit.
