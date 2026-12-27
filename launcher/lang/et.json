@@ -164,6 +164,8 @@
   "updateNews": "Mis on uut",
   "updating": "Versiooni {version} allalaadimine…",
   "updateFailed": "Uuendust ei õnnestunud paigaldada. Proovi uuesti.",
+  "autoUpdate": "Automaatsed uuendused",
+  "autoUpdateHint": "Uued versioonid laaditakse alla taustal ja paigaldatakse menüü järgmisel avamisel.",
   "donate": "Anneta",
   "donateTip": "Toeta arendust PayPali annetusega"
 }

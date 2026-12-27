@@ -165,6 +165,8 @@
   "updateNews": "Novosti",
   "updating": "Prenašanje {version}…",
   "updateFailed": "Posodobitve ni bilo mogoče namestiti. Poskusite znova.",
+  "autoUpdate": "Samodejne posodobitve",
+  "autoUpdateHint": "Nove različice se prenesejo v ozadju in namestijo, ko naslednjič odprete meni.",
   "donate": "Doniraj",
   "donateTip": "Podprite razvoj z donacijo prek PayPala"
 }

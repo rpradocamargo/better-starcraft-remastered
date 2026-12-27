@@ -164,6 +164,8 @@
   "updateNews": "Jaunumi",
   "updating": "Lejupielādē {version}…",
   "updateFailed": "Atjauninājumu neizdevās instalēt. Mēģiniet vēlreiz.",
+  "autoUpdate": "Automātiski atjauninājumi",
+  "autoUpdateHint": "Jaunās versijas tiek lejupielādētas fonā un instalētas, kad nākamreiz atverat izvēlni.",
   "donate": "Ziedot",
   "donateTip": "Atbalstiet izstrādi ar ziedojumu, izmantojot PayPal"
 }

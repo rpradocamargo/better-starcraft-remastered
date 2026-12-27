@@ -164,6 +164,8 @@
   "updateNews": "Wat is er nieuw",
   "updating": "{version} downloaden…",
   "updateFailed": "De update kon niet worden geïnstalleerd. Probeer het opnieuw.",
+  "autoUpdate": "Automatische updates",
+  "autoUpdateHint": "Nieuwe versies worden op de achtergrond gedownload en geïnstalleerd als je het menu weer opent.",
   "donate": "Doneren",
   "donateTip": "Steun de ontwikkeling met een donatie via PayPal"
 }

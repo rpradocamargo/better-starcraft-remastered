@@ -172,6 +172,7 @@ input:focus-visible+span{outline:2px solid var(--text);outline-offset:1px}
 .rows{max-width:1000px;display:grid;gap:4px}
 .rows h2{font-size:14px;margin:20px 0 4px;display:flex;align-items:baseline;gap:12px}
 .rows h2 .small{font-weight:400}
+.rows .apart{margin-top:16px}
 .rows h2 .bad{color:var(--danger)}
 .rows h2:first-child{margin-top:0}
 .row{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:52px;padding:9px 16px;background:var(--card);border-radius:6px;position:relative}
@@ -415,6 +416,7 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
       <select id="warnings"><option value="all" data-t="warningsAll"></option><option value="text" data-t="warningsText"></option><option value="none" data-t="warningsNone"></option></select></div>
     <div class="row"><label for="consume" data-t="consume"></label>
       <select id="consume"><option value="scaled" data-t="consumeScaled"></option><option value="original" data-t="consumeOriginal"></option></select></div>
+    <div class="row apart" id="auto-row" hidden><div class="about"><label for="autoUpdate" data-t="autoUpdate"></label><button type="button" class="tip" data-tip="autoUpdateHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div><input type="checkbox" role="switch" id="autoUpdate"></div>
   </div></section>
 
   <footer>
@@ -846,6 +848,7 @@ const askUpdate = async what => {
   drawUpdate()
 }
 $('update-now').onclick = () => askUpdate('install')
+$('autoUpdate').onchange = () => ask('/update', { do: 'auto', on: $('autoUpdate').checked })
 $('update-news').onclick = () => askUpdate('read')
 $('update-later').onclick = () => { later = update.version; drawUpdate() }
 let last
@@ -934,6 +937,9 @@ maps = setup.maps; keys = setup.keys; folder = setup.folder; texts = setup.texts
 look = { language: setup.language, theme: setup.theme }
 campaigns = setup.campaigns
 document.querySelector('[data-tab=online]').hidden = !setup.hasOnline
+// The Store has a setting of its own for this.
+$('auto-row').hidden = setup.autoUpdate === undefined
+$('autoUpdate').checked = !!setup.autoUpdate
 Object.assign(choice, setup.choices)
 // It was one of three words once.
 choice.animation = ![false, 'off'].includes(choice.animation)

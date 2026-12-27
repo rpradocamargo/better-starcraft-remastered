@@ -164,6 +164,8 @@
   "updateNews": "Noutăți",
   "updating": "Se descarcă {version}…",
   "updateFailed": "Actualizarea nu a putut fi instalată. Încearcă din nou.",
+  "autoUpdate": "Actualizări automate",
+  "autoUpdateHint": "Versiunile noi se descarcă în fundal și se instalează la următoarea deschidere a meniului.",
   "donate": "Donează",
   "donateTip": "Susține dezvoltarea cu o donație prin PayPal"
 }

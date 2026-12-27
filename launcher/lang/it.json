@@ -164,6 +164,8 @@
   "updateNews": "Novità",
   "updating": "Download di {version}…",
   "updateFailed": "Impossibile installare l'aggiornamento. Riprova.",
+  "autoUpdate": "Aggiornamenti automatici",
+  "autoUpdateHint": "Le nuove versioni vengono scaricate in background e installate alla prossima apertura del menu.",
   "donate": "Dona",
   "donateTip": "Sostieni lo sviluppo con una donazione PayPal"
 }

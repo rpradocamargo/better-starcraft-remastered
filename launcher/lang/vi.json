@@ -164,6 +164,8 @@
   "updateNews": "Có gì mới",
   "updating": "Đang tải {version}…",
   "updateFailed": "Không cài được bản cập nhật. Hãy thử lại.",
+  "autoUpdate": "Tự động cập nhật",
+  "autoUpdateHint": "Phiên bản mới được tải xuống trong nền và cài đặt vào lần tới bạn mở menu.",
   "donate": "Ủng hộ",
   "donateTip": "Hỗ trợ phát triển bằng khoản ủng hộ qua PayPal"
 }

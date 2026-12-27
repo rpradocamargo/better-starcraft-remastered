@@ -164,6 +164,8 @@
   "updateNews": "Kas naujo",
   "updating": "Atsisiunčiama {version}…",
   "updateFailed": "Naujinio įdiegti nepavyko. Bandykite dar kartą.",
+  "autoUpdate": "Automatiniai naujinimai",
+  "autoUpdateHint": "Naujos versijos atsisiunčiamos fone ir įdiegiamos kitą kartą atidarius meniu.",
   "donate": "Paremti",
   "donateTip": "Paremkite kūrimą auka per „PayPal“"
 }

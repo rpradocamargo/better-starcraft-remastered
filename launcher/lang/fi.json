@@ -164,6 +164,8 @@
   "updateNews": "Uutta",
   "updating": "Ladataan versiota {version}…",
   "updateFailed": "Päivitystä ei voitu asentaa. Yritä uudelleen.",
+  "autoUpdate": "Automaattiset päivitykset",
+  "autoUpdateHint": "Uudet versiot ladataan taustalla ja asennetaan, kun avaat valikon seuraavan kerran.",
   "donate": "Lahjoita",
   "donateTip": "Tue kehitystä PayPal-lahjoituksella"
 }

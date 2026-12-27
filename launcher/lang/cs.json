@@ -165,6 +165,8 @@
   "updateNews": "Co je nového",
   "updating": "Stahování {version}…",
   "updateFailed": "Aktualizaci se nepodařilo nainstalovat. Zkus to znovu.",
+  "autoUpdate": "Automatické aktualizace",
+  "autoUpdateHint": "Nové verze se stahují na pozadí a nainstalují se při příštím otevření nabídky.",
   "donate": "Přispět",
   "donateTip": "Podpořte vývoj příspěvkem přes PayPal"
 }

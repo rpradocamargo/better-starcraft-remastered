@@ -164,6 +164,8 @@
   "updateNews": "Što je novo",
   "updating": "Preuzimanje verzije {version}…",
   "updateFailed": "Ažuriranje nije instalirano. Pokušajte ponovno.",
+  "autoUpdate": "Automatska ažuriranja",
+  "autoUpdateHint": "Nove verzije preuzimaju se u pozadini i instaliraju kad sljedeći put otvorite izbornik.",
   "donate": "Doniraj",
   "donateTip": "Podržite razvoj donacijom putem PayPala"
 }

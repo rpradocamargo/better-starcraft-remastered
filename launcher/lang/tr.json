@@ -164,6 +164,8 @@
   "updateNews": "Yenilikler",
   "updating": "{version} indiriliyor…",
   "updateFailed": "Güncelleme yüklenemedi. Tekrar deneyin.",
+  "autoUpdate": "Otomatik güncellemeler",
+  "autoUpdateHint": "Yeni sürümler arka planda indirilir ve menüyü bir sonraki açışınızda yüklenir.",
   "donate": "Bağış yap",
   "donateTip": "Geliştirmeyi PayPal bağışıyla destekleyin"
 }

@@ -164,6 +164,8 @@
   "updateNews": "Nyheter",
   "updating": "Laster ned {version}…",
   "updateFailed": "Oppdateringen kunne ikke installeres. Prøv igjen.",
+  "autoUpdate": "Automatiske oppdateringer",
+  "autoUpdateHint": "Nye versjoner lastes ned i bakgrunnen og installeres neste gang du åpner menyen.",
   "donate": "Doner",
   "donateTip": "Støtt utviklingen med en donasjon via PayPal"
 }

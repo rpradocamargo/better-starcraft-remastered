@@ -13,7 +13,7 @@ import { SETTINGS_FILE, findStarcraft, isStarcraft, readJson, registry } from '.
 import { describeMap, readTiles } from './maps.mjs'
 import { codeOf, hashOf, nameOf, openRoom } from './online.mjs'
 import { paintMap } from './terrain.mjs'
-import { WEBSITE, openUpdates } from './update.mjs'
+import { WEBSITE, installReady, openUpdates } from './update.mjs'
 
 // A program from before the window was its own takes the call for that window as one for the menu,
 // which would open the next, and so on without end.
@@ -203,9 +203,20 @@ if ((ownWindow || edge) && other.port && !process.env.MENU_TEST_URL_FILE) {
 }
 
 // The Store updates what came from it.
-const updates = FROM_STORE ? { show() {}, isBusy: () => false, async install() {} } : openUpdates({
-  installed: readJson(path.join(HERE, 'package.json')).version,
-  folder: path.join(ROOT, 'data', 'update'),
+const installed = readJson(path.join(HERE, 'package.json')).version
+const UPDATE_FOLDER = path.join(ROOT, 'data', 'update')
+const updatesItself = () => settings.autoUpdate !== false
+// Before the window opens, so that nothing the player does is interrupted. A copy of these files that
+// is somewhere else isn't what the installer would replace.
+const isInstalled = path.resolve(APP).toLowerCase() === path.resolve(ROOT).toLowerCase()
+if (!FROM_STORE && isInstalled && updatesItself() && !process.env.MENU_TEST_URL_FILE && !(await starcraftIsOpen())) {
+  await installReady(UPDATE_FOLDER, installed)
+}
+const updates = FROM_STORE ? { show() {}, isBusy: () => false, downloadAhead() {}, async install() {} } : openUpdates({
+  installed,
+  folder: UPDATE_FOLDER,
+  mayDownload: () => isInstalled && updatesItself() && !game && !preparing && (!room || room.show().state === 'closed'),
+  changed: () => exitIfDone(),
 })
 let updateError
 // Updating ends the menu, so not in the middle of anything.
@@ -217,6 +228,11 @@ const cannotUpdate = async () => {
 async function update(x) {
   // In the player's own browser. Never an address from the page.
   if (x.do === 'read') return void spawn('explorer.exe', [WEBSITE], { stdio: 'ignore' })
+  if (x.do === 'auto') {
+    settings.autoUpdate = x.on === true
+    saveSettings()
+    return void updates.downloadAhead()
+  }
   const wrong = await cannotUpdate()
   if (wrong) return wrong
   updateError = undefined
@@ -237,11 +253,12 @@ function exitIfDone() {
 }
 // What ended the last match, if something went wrong: the name of a text and what goes into it.
 let ended
-const starcraftIsOpen = () =>
-  new Promise(resolve => {
+function starcraftIsOpen() {
+  return new Promise(resolve => {
     const args = ['/FI', 'IMAGENAME eq StarCraft.exe', '/FO', 'CSV', '/NH']
     execFile('tasklist', args, (_, out) => resolve(/starcraft\.exe/i.test(out ?? '') && !process.env.SC_SECOND_COPY))
   })
+}
 
 const one = (value, of) => (of.includes(value) ? value : undefined)
 /** What play.mjs is told about the player's own settings. */
@@ -455,7 +472,7 @@ const server = http.createServer(async (request, response) => {
   if (request.method === 'GET' && url.pathname === '/state') {
     return send(200, JSON.stringify({
       playing: !!game && !preparing, ended, room: room?.show(), preparing, ready, won: wonMissions(), open: openMissions(wonMissions()),
-      update: updates.show(), updateError,
+      update: updates.show(isInstalled && updatesItself()), updateError,
     }))
   }
   if (request.method === 'GET' && url.pathname === '/setup') {
@@ -470,6 +487,7 @@ const server = http.createServer(async (request, response) => {
         languages: LANGUAGES,
         language: language(),
         theme: settings.theme,
+        autoUpdate: FROM_STORE ? undefined : updatesItself(),
         texts: { ...texts('en'), ...texts(language()) },
         campaigns: CAMPAIGNS,
         hasOnline,

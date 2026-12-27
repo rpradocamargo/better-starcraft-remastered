@@ -165,6 +165,8 @@
   "updateNews": "Co nowego",
   "updating": "Pobieranie {version}…",
   "updateFailed": "Nie udało się zainstalować aktualizacji. Spróbuj ponownie.",
+  "autoUpdate": "Automatyczne aktualizacje",
+  "autoUpdateHint": "Nowe wersje są pobierane w tle i instalowane przy następnym otwarciu menu.",
   "donate": "Wesprzyj",
   "donateTip": "Wesprzyj rozwój darowizną przez PayPal"
 }

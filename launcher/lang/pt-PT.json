@@ -164,6 +164,8 @@
   "updateNews": "Novidades",
   "updating": "A transferir {version}…",
   "updateFailed": "Não foi possível instalar a atualização. Tente novamente.",
+  "autoUpdate": "Atualizações automáticas",
+  "autoUpdateHint": "As novas versões são transferidas em segundo plano e instaladas da próxima vez que abrir o menu.",
   "donate": "Doar",
   "donateTip": "Apoie o desenvolvimento com um donativo por PayPal"
 }

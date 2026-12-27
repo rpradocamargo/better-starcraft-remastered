@@ -165,6 +165,8 @@
   "updateNews": "Čo je nové",
   "updating": "Sťahuje sa {version}…",
   "updateFailed": "Aktualizáciu sa nepodarilo nainštalovať. Skúste to znova.",
+  "autoUpdate": "Automatické aktualizácie",
+  "autoUpdateHint": "Nové verzie sa sťahujú na pozadí a nainštalujú sa pri ďalšom otvorení ponuky.",
   "donate": "Prispieť",
   "donateTip": "Podporte vývoj príspevkom cez PayPal"
 }

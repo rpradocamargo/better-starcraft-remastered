@@ -164,6 +164,8 @@
   "updateNews": "What's new",
   "updating": "Downloading {version}…",
   "updateFailed": "The update couldn't be installed. Try again.",
+  "autoUpdate": "Automatic updates",
+  "autoUpdateHint": "New versions are downloaded in the background and installed the next time you open the menu.",
   "donate": "Donate",
   "donateTip": "Support development with a PayPal donation"
 }

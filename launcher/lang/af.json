@@ -164,6 +164,8 @@
   "updateNews": "Wat is nuut",
   "updating": "Laai {version} af…",
   "updateFailed": "Die opdatering kon nie geïnstalleer word nie. Probeer weer.",
+  "autoUpdate": "Outomatiese bywerkings",
+  "autoUpdateHint": "Nuwe weergawes word in die agtergrond afgelaai en geïnstalleer wanneer jy die kieslys weer oopmaak.",
   "donate": "Skenk",
   "donateTip": "Ondersteun die ontwikkeling met 'n PayPal-skenking"
 }

@@ -1,4 +1,5 @@
-// Finds a newer version on GitHub, and installs it once the player asks for it.
+// Finds a newer version on GitHub. It is installed when the player asks for it, or by itself the next
+// time the menu opens.
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
@@ -67,54 +68,134 @@ export async function download({ url, size, hash }, folder, progress, get = fetc
   return setup
 }
 
-/** Looks for updates now and then, for as long as the menu is open. */
-export function openUpdates({ installed, folder, log = console.error }) {
+// An installer that is all there: which version it is and what the file has to be.
+const READY = 'ready.json'
+// The version that was last installed without being asked for, so that one that fails isn't tried
+// every time the menu opens.
+const TRIED = 'update-tried.json'
+const triedFile = folder => path.join(path.dirname(folder), TRIED)
+const read = file => {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'))
+  } catch {
+    return {}
+  }
+}
+const sumOf = file => createHash('sha256').update(fs.readFileSync(file)).digest('hex')
+
+/** The installer that was downloaded, if it is newer than what is installed and undamaged. */
+export function readyUpdate(folder, installed) {
+  const { version, hash } = read(path.join(folder, READY))
+  if (!isNewer(version, installed)) return undefined
+  const setup = path.join(folder, SETUP)
+  try {
+    return sumOf(setup) === hash ? { version, setup } : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** Runs the installer, which ends this menu and opens the new one. Only returns if that failed. */
+function runSetup(setup, folder) {
+  // On its own, as it has to outlive this program.
+  const child = spawn(setup, [], { detached: true, stdio: 'ignore', cwd: path.dirname(folder) })
+  return new Promise((resolve, reject) => child.on('error', reject).on('close', resolve))
+}
+
+/** Installs what was downloaded before, if anything. Returns if there was nothing, or if it failed. */
+export async function installReady(folder, installed, log = console.error) {
+  const ready = readyUpdate(folder, installed)
+  if (!ready || read(triedFile(folder)).version === ready.version) return
+  try {
+    fs.writeFileSync(triedFile(folder), JSON.stringify({ version: ready.version }))
+    log(`The installer ended with ${await runSetup(ready.setup, folder)}.`)
+  } catch (err) {
+    log(err.message)
+  }
+}
+
+/**
+ * Looks for updates now and then, for as long as the menu is open. `mayDownload` says whether one is
+ * to be downloaded without being asked for, now. `changed` is called when a download has ended.
+ */
+export function openUpdates({ installed, folder, mayDownload = () => false, changed = () => {}, log = console.error, get = fetch }) {
   let found
   let state = 'ready'
   let done = 0
-  async function look() {
-    if (state === 'busy') return
+  let downloading
+  // The version whose download failed, which is left alone until the next look.
+  let failed
+  const isReady = () => read(path.join(folder, READY)).version === found?.version
+  /** Downloads what was found, once, however many ask for it. */
+  const fetchFound = () => (downloading ??= (async () => {
+    const { version, hash } = found
+    const ready = readyUpdate(folder, installed)
+    if (ready?.version === version) return ready.setup
+    done = 0
+    const setup = await download(found, folder, x => (done = Math.round(x * 100) / 100), get)
+    fs.writeFileSync(path.join(folder, READY), JSON.stringify({ version, hash }))
+    return setup
+  })().finally(() => {
+    downloading = undefined
+    setTimeout(changed, 0)
+  }))
+  async function downloadAhead() {
+    if (!found || downloading || state === 'busy' || failed === found.version || isReady() || !mayDownload()) return
+    const { version } = found
     try {
-      const answer = await fetch(`https://api.github.com/repos/${REPOSITORY}/releases/latest`, {
+      await fetchFound()
+    } catch (err) {
+      failed = version
+      log(err.message)
+    }
+  }
+  async function look() {
+    if (state === 'busy' || downloading) return
+    failed = undefined
+    try {
+      const answer = await get(`https://api.github.com/repos/${REPOSITORY}/releases/latest`, {
         headers: { accept: 'application/vnd.github+json', 'user-agent': 'better-starcraft-remastered' },
         signal: AbortSignal.timeout(15000),
       })
       const release = answer.ok ? readRelease(await answer.json(), installed) : undefined
-      if (release && state !== 'busy') found = release
+      if (release && state !== 'busy' && !downloading) found = release
     } catch (err) {
       // Without internet there is nothing to tell. It looks again later.
       log(err.message)
     }
+    downloadAhead()
   }
   look()
   setInterval(look, 6 * HOURS).unref()
+  // It may have to wait for the end of a match.
+  setInterval(downloadAhead, 30000).unref()
   // The installer that brought this version, once it has closed.
   setTimeout(() => {
     try {
-      if (state !== 'busy') fs.rmSync(folder, { recursive: true, force: true })
+      const { version } = read(path.join(folder, READY))
+      if (state !== 'busy' && !downloading && !isNewer(version, installed)) fs.rmSync(folder, { recursive: true, force: true })
     } catch (err) {
       log(err.message)
     }
   }, 5000).unref()
   return {
-    show: () => found && { version: found.version, state, done },
-    isBusy: () => state === 'busy',
+    /** What to tell the player. One that comes by itself is only told of when it is there. */
+    show: automatic => found && (!automatic || state !== 'ready' || isReady() || failed === found.version)
+      ? { version: found.version, state, done } : undefined,
+    isBusy: () => state === 'busy' || !!downloading,
+    downloadAhead,
     /** The installer ends this menu, and opens the new one. `mayInstall` is asked once it is there. */
     async install(mayInstall) {
       if (!found || state === 'busy') return
       state = 'busy'
-      done = 0
       try {
-        const setup = await download(found, folder, x => (done = Math.round(x * 100) / 100))
+        const setup = await fetchFound()
         const wrong = await mayInstall()
         if (wrong) {
           state = 'ready'
           return wrong
         }
-        // On its own, as it has to outlive this program.
-        const child = spawn(setup, [], { detached: true, stdio: 'ignore', cwd: path.dirname(folder) })
-        const code = await new Promise((resolve, reject) => child.on('error', reject).on('close', resolve))
-        throw new Error(`The installer ended with ${code}.`)
+        throw new Error(`The installer ended with ${await runSetup(setup, folder)}.`)
       } catch (err) {
         log(err.message)
         state = 'failed'

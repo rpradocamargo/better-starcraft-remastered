@@ -164,6 +164,8 @@
   "updateNews": "Perkara baharu",
   "updating": "Memuat turun {version}…",
   "updateFailed": "Kemas kini tidak dapat dipasang. Cuba lagi.",
+  "autoUpdate": "Kemas kini automatik",
+  "autoUpdateHint": "Versi baharu dimuat turun di latar belakang dan dipasang apabila anda membuka menu lain kali.",
   "donate": "Derma",
   "donateTip": "Sokong pembangunan dengan derma melalui PayPal"
 }

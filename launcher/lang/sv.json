@@ -164,6 +164,8 @@
   "updateNews": "Nyheter",
   "updating": "Hämtar {version}…",
   "updateFailed": "Uppdateringen kunde inte installeras. Försök igen.",
+  "autoUpdate": "Automatiska uppdateringar",
+  "autoUpdateHint": "Nya versioner hämtas i bakgrunden och installeras nästa gång du öppnar menyn.",
   "donate": "Donera",
   "donateTip": "Stöd utvecklingen med en donation via PayPal"
 }

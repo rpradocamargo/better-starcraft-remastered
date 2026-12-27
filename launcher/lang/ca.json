@@ -164,6 +164,8 @@
   "updateNews": "Novetats",
   "updating": "S'està baixant {version}…",
   "updateFailed": "No s'ha pogut instal·lar l'actualització. Torna-ho a provar.",
+  "autoUpdate": "Actualitzacions automàtiques",
+  "autoUpdateHint": "Les versions noves es baixen en segon pla i s'instal·len la pròxima vegada que obris el menú.",
   "donate": "Fes un donatiu",
   "donateTip": "Dona suport al desenvolupament amb un donatiu per PayPal"
 }

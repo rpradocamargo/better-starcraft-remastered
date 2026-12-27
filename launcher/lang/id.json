@@ -164,6 +164,8 @@
   "updateNews": "Yang baru",
   "updating": "Mengunduh {version}…",
   "updateFailed": "Pembaruan tidak dapat dipasang. Coba lagi.",
+  "autoUpdate": "Pembaruan otomatis",
+  "autoUpdateHint": "Versi baru diunduh di latar belakang dan dipasang saat Anda membuka menu berikutnya.",
   "donate": "Donasi",
   "donateTip": "Dukung pengembangan dengan donasi lewat PayPal"
 }

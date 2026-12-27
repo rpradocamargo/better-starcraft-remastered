@@ -164,6 +164,8 @@
   "updateNews": "Çfarë ka të re",
   "updating": "Po shkarkohet {version}…",
   "updateFailed": "Përditësimi nuk u instalua. Provoni përsëri.",
+  "autoUpdate": "Përditësime automatike",
+  "autoUpdateHint": "Versionet e reja shkarkohen në sfond dhe instalohen herën tjetër që hap menynë.",
   "donate": "Dhuro",
   "donateTip": "Mbështetni zhvillimin me një dhurim përmes PayPal"
 }

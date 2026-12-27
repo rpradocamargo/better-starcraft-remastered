@@ -164,6 +164,8 @@
   "updateNews": "Yeniliklər",
   "updating": "{version} endirilir…",
   "updateFailed": "Yeniləmə quraşdırılmadı. Yenidən cəhd edin.",
+  "autoUpdate": "Avtomatik yeniləmələr",
+  "autoUpdateHint": "Yeni versiyalar arxa fonda endirilir və menyunu növbəti dəfə açanda quraşdırılır.",
   "donate": "İanə et",
   "donateTip": "Tərtibatı PayPal ianəsi ilə dəstəkləyin"
 }

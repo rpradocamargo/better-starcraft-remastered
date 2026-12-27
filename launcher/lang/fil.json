@@ -164,6 +164,8 @@
   "updateNews": "Ano ang bago",
   "updating": "Dina-download ang {version}…",
   "updateFailed": "Hindi ma-install ang update. Subukan ulit.",
+  "autoUpdate": "Awtomatikong pag-update",
+  "autoUpdateHint": "Dina-download sa background ang mga bagong bersyon at ini-install sa susunod na pagbukas mo ng menu.",
   "donate": "Mag-donate",
   "donateTip": "Suportahan ang development sa pamamagitan ng donasyon sa PayPal"
 }

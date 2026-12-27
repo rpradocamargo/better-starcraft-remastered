@@ -164,6 +164,8 @@
   "updateNews": "Újdonságok",
   "updating": "{version} letöltése…",
   "updateFailed": "A frissítést nem sikerült telepíteni. Próbáld újra.",
+  "autoUpdate": "Automatikus frissítések",
+  "autoUpdateHint": "Az új verziók a háttérben töltődnek le, és a menü következő megnyitásakor települnek.",
   "donate": "Adományozás",
   "donateTip": "Támogasd a fejlesztést PayPal-adománnyal"
 }
