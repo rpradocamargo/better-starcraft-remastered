@@ -47,11 +47,6 @@ aside{display:flex;flex-direction:column;padding:0 12px 8px;position:relative;ov
 .brand svg{width:24px;height:24px;flex:none}
 nav{display:grid;gap:4px;position:relative}
 nav hr{border:0;border-top:1px solid var(--divider);margin:8px 12px;width:auto}
-.home{display:grid;grid-template-columns:16px minmax(0,1fr);gap:0 14px;white-space:nowrap;align-content:center;align-items:center;height:56px;margin-top:auto;padding-inline:12px;border-radius:4px;text-align:start;position:relative}
-.home:hover{background:var(--fill)}
-.home>.icon{color:var(--dim)}
-.home.bad>.icon{color:var(--danger)}
-.home>.small{grid-column:2;overflow:hidden;text-overflow:ellipsis}
 nav button{display:flex;align-items:center;gap:14px;height:36px;padding-inline:12px;border-radius:4px;position:relative;text-align:start}
 nav button:hover{background:var(--fill)}
 nav button[aria-selected=true]{background:var(--selected)}
@@ -98,10 +93,7 @@ select{appearance:none;padding-inline-end:32px;background-repeat:no-repeat;backg
 option{background:var(--popup);color:var(--text)}
 select:disabled{opacity:.45}
 .quiet{display:inline-flex;align-items:center;gap:8px}
-.quiet:disabled{opacity:.45;background:var(--fill)}
-.language{flex:0 1 176px;min-width:0;display:flex;align-items:center;position:relative}
-.language .icon{position:absolute;inset-inline-start:10px;pointer-events:none}
-.language select{padding-inline-start:36px;width:100%;text-overflow:ellipsis}
+.quiet:disabled,.key:disabled{opacity:.45;background:var(--fill)}
 [type=checkbox]{appearance:none;width:40px;height:20px;border-radius:10px;border:1px solid var(--edge);position:relative;flex:none;transition:background .12s}
 [type=checkbox]::before{content:"";position:absolute;top:3px;inset-inline-start:3px;width:12px;height:12px;border-radius:6px;background:var(--dim);transition:inset-inline-start .16s ease-out}
 [type=checkbox]:checked{background:var(--accent);border-color:var(--accent)}
@@ -185,7 +177,9 @@ input:focus-visible+span{outline:2px solid var(--text);outline-offset:1px}
 .tip:hover{background:var(--fill-hover);color:var(--text)}
 #bubble{position:fixed;z-index:9;max-width:300px;padding:8px 12px;background:var(--popup);border:1px solid var(--popup-line);border-radius:6px;font-size:12px;line-height:16px;box-shadow:0 4px 12px #0004;pointer-events:none}
 .row select,.key{width:290px;flex:none}
-.row .path{overflow-wrap:anywhere;user-select:text}
+.place{display:flex;align-items:center;justify-content:flex-end;gap:12px;min-width:0}
+.place .small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.place .quiet{flex:none}
 .key{text-align:center;font-weight:600}
 .key.wait{border-color:var(--accent);color:var(--accent);font-weight:400}
 .note{display:flex;align-items:center;gap:4px;padding:4px 16px}
@@ -259,18 +253,17 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
 .play:disabled{background:var(--track);color:var(--muted)}
 @media (max-width:900px){
   body{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
-  aside{padding:0 12px}.brand,.home,.land,nav hr{display:none}
+  aside{padding:0 12px}.brand,.land,nav hr{display:none}
   footer .ground{display:block}
-  nav{display:flex;overflow:auto}
+  nav{display:flex;overflow:auto}nav .icon{display:none}
   aside{padding-top:var(--top)}.bar{position:absolute;inset:0 0 auto}
   main{padding-top:12px}
 }
 @media (max-height:680px){.land{display:none}footer .ground{display:block}}
+@media (max-width:1239px){.bar{grid-template-columns:minmax(0,1fr) max-content}}
 /* Beside the switch there is no room for it, and the menu says the same. */
-@media (max-width:1239px){.bar h1:has(+.switch:not([hidden])){display:none}}
-@media (max-width:1100px){.language{flex-basis:144px}.donate span:last-child{display:none}}
-@media (min-width:901px) and (max-width:1000px){.bar h1{display:none}.bar>div:last-child{gap:10px}.language{flex-basis:120px}}
-@media (max-width:700px){.bar>div:last-child{gap:10px}.language{flex-basis:110px}}
+@media (max-width:1000px){.bar h1:has(+.switch:not([hidden])){display:none}}
+@media (max-width:800px){.bar>div:last-child{gap:10px}.donate span:last-child{display:none}}
 @media (max-width:700px){
   .match,.match.alone,.story{grid-template-columns:minmax(0,1fr);overflow:auto}
   .story>div{overflow:visible}
@@ -300,9 +293,9 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
     <button role="tab" data-tab="controls" aria-selected="false"><span class="icon" aria-hidden="true">&#xE765;</span><span data-t="navControls"></span></button>
     <button role="tab" data-tab="video" aria-selected="false"><span class="icon" aria-hidden="true">&#xE7F4;</span><span data-t="navVideo"></span></button>
     <button role="tab" data-tab="rules" aria-selected="false"><span class="icon" aria-hidden="true">&#xE7FC;</span><span data-t="navGameplay"></span></button>
+    <button role="tab" data-tab="general" aria-selected="false"><span class="icon" aria-hidden="true">&#xE713;</span><span data-t="navGeneral"></span></button>
   </nav>
   <div class="land" id="land" hidden><div class="ground"></div><p class="small"><span id="land-terrain"></span><span id="land-size" dir="ltr"></span></p></div>
-  <button class="home" id="home" data-folder><span class="icon" aria-hidden="true">&#xE8B7;</span><span>StarCraft: Remastered</span><span class="small" id="folder" dir="ltr"></span></button>
 </aside>
 <main>
   <header class="bar">
@@ -315,7 +308,6 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
       <button class="quiet" id="leave" data-t="leave"></button>
     </div>
     <div>
-      <div class="language"><span class="icon" aria-hidden="true">&#xE774;</span><select id="language" data-label="language"></select></div>
       <label class="theme" id="theme-label"><span class="icon" aria-hidden="true">&#xE708;</span><input type="checkbox" role="switch" id="theme" data-label="darkTheme"></label>
       <a class="donate" id="donate" href="https://www.paypal.com/donate/?hosted_button_id=7V8NP5HAPYMB6" target="_blank" rel="noreferrer"><span class="icon" aria-hidden="true">&#xEB51;</span><span data-t="donate"></span></a>
       <div class="caption"><button id="minimize" data-label="minimize">&#xE921;</button><button id="maximize">&#xE922;</button><button id="close" data-label="close">&#xE8BB;</button></div>
@@ -392,31 +384,36 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
     <div class="row"><div><p data-t="lastAlert"></p></div><button class="key" data-key="lastAlert"></button></div>
     <div class="row"><label for="hotkeys" data-t="commandKeys"></label>
       <select id="hotkeys"><option value="classic" data-t="classic"></option><option value="sc2">StarCraft II</option></select></div>
+    <div class="row apart"><div class="about"><label for="scroll" data-t="scrollSpeed"></label><button type="button" class="tip" data-tip="scrollSpeedHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div>
+      <div class="slide"><output id="scroll-now" for="scroll"></output><input type="range" id="scroll" min="25" max="300" step="5"></div></div>
     <details><summary><span data-t="howTo"></span><span class="icon" aria-hidden="true">&#xE70D;</span></summary><div class="tips" id="tips"></div></details>
   </div></section>
 
   <section id="video" hidden><div class="rows">
     <div class="row"><label for="fps" data-t="frameRate"></label>
       <select id="fps"><option value="display" data-t="fpsDisplay"></option><option value="vrr" data-t="fpsVrr"></option><option value="unlimited" data-t="unlimited"></option><option value="240">240 FPS</option><option value="144">144 FPS</option><option value="120">120 FPS</option><option value="60">60 FPS</option></select></div>
-    <div class="row"><div class="about"><label for="motion" data-t="motion"></label><button type="button" class="tip" data-tip="motionHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div>
+    <div class="row"><label for="windowed" data-t="windowed"></label><input type="checkbox" role="switch" id="windowed"></div>
+    <div class="row apart"><div class="about"><label for="motion" data-t="motion"></label><button type="button" class="tip" data-tip="motionHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div>
       <select id="motion"><option value="smooth" data-t="motionSmooth"></option><option value="low-latency" data-t="motionLow"></option><option value="off" data-t="original"></option></select></div>
     <div class="row"><div class="about"><label for="animation" data-t="animation"></label><button type="button" class="tip" data-tip="animationHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div><input type="checkbox" role="switch" id="animation"></div>
-    <div class="row"><div class="about"><label for="zoom" data-t="camera"></label><button type="button" class="tip" data-tip="cameraHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div>
+    <div class="row apart"><div class="about"><label for="zoom" data-t="camera"></label><button type="button" class="tip" data-tip="cameraHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div>
       <select id="zoom"><option value="1"></option><option value="0.85"></option><option value="0.75"></option><option value="0.65"></option><option value="0.5"></option></select></div>
-    <div class="row"><div class="about"><label for="scroll" data-t="scrollSpeed"></label><button type="button" class="tip" data-tip="scrollSpeedHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div>
-      <div class="slide"><output id="scroll-now" for="scroll"></output><input type="range" id="scroll" min="25" max="300" step="5"></div></div>
-    <div class="row"><label for="windowed" data-t="windowed"></label><input type="checkbox" role="switch" id="windowed"></div>
   </div></section>
 
   <section id="rules" hidden><div class="rows">
     <div class="row"><div class="about"><label for="originalGameplay" data-t="originalGameplay"></label><button type="button" class="tip" data-tip="originalGameplayHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div><input type="checkbox" role="switch" id="originalGameplay"></div>
-    <div class="row"><div class="about"><label for="response" data-t="response"></label><button type="button" class="tip" data-tip="responseHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div>
+    <div class="row apart"><div class="about"><label for="response" data-t="response"></label><button type="button" class="tip" data-tip="responseHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div>
       <select id="response"><option value="fast" data-t="responseFast"></option><option value="original" data-t="original"></option></select></div>
-    <div class="row"><label for="warnings" data-t="warnings"></label>
-      <select id="warnings"><option value="all" data-t="warningsAll"></option><option value="text" data-t="warningsText"></option><option value="none" data-t="warningsNone"></option></select></div>
     <div class="row"><label for="consume" data-t="consume"></label>
       <select id="consume"><option value="scaled" data-t="consumeScaled"></option><option value="original" data-t="consumeOriginal"></option></select></div>
-    <div class="row apart" id="auto-row" hidden><div class="about"><label for="autoUpdate" data-t="autoUpdate"></label><button type="button" class="tip" data-tip="autoUpdateHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div><input type="checkbox" role="switch" id="autoUpdate"></div>
+    <div class="row"><label for="warnings" data-t="warnings"></label>
+      <select id="warnings"><option value="all" data-t="warningsAll"></option><option value="text" data-t="warningsText"></option><option value="none" data-t="warningsNone"></option></select></div>
+  </div></section>
+
+  <section id="general" hidden><div class="rows">
+    <div class="row"><label for="language" data-t="language"></label><select id="language"></select></div>
+    <div class="row"><p>StarCraft: Remastered</p><div class="place"><span class="small" id="folder" dir="ltr"></span><button class="quiet" data-folder data-t="chooseFolder"></button></div></div>
+    <div class="row" id="auto-row" hidden><div class="about"><label for="autoUpdate" data-t="autoUpdate"></label><button type="button" class="tip" data-tip="autoUpdateHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div><input type="checkbox" role="switch" id="autoUpdate"></div>
   </div></section>
 
   <footer>
@@ -633,14 +630,15 @@ function draw() {
   for (const id of PICKS) $(id).value = choice[id]
   drawScroll()
   for (const id of SWITCHES) $(id).checked = choice[id]
-  for (const id of TWEAKS) $(id).disabled = choice.originalGameplay
+  for (const x of [...TWEAKS.map($), ...all('.key')]) {
+    x.disabled = choice.originalGameplay
+    x.closest('.row').title = x.disabled ? `${t('originalGameplay')}: ${t('originalGameplayHint')}` : ''
+  }
   $('debug').checked &&= !choice.originalGameplay
   for (const x of all('.key')) x.textContent = x.classList.contains('wait') ? t('pressKey') : keys[x.dataset.key]
   $('key-note').textContent = keyNote ? t(...keyNote) : document.querySelector('.key.wait') ? t('keyNeeds') : ''
   $('key-note').classList.toggle('bad', !!keyNote && keyNote[0] !== 'keySwapped')
-  $('folder').textContent = playing ? t('matchRunning') : folder ?? t('chooseFolder')
-  $('home').title = folder ? `${folder}\n${t('chooseFolder')}` : t('folderMissing')
-  $('home').classList.toggle('bad', !folder)
+  $('folder').textContent = $('folder').title = folder ?? ''
   const count = choice.opponents.length
   const against = count === 1 ? t(RACES[choice.opponents[0]]) : plural('nComputers', count)
   const problem = error ?? (room?.error && at === 'online' ? [room.error.text, room.error] : folder ? undefined : ['folderMissing'])
@@ -652,7 +650,7 @@ function draw() {
         : !room.map ? t('waitingHost') : room.map.has ? t('waitingHost') : t('gettingMap'),
       label: room.isHost ? t('start') : undefined, off: !room.ready,
     },
-    controls: {}, video: {}, rules: {},
+    controls: {}, video: {}, rules: {}, general: {},
     campaign: { name: ready && chosen ? chosen[1] : '', status: ready && chosen ? tale.name : '', label: ready ? t('start') : undefined },
   }[at] ?? {
     name: map()?.name ?? '', label: choice.watch ? t('startWatch') : t('start'),
