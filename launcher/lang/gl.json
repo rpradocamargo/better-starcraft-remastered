@@ -29,9 +29,6 @@
   "clear": "Borrar",
   "players": "{n} xogadores",
   "noMaps": "Ningún mapa coincide coa busca.",
-  "modePlay": "Xogar",
-  "modeWatch": "Observar",
-  "yourRace": "A túa raza",
   "terran": "Terran",
   "zerg": "Zerg",
   "protoss": "Protoss",
@@ -39,7 +36,6 @@
   "opponents": "Rivais",
   "computer": "Ordenador {n}",
   "addComputer": "Engadir ordenador",
-  "mapFull": "O mapa está cheo",
   "remove": "Quitar",
   "testMode": "Modo de proba",
   "testHint": "Engade á partida unha xanela con recursos gratis, construción rápida, o mapa enteiro e máis.",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "{n} ordenadores"
   },
-  "keys": "Teclas",
   "idleWorkers": "Obreiros inactivos",
   "army": "Todo o exército",
   "nextType": "Seguinte tipo de unidade",

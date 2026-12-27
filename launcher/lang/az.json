@@ -29,9 +29,6 @@
   "clear": "Təmizlə",
   "players": "{n} oyunçu",
   "noMaps": "Axtarışa uyğun xəritə yoxdur.",
-  "modePlay": "Oyna",
-  "modeWatch": "İzlə",
-  "yourRace": "Sizin irq",
   "terran": "Terran",
   "zerg": "Zerg",
   "protoss": "Protoss",
@@ -39,7 +36,6 @@
   "opponents": "Rəqiblər",
   "computer": "Kompüter {n}",
   "addComputer": "Kompüter əlavə et",
-  "mapFull": "Xəritə doludur",
   "remove": "Sil",
   "testMode": "Test rejimi",
   "testHint": "Matça pulsuz resurslar, sürətli tikinti, bütün xəritə və s. olan pəncərə əlavə edir.",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "{n} kompüter"
   },
-  "keys": "Düymələr",
   "idleWorkers": "Boş işçilər",
   "army": "Bütün ordu",
   "nextType": "Növbəti vahid növü",

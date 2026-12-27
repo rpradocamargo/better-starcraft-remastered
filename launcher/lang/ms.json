@@ -29,9 +29,6 @@
   "clear": "Kosongkan",
   "players": "{n} pemain",
   "noMaps": "Tiada peta yang sepadan.",
-  "modePlay": "Main",
-  "modeWatch": "Tonton",
-  "yourRace": "Bangsa anda",
   "terran": "Terran",
   "zerg": "Zerg",
   "protoss": "Protoss",
@@ -39,7 +36,6 @@
   "opponents": "Lawan",
   "computer": "Komputer {n}",
   "addComputer": "Tambah komputer",
-  "mapFull": "Peta sudah penuh",
   "remove": "Buang",
   "testMode": "Mod ujian",
   "testHint": "Menambah tetingkap dalam perlawanan dengan sumber percuma, binaan pantas, seluruh peta dan banyak lagi.",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "{n} komputer"
   },
-  "keys": "Kekunci",
   "idleWorkers": "Pekerja melahu",
   "army": "Seluruh tentera",
   "nextType": "Jenis unit seterusnya",

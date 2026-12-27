@@ -29,9 +29,6 @@
   "clear": "Futa",
   "players": "Wachezaji {n}",
   "noMaps": "Hakuna ramani inayolingana na utafutaji.",
-  "modePlay": "Cheza",
-  "modeWatch": "Tazama",
-  "yourRace": "Kabila lako",
   "terran": "Terran",
   "zerg": "Zerg",
   "protoss": "Protoss",
@@ -39,7 +36,6 @@
   "opponents": "Wapinzani",
   "computer": "Kompyuta {n}",
   "addComputer": "Ongeza kompyuta",
-  "mapFull": "Ramani imejaa",
   "remove": "Ondoa",
   "testMode": "Hali ya majaribio",
   "testHint": "Huongeza dirisha kwenye mechi lenye rasilimali za bure, ujenzi wa haraka, ramani nzima na zaidi.",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "kompyuta {n}"
   },
-  "keys": "Vitufe",
   "idleWorkers": "Wafanyakazi wasio na kazi",
   "army": "Jeshi lote",
   "nextType": "Aina inayofuata ya kitengo",

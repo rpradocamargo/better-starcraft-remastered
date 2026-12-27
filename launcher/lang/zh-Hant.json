@@ -29,9 +29,6 @@
   "clear": "清除",
   "players": "{n} 人",
   "noMaps": "沒有符合搜尋的地圖。",
-  "modePlay": "對戰",
-  "modeWatch": "觀戰",
-  "yourRace": "你的種族",
   "terran": "人類",
   "zerg": "蟲族",
   "protoss": "神族",
@@ -39,7 +36,6 @@
   "opponents": "對手",
   "computer": "電腦 {n}",
   "addComputer": "新增電腦",
-  "mapFull": "地圖已滿",
   "remove": "移除",
   "testMode": "測試模式",
   "testHint": "在對戰中加入一個視窗，可免費取得資源、快速建造、顯示全地圖等。",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "{n} 個電腦"
   },
-  "keys": "按鍵",
   "idleWorkers": "閒置工兵",
   "army": "全部部隊",
   "nextType": "下一種單位",

@@ -29,9 +29,6 @@
   "clear": "Hapus",
   "players": "{n} pemain",
   "noMaps": "Tidak ada peta yang cocok.",
-  "modePlay": "Main",
-  "modeWatch": "Tonton",
-  "yourRace": "Ras kamu",
   "terran": "Terran",
   "zerg": "Zerg",
   "protoss": "Protoss",
@@ -39,7 +36,6 @@
   "opponents": "Lawan",
   "computer": "Komputer {n}",
   "addComputer": "Tambah komputer",
-  "mapFull": "Peta sudah penuh",
   "remove": "Hapus",
   "testMode": "Mode uji",
   "testHint": "Menambah jendela di pertandingan dengan sumber daya gratis, pembangunan cepat, seluruh peta, dan lainnya.",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "{n} komputer"
   },
-  "keys": "Tombol",
   "idleWorkers": "Pekerja menganggur",
   "army": "Seluruh pasukan",
   "nextType": "Jenis unit berikutnya",

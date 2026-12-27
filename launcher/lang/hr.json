@@ -29,9 +29,6 @@
   "clear": "Očisti",
   "players": "{n} igrača",
   "noMaps": "Nijedna mapa ne odgovara pretrazi.",
-  "modePlay": "Igraj",
-  "modeWatch": "Gledaj",
-  "yourRace": "Tvoja rasa",
   "terran": "Terran",
   "zerg": "Zerg",
   "protoss": "Protoss",
@@ -39,7 +36,6 @@
   "opponents": "Protivnici",
   "computer": "Računalo {n}",
   "addComputer": "Dodaj računalo",
-  "mapFull": "Mapa je puna",
   "remove": "Ukloni",
   "testMode": "Testni način",
   "testHint": "Dodaje u meč prozor s besplatnim resursima, brzom gradnjom, cijelom mapom i još mnogo toga.",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "{n} računala"
   },
-  "keys": "Tipke",
   "idleWorkers": "Besposleni radnici",
   "army": "Cijela vojska",
   "nextType": "Sljedeća vrsta jedinica",

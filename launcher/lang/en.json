@@ -29,9 +29,6 @@
   "clear": "Clear",
   "players": "{n} players",
   "noMaps": "No map matches your search.",
-  "modePlay": "Play",
-  "modeWatch": "Watch",
-  "yourRace": "Your race",
   "terran": "Terran",
   "zerg": "Zerg",
   "protoss": "Protoss",
@@ -39,7 +36,6 @@
   "opponents": "Opponents",
   "computer": "Computer {n}",
   "addComputer": "Add computer",
-  "mapFull": "The map is full",
   "remove": "Remove",
   "testMode": "Test mode",
   "testHint": "Adds a window to the match with free resources, quick building, the whole map and more.",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "{n} computers"
   },
-  "keys": "Keys",
   "idleWorkers": "Idle workers",
   "army": "Whole army",
   "nextType": "Next unit type",

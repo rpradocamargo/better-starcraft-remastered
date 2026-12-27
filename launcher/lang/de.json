@@ -29,9 +29,6 @@
   "clear": "Zurücksetzen",
   "players": "{n} Spieler",
   "noMaps": "Keine Karte passt zur Suche.",
-  "modePlay": "Spielen",
-  "modeWatch": "Zuschauen",
-  "yourRace": "Dein Volk",
   "terran": "Terraner",
   "zerg": "Zerg",
   "protoss": "Protoss",
@@ -39,7 +36,6 @@
   "opponents": "Gegner",
   "computer": "Computer {n}",
   "addComputer": "Computer hinzufügen",
-  "mapFull": "Die Karte ist voll",
   "remove": "Entfernen",
   "testMode": "Testmodus",
   "testHint": "Fügt dem Spiel ein Fenster mit Gratis-Rohstoffen, Schnellbau, ganzer Karte und mehr hinzu.",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "{n} Computer"
   },
-  "keys": "Tasten",
   "idleWorkers": "Untätige Arbeiter",
   "army": "Ganze Armee",
   "nextType": "Nächster Einheitentyp",

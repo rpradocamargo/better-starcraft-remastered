@@ -29,9 +29,6 @@
   "clear": "Xóa",
   "players": "{n} người chơi",
   "noMaps": "Không có bản đồ nào phù hợp.",
-  "modePlay": "Chơi",
-  "modeWatch": "Xem",
-  "yourRace": "Chủng tộc của bạn",
   "terran": "Terran",
   "zerg": "Zerg",
   "protoss": "Protoss",
@@ -39,7 +36,6 @@
   "opponents": "Đối thủ",
   "computer": "Máy {n}",
   "addComputer": "Thêm máy",
-  "mapFull": "Bản đồ đã đầy",
   "remove": "Xóa",
   "testMode": "Chế độ thử",
   "testHint": "Thêm vào trận một cửa sổ với tài nguyên miễn phí, xây nhanh, mở toàn bản đồ và hơn thế.",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "{n} máy"
   },
-  "keys": "Phím",
   "idleWorkers": "Thợ đang rảnh",
   "army": "Toàn bộ quân",
   "nextType": "Loại quân kế tiếp",

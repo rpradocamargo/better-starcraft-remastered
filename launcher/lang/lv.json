@@ -29,9 +29,6 @@
   "clear": "Notīrīt",
   "players": "{n} spēlētāji",
   "noMaps": "Neviena karte neatbilst meklējumam.",
-  "modePlay": "Spēlēt",
-  "modeWatch": "Vērot",
-  "yourRace": "Tava rase",
   "terran": "Terran",
   "zerg": "Zerg",
   "protoss": "Protoss",
@@ -39,7 +36,6 @@
   "opponents": "Pretinieki",
   "computer": "Dators {n}",
   "addComputer": "Pievienot datoru",
-  "mapFull": "Karte ir pilna",
   "remove": "Noņemt",
   "testMode": "Testa režīms",
   "testHint": "Pievieno mačam logu ar bezmaksas resursiem, ātru būvēšanu, visu karti un citu.",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "{n} datoriem"
   },
-  "keys": "Taustiņi",
   "idleWorkers": "Dīkie strādnieki",
   "army": "Visa armija",
   "nextType": "Nākamais vienību tips",

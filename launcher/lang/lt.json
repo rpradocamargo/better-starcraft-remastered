@@ -29,9 +29,6 @@
   "clear": "Išvalyti",
   "players": "{n} žaidėjai",
   "noMaps": "Paieškos neatitinka joks žemėlapis.",
-  "modePlay": "Žaisti",
-  "modeWatch": "Stebėti",
-  "yourRace": "Tavo rasė",
   "terran": "Terran",
   "zerg": "Zerg",
   "protoss": "Protoss",
@@ -39,7 +36,6 @@
   "opponents": "Priešininkai",
   "computer": "Kompiuteris {n}",
   "addComputer": "Pridėti kompiuterį",
-  "mapFull": "Žemėlapis pilnas",
   "remove": "Šalinti",
   "testMode": "Bandymo režimas",
   "testHint": "Prideda prie mačo langą su nemokamais ištekliais, greita statyba, visu žemėlapiu ir kt.",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "{n} kompiuterius"
   },
-  "keys": "Klavišai",
   "idleWorkers": "Dykinėjantys darbininkai",
   "army": "Visa armija",
   "nextType": "Kitas dalinių tipas",

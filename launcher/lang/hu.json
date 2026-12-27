@@ -29,9 +29,6 @@
   "clear": "Törlés",
   "players": "{n} játékos",
   "noMaps": "Nincs a keresésnek megfelelő pálya.",
-  "modePlay": "Játék",
-  "modeWatch": "Nézés",
-  "yourRace": "A te fajod",
   "terran": "Terran",
   "zerg": "Zerg",
   "protoss": "Protoss",
@@ -39,7 +36,6 @@
   "opponents": "Ellenfelek",
   "computer": "Gép {n}",
   "addComputer": "Gép hozzáadása",
-  "mapFull": "A pálya megtelt",
   "remove": "Eltávolítás",
   "testMode": "Tesztmód",
   "testHint": "Ablakot ad a meccshez: ingyen nyersanyag, gyors építés, a teljes térkép és egyebek.",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "{n} gép"
   },
-  "keys": "Billentyűk",
   "idleWorkers": "Tétlen munkások",
   "army": "Teljes hadsereg",
   "nextType": "Következő egységtípus",

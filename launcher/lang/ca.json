@@ -29,9 +29,6 @@
   "clear": "Esborra",
   "players": "{n} jugadors",
   "noMaps": "Cap mapa coincideix amb la cerca.",
-  "modePlay": "Juga",
-  "modeWatch": "Mira",
-  "yourRace": "La teva raça",
   "terran": "Terran",
   "zerg": "Zerg",
   "protoss": "Protoss",
@@ -39,7 +36,6 @@
   "opponents": "Rivals",
   "computer": "Ordinador {n}",
   "addComputer": "Afegeix ordinador",
-  "mapFull": "El mapa és ple",
   "remove": "Treu",
   "testMode": "Mode de prova",
   "testHint": "Afegeix a la partida una finestra amb recursos gratis, construcció ràpida, tot el mapa i més.",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "{n} ordinadors"
   },
-  "keys": "Tecles",
   "idleWorkers": "Treballadors inactius",
   "army": "Tot l'exèrcit",
   "nextType": "Tipus d'unitat següent",

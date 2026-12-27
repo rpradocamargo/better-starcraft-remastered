@@ -29,9 +29,6 @@
   "clear": "清除",
   "players": "{n}人",
   "noMaps": "没有符合搜索的地图。",
-  "modePlay": "对战",
-  "modeWatch": "观战",
-  "yourRace": "你的种族",
   "terran": "人族",
   "zerg": "虫族",
   "protoss": "神族",
@@ -39,7 +36,6 @@
   "opponents": "对手",
   "computer": "电脑 {n}",
   "addComputer": "添加电脑",
-  "mapFull": "地图已满",
   "remove": "移除",
   "testMode": "测试模式",
   "testHint": "在对局中添加一个窗口，可免费获得资源、快速建造、全图视野等。",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "{n} 个电脑"
   },
-  "keys": "按键",
   "idleWorkers": "空闲农民",
   "army": "全部部队",
   "nextType": "下一单位类型",

@@ -29,9 +29,6 @@
   "clear": "Tøm",
   "players": "{n} spillere",
   "noMaps": "Ingen kart passer til søket ditt.",
-  "modePlay": "Spill",
-  "modeWatch": "Se på",
-  "yourRace": "Din rase",
   "terran": "Terran",
   "zerg": "Zerg",
   "protoss": "Protoss",
@@ -39,7 +36,6 @@
   "opponents": "Motstandere",
   "computer": "Datamaskin {n}",
   "addComputer": "Legg til datamaskin",
-  "mapFull": "Kartet er fullt",
   "remove": "Fjern",
   "testMode": "Testmodus",
   "testHint": "Legger til et vindu i kampen med gratis ressurser, rask bygging, hele kartet og mer.",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "{n} datamaskiner"
   },
-  "keys": "Taster",
   "idleWorkers": "Ledige arbeidere",
   "army": "Hele hæren",
   "nextType": "Neste enhetstype",

@@ -29,9 +29,6 @@
   "clear": "साफ़ करें",
   "players": "{n} खिलाड़ी",
   "noMaps": "आपकी खोज से कोई मैप नहीं मिला।",
-  "modePlay": "खेलें",
-  "modeWatch": "देखें",
-  "yourRace": "आपकी रेस",
   "terran": "Terran",
   "zerg": "Zerg",
   "protoss": "Protoss",
@@ -39,7 +36,6 @@
   "opponents": "विरोधी",
   "computer": "कंप्यूटर {n}",
   "addComputer": "कंप्यूटर जोड़ें",
-  "mapFull": "मैप भर गया है",
   "remove": "हटाएँ",
   "testMode": "टेस्ट मोड",
   "testHint": "मैच में एक विंडो जोड़ता है जिसमें मुफ़्त रिसोर्स, तेज़ निर्माण, पूरा मैप और बहुत कुछ है।",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "{n} कंप्यूटर"
   },
-  "keys": "कीज़",
   "idleWorkers": "खाली वर्कर",
   "army": "पूरी सेना",
   "nextType": "अगला यूनिट प्रकार",

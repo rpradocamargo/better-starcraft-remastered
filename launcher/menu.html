@@ -55,8 +55,6 @@ main{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;min-width:0;mi
 .bar{grid-row:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(max-content,1.1fr);gap:12px;height:var(--top);padding-inline:24px;margin-bottom:8px}
 .bar>div{display:flex;align-items:center;gap:16px;min-width:0}
 .bar h1{font:600 20px/28px "Segoe UI Variable Display","Segoe UI",sans-serif;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bar .switch{width:208px;height:32px;flex:none}
-.bar .switch span{height:26px}
 .theme{display:flex;align-items:center;gap:8px;white-space:nowrap;margin-inline-start:auto}
 .theme .icon{color:var(--muted);transition:color .12s}
 .theme:has(:checked) .icon{color:var(--accent)}
@@ -115,8 +113,6 @@ select:disabled{opacity:.45}
 .match>div{min-height:0}
 .maps{display:flex;flex-direction:column;overflow:hidden}
 .find{display:grid;padding:12px;border-bottom:1px solid var(--divider);position:relative}
-.find input{padding-inline-end:56px}
-.find output{position:absolute;inset-inline-end:24px;top:20px;pointer-events:none}
 .filters header{display:flex;align-items:center;height:20px;margin-bottom:12px}
 .filters header h2{margin:0;flex:1}
 .filters header button{padding:4px 8px;margin-inline-end:-8px;border-radius:4px;color:var(--accent)}
@@ -126,7 +122,7 @@ select:disabled{opacity:.45}
 .chips{display:flex;gap:4px}
 .chips button{flex:1;min-width:0;height:32px;padding-inline:4px;border-radius:4px;background:var(--fill);border:1px solid var(--divider);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:background .12s}
 .chips button:hover:not(:disabled){background:var(--fill-hover)}
-.chips button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent)}
+.chips button[aria-pressed=true]{background:var(--accent-soft);border-color:transparent}
 .chips button:disabled{opacity:.4}
 .filters .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .filters select{width:100%;min-width:0;text-overflow:ellipsis}
@@ -143,17 +139,14 @@ select:disabled{opacity:.45}
 .setup #foes-card{flex:1 0 auto}
 .setup .row{flex:none}
 .setup h2{font-size:14px;margin-bottom:12px}
-.switch{display:flex;background:var(--fill);border-radius:6px;padding:3px}
-.switch label,.races label{position:relative;flex:1}
-.switch input,.races input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
-.switch span{display:grid;place-items:center;height:30px;border-radius:4px;color:var(--dim)}
-.switch input:checked+span{background:var(--popup);color:var(--text);box-shadow:0 1px 2px #0003,inset 0 -2px var(--accent)}
-.races{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.races span{display:grid;justify-items:center;gap:8px;padding:14px 4px 10px;border-radius:6px;background:var(--fill);border:1px solid transparent;color:var(--dim);text-align:center;transition:background .12s}
-.races b{font-weight:600}
+.races label{position:relative;flex:1}
+.races input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.races{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.races span{display:grid;justify-items:center;gap:8px;padding:14px 2px 10px;border-radius:6px;background:var(--fill);color:var(--dim);text-align:center;transition:background .12s}
+.races b{font-weight:600;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .races svg{width:40px;height:40px}
 .races input:hover+span{background:var(--fill-hover)}
-.races input:checked+span{background:var(--accent-soft);border-color:var(--accent);color:var(--text)}
+.races input:checked+span{background:var(--accent-soft);color:var(--text)}
 .races input:checked+span svg{color:var(--accent)}
 input:focus-visible+span{outline:2px solid var(--text);outline-offset:1px}
 .foe{display:grid;grid-template-columns:20px minmax(max-content,1fr) minmax(96px,180px) 32px;gap:12px;align-items:center;margin-bottom:8px}
@@ -162,11 +155,7 @@ input:focus-visible+span{outline:2px solid var(--text);outline-offset:1px}
 .round:disabled{opacity:.3;background:none}
 
 .rows{max-width:1000px;display:grid;gap:4px}
-.rows h2{font-size:14px;margin:20px 0 4px;display:flex;align-items:baseline;gap:12px}
-.rows h2 .small{font-weight:400}
 .rows .apart{margin-top:16px}
-.rows h2 .bad{color:var(--danger)}
-.rows h2:first-child{margin-top:0}
 .row{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:52px;padding:9px 16px;background:var(--card);border-radius:6px;position:relative}
 .row>:first-child{min-width:0;flex:1}
 .about{display:flex;align-items:center;gap:4px}
@@ -181,10 +170,11 @@ input:focus-visible+span{outline:2px solid var(--text);outline-offset:1px}
 .place .small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .place .quiet{flex:none}
 .key{text-align:center;font-weight:600}
+.key-note:empty{display:none}
 .key.wait{border-color:var(--accent);color:var(--accent);font-weight:400}
 .note{display:flex;align-items:center;gap:4px;padding:4px 16px}
 details{background:var(--card);border-radius:6px;margin-top:20px}
-summary{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding-inline:16px;border-radius:6px;list-style:none;font-weight:600}
+summary{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding-inline:16px;border-radius:6px;list-style:none}
 summary:hover{background:var(--fill)}
 summary .icon{font-size:12px;color:var(--dim);transition:transform .16s ease-out}
 [open]>summary .icon{transform:rotate(180deg)}
@@ -213,11 +203,11 @@ input[type=text]:hover{background:var(--fill-hover)}
 .who .round.none{visibility:hidden;padding:0}
 .who+.who{border-top:1px solid var(--divider)}
 .story{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px;overflow:hidden}
-.story .tale{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;padding:12px 14px;margin-bottom:4px;background:var(--card);border-radius:6px;text-align:start;border:1px solid transparent}
+.story .tale{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;padding:12px 14px;margin-bottom:4px;background:var(--card);border-radius:6px;text-align:start}
 .tale:hover{background:var(--fill-hover)}
 .tale svg{width:32px;height:32px;color:var(--dim)}
 .tale b{font-weight:600;display:block}
-.tale[aria-checked=true]{background:var(--accent-soft);border-color:var(--accent)}
+.story .tale[aria-checked=true]{background:var(--accent-soft)}
 .tale[aria-checked=true] svg{color:var(--accent)}
 .story>div{overflow:auto;min-height:0}
 .story h2{font-size:14px;margin:16px 0 8px}
@@ -234,7 +224,10 @@ progress::-webkit-progress-bar{background:var(--track)}
 progress::-webkit-progress-value{background:var(--accent);transition:width .3s}
 
 footer{grid-row:4;display:flex;align-items:center;gap:16px;height:73px;padding:0 24px;border-top:1px solid var(--divider)}
-footer>div{min-width:0;flex:1}
+footer>div:not(.test){min-width:0;flex:1}
+.test{display:flex;align-items:center;gap:4px;position:relative;flex:none;height:44px}
+.test label::after{content:"";position:absolute;inset:0}
+.test [type=checkbox]{margin-inline:4px 8px}
 .ground svg{display:block;width:100%;aspect-ratio:1;border-radius:6px;background:#0004;border:1px solid var(--popup-line)}
 .ground image{filter:brightness(1.35)}
 .ground .ore{fill:#4fd8f0}
@@ -260,15 +253,13 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
   main{padding-top:12px}
 }
 @media (max-height:680px){.land{display:none}footer .ground{display:block}}
-@media (max-width:1239px){.bar{grid-template-columns:minmax(0,1fr) max-content}}
-/* Beside the switch there is no room for it, and the menu says the same. */
-@media (max-width:1000px){.bar h1:has(+.switch:not([hidden])){display:none}}
+/* Five in a row would cut the longer names. */
+@media (max-width:1100px){.races:has(#watch:not([hidden])){grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:800px){.bar>div:last-child{gap:10px}.donate span:last-child{display:none}}
 @media (max-width:700px){
   .match,.match.alone,.story{grid-template-columns:minmax(0,1fr);overflow:auto}
   .story>div{overflow:visible}
   .maps{height:300px}.setup{overflow:visible;margin-inline-end:0}
-  .races{grid-template-columns:1fr 1fr}
   .row{flex-direction:column;align-items:stretch;gap:8px}.row select,.key,#online .row>:last-child{width:100%}
   .row:has([type=checkbox]){flex-direction:row;align-items:center}
   .play{min-width:0}
@@ -282,6 +273,7 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
   <symbol id="race-z" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M9 35C4 25 6 12 17 5c-3 8-2 14 1 19M31 35c5-10 3-23-8-30 3 8 2 14-1 19"/><path d="M20 35c-3-3-4-7-2-11l2 3 2-3c2 4 1 8-2 11z"/></g></symbol>
   <symbol id="race-p" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.400" stroke-linejoin="round"><path d="m20 3 8 13-8 21-8-21z"/><path d="M12 16h16M20 3v34" stroke-width="1.600"/><path d="M8 24c-3-4-3-9 0-13M32 24c3-4 3-9 0-13" stroke-linecap="round"/></g></symbol>
   <symbol id="race-r" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.400" stroke-linejoin="round"><path d="m20 4 14 8v16l-14 8-14-8V12z"/><path d="m6 12 14 8 14-8M20 20v16" /></g><g fill="currentColor"><circle cx="20" cy="12" r="2"/><circle cx="11" cy="21" r="1.800"/><circle cx="15" cy="28" r="1.800"/><circle cx="27" cy="25" r="1.800"/></g></symbol>
+  <symbol id="race-w" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.400" stroke-linejoin="round"><path d="M4 20c4-7 9.500-11 16-11s12 4 16 11c-4 7-9.500 11-16 11S8 27 4 20z"/><circle cx="20" cy="20" r="5"/></g></symbol>
 </svg>
 <aside>
   <div class="brand"><svg viewBox="0 0 256 256" aria-hidden="true"><defs><linearGradient id="logo-l" gradientUnits="userSpaceOnUse" x1="128.0" y1="5.0" x2="20.0" y2="184.0"><stop offset="0" stop-color="#a2f8b4"/><stop offset="1" stop-color="#4fdc86"/></linearGradient><linearGradient id="logo-r" gradientUnits="userSpaceOnUse" x1="128.0" y1="5.0" x2="236.0" y2="184.0"><stop offset="0" stop-color="#3fd47c"/><stop offset="1" stop-color="#139a58"/></linearGradient><linearGradient id="logo-m" gradientUnits="userSpaceOnUse" x1="20.0" y1="0.0" x2="128.0" y2="0.0"><stop offset="0" stop-color="#2fae6c"/><stop offset="1" stop-color="#23965c"/></linearGradient><linearGradient id="logo-n" gradientUnits="userSpaceOnUse" x1="128.0" y1="0.0" x2="236.0" y2="0.0"><stop offset="0" stop-color="#157a48"/><stop offset="1" stop-color="#0f6a40"/></linearGradient><clipPath id="logo-a"><path d="M120.6 17.2Q128.0 5.0 135.4 17.2L230.3 174.6Q236.0 184.0 225.9 179.7L130.8 139.2Q128.0 138.0 125.2 139.2L30.1 179.7Q20.0 184.0 25.7 174.6Z"/></clipPath><clipPath id="logo-c"><path d="M125.2 169.2Q128.0 168.0 130.8 169.2L228.9 211.0Q236.0 214.0 236.0 221.7L236.0 242.3Q236.0 250.0 228.9 247.0L130.8 205.2Q128.0 204.0 125.2 205.2L27.1 247.0Q20.0 250.0 20.0 242.3L20.0 221.7Q20.0 214.0 27.1 211.0Z"/></clipPath></defs><g clip-path="url(#logo-a)"><path d="M0 0H256V256H0Z" fill="url(#logo-l)"/><path d="M128 0H256V256H128Z" fill="url(#logo-r)"/></g><g clip-path="url(#logo-c)"><path d="M0 0H256V256H0Z" fill="url(#logo-m)"/><path d="M128 0H256V256H128Z" fill="url(#logo-n)"/></g></svg><span>Better StarCraft<span class="small">Remastered</span></span></div>
@@ -301,11 +293,6 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
   <header class="bar">
     <div>
       <h1 id="title"></h1>
-      <div class="switch" id="mode">
-        <label><input type="radio" name="mode" value="play"><span data-t="modePlay"></span></label>
-        <label><input type="radio" name="mode" value="watch"><span data-t="modeWatch"></span></label>
-      </div>
-      <button class="quiet" id="leave" data-t="leave"></button>
     </div>
     <div>
       <label class="theme" id="theme-label"><span class="icon" aria-hidden="true">&#xE708;</span><input type="checkbox" role="switch" id="theme" data-label="darkTheme"></label>
@@ -325,7 +312,7 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
   <section id="match" class="match">
     <div class="card maps" id="choose">
       <div class="find">
-        <input type="search" id="search"><output class="small" id="count" for="search"></output>
+        <input type="search" id="search">
       </div>
       <div class="list" id="maps" role="radiogroup" data-label="map"></div>
     </div>
@@ -345,20 +332,20 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
         <div class="pair"><select id="terrain" data-label="anyTerrain"></select><select id="inside" data-label="anyFolder"></select></div>
       </div>
       <div class="card" id="mine">
-        <h2 data-t="yourRace"></h2>
+        <h2 data-t="you"></h2>
         <div class="races" id="race">
           <label><input type="radio" name="race" value="t"><span><svg><use href="#race-t"/></svg><b data-t="terran"></b></span></label>
           <label><input type="radio" name="race" value="z"><span><svg><use href="#race-z"/></svg><b data-t="zerg"></b></span></label>
           <label><input type="radio" name="race" value="p"><span><svg><use href="#race-p"/></svg><b data-t="protoss"></b></span></label>
           <label><input type="radio" name="race" value="r"><span><svg><use href="#race-r"/></svg><b data-t="random"></b></span></label>
+          <label id="watch"><input type="radio" name="race" value="w"><span><svg><use href="#race-w"/></svg><b data-t="startWatch"></b></span></label>
         </div>
       </div>
       <div class="card" id="foes-card">
         <h2 id="foes-title"></h2>
         <div id="foes"></div>
-        <button class="quiet" id="add"><span class="icon" aria-hidden="true">&#xE710;</span><span></span></button>
+        <button class="quiet" id="add"><span class="icon" aria-hidden="true">&#xE710;</span><span data-t="addComputer"></span></button>
       </div>
-      <div class="row" id="test-row"><div class="about"><label for="debug" data-t="testMode"></label><button type="button" class="tip" data-tip="testHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div><input type="checkbox" role="switch" id="debug"></div>
     </div>
   </section>
 
@@ -377,11 +364,10 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
   </section>
 
   <section id="controls" hidden><div class="rows">
-    <h2><span data-t="keys"></span><span class="small" id="key-note" role="status"></span></h2>
-    <div class="row"><div class="about"><p data-t="idleWorkers"></p><button type="button" class="tip" data-tip="idleHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div><button class="key" data-key="idleWorkers"></button></div>
-    <div class="row"><div class="about"><p data-t="army"></p><button type="button" class="tip" data-tip="armyHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div><button class="key" data-key="army"></button></div>
-    <div class="row"><div><p data-t="nextType"></p></div><button class="key" data-key="subgroup"></button></div>
-    <div class="row"><div><p data-t="lastAlert"></p></div><button class="key" data-key="lastAlert"></button></div>
+    <div class="row"><div class="about"><p data-t="idleWorkers"></p><button type="button" class="tip" data-tip="idleHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div><span class="small key-note" role="status"></span><button class="key" data-key="idleWorkers"></button></div>
+    <div class="row"><div class="about"><p data-t="army"></p><button type="button" class="tip" data-tip="armyHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div><span class="small key-note" role="status"></span><button class="key" data-key="army"></button></div>
+    <div class="row"><div><p data-t="nextType"></p></div><span class="small key-note" role="status"></span><button class="key" data-key="subgroup"></button></div>
+    <div class="row"><div><p data-t="lastAlert"></p></div><span class="small key-note" role="status"></span><button class="key" data-key="lastAlert"></button></div>
     <div class="row"><label for="hotkeys" data-t="commandKeys"></label>
       <select id="hotkeys"><option value="classic" data-t="classic"></option><option value="sc2">StarCraft II</option></select></div>
     <div class="row apart"><div class="about"><label for="scroll" data-t="scrollSpeed"></label><button type="button" class="tip" data-tip="scrollSpeedHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div>
@@ -420,6 +406,8 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
     <span class="ground" hidden></span>
     <div><strong id="name"></strong><p id="status" role="status"></p></div>
     <button class="quiet" id="find" data-folder hidden><span class="icon" aria-hidden="true">&#xE8B7;</span><span data-t="chooseFolder"></span></button>
+    <div class="test" id="test"><label for="debug" data-t="testMode"></label><button type="button" class="tip" data-tip="testHint"><span class="icon" aria-hidden="true">&#xE946;</span></button><input type="checkbox" role="switch" id="debug"></div>
+    <button class="quiet" id="leave" data-t="leave"></button>
     <button class="play" id="play"><span class="icon" id="play-icon" aria-hidden="true">&#xE768;</span><span></span></button>
   </footer>
 </main>
@@ -453,7 +441,7 @@ const TWEAKS = ['response', 'warnings', 'consume', 'hotkeys', 'zoom', 'scroll', 
 
 let maps = [], keys = {}, texts = {}, folder, playing = false
 // What went wrong and what was last said about the keys: the name of a text and what goes into it.
-let error, keyNote
+let error, keyNote, keyFor
 let look = { language: 'en', theme: 'dark' }
 let update, updateError, later
 let room, ready = false, preparing, won = [], unlocked = [], campaigns = [], tale, mission, copied = false
@@ -539,7 +527,6 @@ function drawFilters() {
 function drawMaps() {
   drawFilters()
   const shown = found()
-  $('count').textContent = number(shown.length)
   // Maps of the same name are told apart by their folders.
   const names = Map.groupBy(maps, x => x.name)
   $('maps').scrollTop = 0
@@ -594,18 +581,17 @@ function draw() {
   $('title').textContent = document.querySelector('[data-tab][aria-selected=true]').lastElementChild.textContent
   for (const x of all('section')) x.hidden = x.id !== (shared ? 'match' : at)
   const self = shared ? room.players.find(x => x.id === room.me) : undefined
-  for (const x of all('[name=race]')) x.checked = x.value === (self?.race ?? choice.race)
-  for (const x of all('[name=mode]')) x.checked = (x.value === 'watch') === choice.watch
-  $('mine').hidden = choice.watch && !shared
+  for (const x of all('[name=race]')) x.checked = x.value === (self?.race ?? (choice.watch ? 'w' : choice.race))
+  $('watch').hidden = shared
   $('lobby').hidden = !shared
-  $('mode').hidden = at !== 'match'
-  $('leave').hidden = $('test-row').hidden = !shared
-  $('test-row').hidden = shared
+  $('leave').hidden = !shared
+  // Missions have it too.
+  $('test').hidden = !(at === 'match' || (at === 'campaign' && ready))
   $('choose').hidden = $('filters').hidden = $('foes-card').hidden = shared && !room.isHost
   $('match').classList.toggle('alone', shared && !room.isHost)
   if (shared) drawRoom()
   drawCampaign()
-  $('foes-title').textContent = t(shared ? 'computers' : 'opponents')
+  $('foes-title').textContent = t(shared || choice.watch ? 'computers' : 'opponents')
   // The computers of the room, or of the match on this PC.
   const [foes, fewest, most] = shared
     ? [room.computers, 0, (room.map?.players ?? 2) - room.players.length] : [choice.opponents, least(), seats()]
@@ -624,20 +610,23 @@ function draw() {
     drop.setAttribute('aria-label', `${t('remove')}: ${name}`)
     return make('div', { className: 'foe' }, icon(race), make('span', { textContent: name }), pick, drop)
   }))
-  $('add').disabled = foes.length >= most
+  $('add').hidden = foes.length >= most
   $('add').onclick = () => changeFoes([...foes, 'r'])
-  $('add').lastElementChild.textContent = $('add').disabled ? t('mapFull') : t('addComputer')
   for (const id of PICKS) $(id).value = choice[id]
   drawScroll()
   for (const id of SWITCHES) $(id).checked = choice[id]
   for (const x of [...TWEAKS.map($), ...all('.key')]) {
     x.disabled = choice.originalGameplay
-    x.closest('.row').title = x.disabled ? `${t('originalGameplay')}: ${t('originalGameplayHint')}` : ''
+    x.closest('.row,.test').title = x.disabled ? `${t('originalGameplay')}: ${t('originalGameplayHint')}` : ''
   }
   $('debug').checked &&= !choice.originalGameplay
   for (const x of all('.key')) x.textContent = x.classList.contains('wait') ? t('pressKey') : keys[x.dataset.key]
-  $('key-note').textContent = keyNote ? t(...keyNote) : document.querySelector('.key.wait') ? t('keyNeeds') : ''
-  $('key-note').classList.toggle('bad', !!keyNote && keyNote[0] !== 'keySwapped')
+  for (const x of all('.key-note')) {
+    const key = x.nextElementSibling
+    const own = keyNote && keyFor === key.dataset.key
+    x.textContent = own ? t(...keyNote) : key.classList.contains('wait') ? t('keyNeeds') : ''
+    x.classList.toggle('bad', !!own && keyNote[0] !== 'keySwapped')
+  }
   $('folder').textContent = $('folder').title = folder ?? ''
   const count = choice.opponents.length
   const against = count === 1 ? t(RACES[choice.opponents[0]]) : plural('nComputers', count)
@@ -760,11 +749,12 @@ $('search').oninput = drawMaps
 for (const x of ['terrain', 'inside']) $(x).onchange = e => { filter[x] = e.target.value; drawMaps() }
 $('clear').onclick = () => { filter = { players: [], size: [], terrain: '', inside: '' }; drawMaps(); $('search').focus() }
 $('race').onchange = e => {
-  choice.race = e.target.value
+  choice.watch = e.target.value === 'w'
+  if (!choice.watch) choice.race = e.target.value
+  fitOpponents()
   if (inRoom()) online({ do: 'race', race: choice.race })
   else draw()
 }
-$('mode').onchange = e => { choice.watch = e.target.value === 'watch'; fitOpponents(); draw() }
 for (const id of PICKS) $(id).onchange = e => { choice[id] = e.target.value; draw() }
 $('scroll').oninput = e => { choice.scroll = Number(e.target.value); drawScroll() }
 $('scroll').onchange = draw
@@ -796,7 +786,7 @@ for (const button of all('[data-folder]')) {
 const NAMES = { Tab: 'Tab', Backquote: '`', Insert: 'Insert', Home: 'Home', End: 'End', Space: 'Space' }
 for (const button of all('.key')) {
   const stop = () => { button.classList.remove('wait'); draw() }
-  button.onclick = () => { keyNote = undefined; button.classList.add('wait'); draw(); button.focus() }
+  button.onclick = () => { keyNote = undefined; keyFor = button.dataset.key; button.classList.add('wait'); draw(); button.focus() }
   button.onblur = stop
   button.onkeyup = e => e.preventDefault()
   button.onkeydown = async e => {

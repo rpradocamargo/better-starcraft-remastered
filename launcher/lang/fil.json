@@ -29,9 +29,6 @@
   "clear": "I-clear",
   "players": "{n} manlalaro",
   "noMaps": "Walang mapang tumutugma.",
-  "modePlay": "Maglaro",
-  "modeWatch": "Manood",
-  "yourRace": "Lahi mo",
   "terran": "Terran",
   "zerg": "Zerg",
   "protoss": "Protoss",
@@ -39,7 +36,6 @@
   "opponents": "Kalaban",
   "computer": "Computer {n}",
   "addComputer": "Magdagdag ng computer",
-  "mapFull": "Puno na ang mapa",
   "remove": "Alisin",
   "testMode": "Test mode",
   "testHint": "Nagdadagdag ng window sa laban na may libreng resources, mabilis na pagtatayo, buong mapa at iba pa.",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "{n} computer"
   },
-  "keys": "Mga key",
   "idleWorkers": "Tambay na worker",
   "army": "Buong hukbo",
   "nextType": "Susunod na uri ng unit",

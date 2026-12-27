@@ -29,9 +29,6 @@
   "clear": "Ryd",
   "players": "{n} spillere",
   "noMaps": "Ingen baner matcher din søgning.",
-  "modePlay": "Spil",
-  "modeWatch": "Se med",
-  "yourRace": "Din race",
   "terran": "Terran",
   "zerg": "Zerg",
   "protoss": "Protoss",
@@ -39,7 +36,6 @@
   "opponents": "Modstandere",
   "computer": "Computer {n}",
   "addComputer": "Tilføj computer",
-  "mapFull": "Banen er fuld",
   "remove": "Fjern",
   "testMode": "Testtilstand",
   "testHint": "Tilføjer et vindue til kampen med gratis ressourcer, hurtigt byggeri, hele kortet og mere.",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "{n} computere"
   },
-  "keys": "Taster",
   "idleWorkers": "Ledige arbejdere",
   "army": "Hele hæren",
   "nextType": "Næste enhedstype",

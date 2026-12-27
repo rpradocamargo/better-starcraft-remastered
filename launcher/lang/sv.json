@@ -29,9 +29,6 @@
   "clear": "Rensa",
   "players": "{n} spelare",
   "noMaps": "Ingen karta matchar sökningen.",
-  "modePlay": "Spela",
-  "modeWatch": "Titta",
-  "yourRace": "Din ras",
   "terran": "Terran",
   "zerg": "Zerg",
   "protoss": "Protoss",
@@ -39,7 +36,6 @@
   "opponents": "Motståndare",
   "computer": "Dator {n}",
   "addComputer": "Lägg till dator",
-  "mapFull": "Kartan är full",
   "remove": "Ta bort",
   "testMode": "Testläge",
   "testHint": "Lägger till ett fönster i matchen med gratis resurser, snabbt byggande, hela kartan och mer.",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "{n} datorer"
   },
-  "keys": "Tangenter",
   "idleWorkers": "Lediga arbetare",
   "army": "Hela armén",
   "nextType": "Nästa enhetstyp",

@@ -29,9 +29,6 @@
   "clear": "Maak skoon",
   "players": "{n} spelers",
   "noMaps": "Geen kaart pas by jou soektog nie.",
-  "modePlay": "Speel",
-  "modeWatch": "Kyk",
-  "yourRace": "Jou ras",
   "terran": "Terran",
   "zerg": "Zerg",
   "protoss": "Protoss",
@@ -39,7 +36,6 @@
   "opponents": "Teenstanders",
   "computer": "Rekenaar {n}",
   "addComputer": "Voeg rekenaar by",
-  "mapFull": "Die kaart is vol",
   "remove": "Verwyder",
   "testMode": "Toetsmodus",
   "testHint": "Voeg 'n venster by die wedstryd met gratis hulpbronne, vinnige bouwerk, die hele kaart en meer.",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "{n} rekenaars"
   },
-  "keys": "Sleutels",
   "idleWorkers": "Ledige werkers",
   "army": "Hele leër",
   "nextType": "Volgende eenheidstipe",

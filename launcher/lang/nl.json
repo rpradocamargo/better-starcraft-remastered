@@ -29,9 +29,6 @@
   "clear": "Wissen",
   "players": "{n} spelers",
   "noMaps": "Geen kaart past bij je zoekopdracht.",
-  "modePlay": "Spelen",
-  "modeWatch": "Kijken",
-  "yourRace": "Jouw ras",
   "terran": "Terran",
   "zerg": "Zerg",
   "protoss": "Protoss",
@@ -39,7 +36,6 @@
   "opponents": "Tegenstanders",
   "computer": "Computer {n}",
   "addComputer": "Computer toevoegen",
-  "mapFull": "De kaart is vol",
   "remove": "Verwijderen",
   "testMode": "Testmodus",
   "testHint": "Voegt een venster toe met gratis grondstoffen, snel bouwen, de hele kaart en meer.",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "{n} computers"
   },
-  "keys": "Toetsen",
   "idleWorkers": "Werkloze arbeiders",
   "army": "Hele leger",
   "nextType": "Volgend eenheidstype",

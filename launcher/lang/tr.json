@@ -29,9 +29,6 @@
   "clear": "Temizle",
   "players": "{n} oyuncu",
   "noMaps": "Aramanızla eşleşen harita yok.",
-  "modePlay": "Oyna",
-  "modeWatch": "İzle",
-  "yourRace": "Irkın",
   "terran": "Terran",
   "zerg": "Zerg",
   "protoss": "Protoss",
@@ -39,7 +36,6 @@
   "opponents": "Rakipler",
   "computer": "Bilgisayar {n}",
   "addComputer": "Bilgisayar ekle",
-  "mapFull": "Harita dolu",
   "remove": "Kaldır",
   "testMode": "Test modu",
   "testHint": "Maça bedava kaynak, hızlı inşaat, tüm harita ve daha fazlasını sunan bir pencere ekler.",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "{n} bilgisayar"
   },
-  "keys": "Tuşlar",
   "idleWorkers": "Boştaki işçiler",
   "army": "Tüm ordu",
   "nextType": "Sonraki birim türü",

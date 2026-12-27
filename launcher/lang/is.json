@@ -29,9 +29,6 @@
   "clear": "Hreinsa",
   "players": "{n} leikmenn",
   "noMaps": "Ekkert kort passar við leitina.",
-  "modePlay": "Spila",
-  "modeWatch": "Horfa",
-  "yourRace": "Kynþátturinn þinn",
   "terran": "Terran",
   "zerg": "Zerg",
   "protoss": "Protoss",
@@ -39,7 +36,6 @@
   "opponents": "Andstæðingar",
   "computer": "Tölva {n}",
   "addComputer": "Bæta við tölvu",
-  "mapFull": "Kortið er fullt",
   "remove": "Fjarlægja",
   "testMode": "Prufuhamur",
   "testHint": "Bætir við glugga í leikinn með ókeypis auðlindum, hraðri byggingu, öllu kortinu og fleiru.",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "{n} tölvum"
   },
-  "keys": "Lyklar",
   "idleWorkers": "Aðgerðalausir verkamenn",
   "army": "Allur herinn",
   "nextType": "Næsta gerð eininga",

@@ -29,9 +29,6 @@
   "clear": "پاک کردن",
   "players": "{n} بازیکن",
   "noMaps": "نقشه‌ای با جستجوی شما پیدا نشد.",
-  "modePlay": "بازی",
-  "modeWatch": "تماشا",
-  "yourRace": "نژاد شما",
   "terran": "Terran",
   "zerg": "Zerg",
   "protoss": "Protoss",
@@ -39,7 +36,6 @@
   "opponents": "حریف‌ها",
   "computer": "کامپیوتر {n}",
   "addComputer": "افزودن کامپیوتر",
-  "mapFull": "نقشه پر است",
   "remove": "حذف",
   "testMode": "حالت آزمایشی",
   "testHint": "پنجره‌ای به مسابقه اضافه می‌کند با منابع رایگان، ساخت سریع، کل نقشه و موارد دیگر.",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "{n} کامپیوتر"
   },
-  "keys": "کلیدها",
   "idleWorkers": "کارگرهای بیکار",
   "army": "کل ارتش",
   "nextType": "نوع یونیت بعدی",

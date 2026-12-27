@@ -29,9 +29,6 @@
   "clear": "지우기",
   "players": "{n}인용",
   "noMaps": "검색 결과에 맞는 맵이 없습니다.",
-  "modePlay": "플레이",
-  "modeWatch": "관전",
-  "yourRace": "내 종족",
   "terran": "테란",
   "zerg": "저그",
   "protoss": "프로토스",
@@ -39,7 +36,6 @@
   "opponents": "상대",
   "computer": "컴퓨터 {n}",
   "addComputer": "컴퓨터 추가",
-  "mapFull": "맵이 가득 찼습니다",
   "remove": "제거",
   "testMode": "테스트 모드",
   "testHint": "게임에 무료 자원, 빠른 건설, 전체 맵 보기 등이 있는 창을 추가합니다.",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "컴퓨터 {n}대"
   },
-  "keys": "단축키",
   "idleWorkers": "쉬는 일꾼",
   "army": "전체 병력",
   "nextType": "다음 유닛 종류",

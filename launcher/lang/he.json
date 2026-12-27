@@ -29,9 +29,6 @@
   "clear": "ניקוי",
   "players": "{n} שחקנים",
   "noMaps": "אין מפה שמתאימה לחיפוש.",
-  "modePlay": "שחק",
-  "modeWatch": "צפה",
-  "yourRace": "הגזע שלך",
   "terran": "Terran",
   "zerg": "Zerg",
   "protoss": "Protoss",
@@ -39,7 +36,6 @@
   "opponents": "יריבים",
   "computer": "מחשב {n}",
   "addComputer": "הוסף מחשב",
-  "mapFull": "המפה מלאה",
   "remove": "הסר",
   "testMode": "מצב בדיקה",
   "testHint": "מוסיף למשחק חלון עם משאבים חינם, בנייה מהירה, כל המפה ועוד.",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "{n} מחשבים"
   },
-  "keys": "מקשים",
   "idleWorkers": "פועלים בטלים",
   "army": "כל הצבא",
   "nextType": "סוג היחידה הבא",

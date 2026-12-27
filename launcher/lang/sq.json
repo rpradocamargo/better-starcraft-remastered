@@ -29,9 +29,6 @@
   "clear": "Pastro",
   "players": "{n} lojtarë",
   "noMaps": "Asnjë hartë nuk përputhet me kërkimin.",
-  "modePlay": "Luaj",
-  "modeWatch": "Shiko",
-  "yourRace": "Raca jote",
   "terran": "Terran",
   "zerg": "Zerg",
   "protoss": "Protoss",
@@ -39,7 +36,6 @@
   "opponents": "Kundërshtarët",
   "computer": "Kompjuteri {n}",
   "addComputer": "Shto kompjuter",
-  "mapFull": "Harta është plot",
   "remove": "Hiq",
   "testMode": "Modalitet testimi",
   "testHint": "Shton në ndeshje një dritare me burime falas, ndërtim të shpejtë, gjithë hartën e më shumë.",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "{n} kompjuterëve"
   },
-  "keys": "Tastet",
   "idleWorkers": "Punëtorët e lirë",
   "army": "E gjithë ushtria",
   "nextType": "Lloji tjetër i njësive",

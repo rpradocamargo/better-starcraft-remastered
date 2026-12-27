@@ -29,9 +29,6 @@
   "clear": "Tyhjennä",
   "players": "{n} pelaajaa",
   "noMaps": "Hakua vastaavia karttoja ei löytynyt.",
-  "modePlay": "Pelaa",
-  "modeWatch": "Katso",
-  "yourRace": "Rotusi",
   "terran": "Terran",
   "zerg": "Zerg",
   "protoss": "Protoss",
@@ -39,7 +36,6 @@
   "opponents": "Vastustajat",
   "computer": "Tietokone {n}",
   "addComputer": "Lisää tietokone",
-  "mapFull": "Kartta on täynnä",
   "remove": "Poista",
   "testMode": "Testitila",
   "testHint": "Lisää otteluun ikkunan: ilmaiset resurssit, nopea rakentaminen, koko kartta ja muuta.",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "{n} tietokonetta"
   },
-  "keys": "Näppäimet",
   "idleWorkers": "Joutilaat työläiset",
   "army": "Koko armeija",
   "nextType": "Seuraava yksikkötyyppi",

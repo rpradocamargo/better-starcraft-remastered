@@ -29,9 +29,6 @@
   "clear": "クリア",
   "players": "{n}人",
   "noMaps": "一致するマップがありません。",
-  "modePlay": "プレイ",
-  "modeWatch": "観戦",
-  "yourRace": "自分の種族",
   "terran": "テラン",
   "zerg": "ザーグ",
   "protoss": "プロトス",
@@ -39,7 +36,6 @@
   "opponents": "対戦相手",
   "computer": "コンピュータ {n}",
   "addComputer": "コンピュータを追加",
-  "mapFull": "マップは満員です",
   "remove": "削除",
   "testMode": "テストモード",
   "testHint": "資源の無料入手、高速建設、全マップ表示などができるウィンドウを対戦に追加します。",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "コンピュータ{n}体"
   },
-  "keys": "キー",
   "idleWorkers": "待機中のワーカー",
   "army": "全軍",
   "nextType": "次のユニット種類",

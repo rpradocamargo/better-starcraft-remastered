@@ -29,9 +29,6 @@
   "clear": "Șterge",
   "players": "{n} jucători",
   "noMaps": "Nicio hartă nu se potrivește căutării.",
-  "modePlay": "Joacă",
-  "modeWatch": "Privește",
-  "yourRace": "Rasa ta",
   "terran": "Terran",
   "zerg": "Zerg",
   "protoss": "Protoss",
@@ -39,7 +36,6 @@
   "opponents": "Adversari",
   "computer": "Calculator {n}",
   "addComputer": "Adaugă calculator",
-  "mapFull": "Harta este plină",
   "remove": "Elimină",
   "testMode": "Mod de test",
   "testHint": "Adaugă în meci o fereastră cu resurse gratuite, construcție rapidă, toată harta și altele.",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "{n} calculatoare"
   },
-  "keys": "Taste",
   "idleWorkers": "Muncitori inactivi",
   "army": "Toată armata",
   "nextType": "Următorul tip de unitate",

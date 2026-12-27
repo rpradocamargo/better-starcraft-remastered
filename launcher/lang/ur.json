@@ -29,9 +29,6 @@
   "clear": "صاف کریں",
   "players": "{n} کھلاڑی",
   "noMaps": "آپ کی تلاش سے کوئی نقشہ نہیں ملا۔",
-  "modePlay": "کھیلیں",
-  "modeWatch": "دیکھیں",
-  "yourRace": "آپ کی ریس",
   "terran": "Terran",
   "zerg": "Zerg",
   "protoss": "Protoss",
@@ -39,7 +36,6 @@
   "opponents": "مخالفین",
   "computer": "کمپیوٹر {n}",
   "addComputer": "کمپیوٹر شامل کریں",
-  "mapFull": "نقشہ بھر چکا ہے",
   "remove": "ہٹائیں",
   "testMode": "ٹیسٹ موڈ",
   "testHint": "میچ میں ایک ونڈو شامل کرتا ہے جس میں مفت وسائل، تیز تعمیر، پورا نقشہ اور مزید ہے۔",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "{n} کمپیوٹر"
   },
-  "keys": "کیز",
   "idleWorkers": "فارغ ورکرز",
   "army": "پوری فوج",
   "nextType": "اگلی یونٹ قسم",

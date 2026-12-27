@@ -29,9 +29,6 @@
   "clear": "Tühjenda",
   "players": "{n} mängijat",
   "noMaps": "Otsingule vastavaid kaarte pole.",
-  "modePlay": "Mängi",
-  "modeWatch": "Vaata",
-  "yourRace": "Sinu rass",
   "terran": "Terran",
   "zerg": "Zerg",
   "protoss": "Protoss",
@@ -39,7 +36,6 @@
   "opponents": "Vastased",
   "computer": "Arvuti {n}",
   "addComputer": "Lisa arvuti",
-  "mapFull": "Kaart on täis",
   "remove": "Eemalda",
   "testMode": "Testrežiim",
   "testHint": "Lisab matši akna: tasuta ressursid, kiire ehitamine, kogu kaart ja muud.",
@@ -51,7 +47,6 @@
   "nComputers": {
     "other": "{n} arvutit"
   },
-  "keys": "Klahvid",
   "idleWorkers": "Jõude töölised",
   "army": "Kogu armee",
   "nextType": "Järgmine üksusetüüp",
