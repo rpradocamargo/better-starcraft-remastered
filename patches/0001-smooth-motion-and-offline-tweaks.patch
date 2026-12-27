@@ -96701,10 +96701,10 @@ index 810b5c8..252c530 100644
      (order::HARVEST.0..=order::HARVEST_INTERRUPTED_SHIELD_RECHARGE.0).contains(&order.0)
 diff --git a/game/src/bw_scr/draw_overlay/tweaks_hud.rs b/game/src/bw_scr/draw_overlay/tweaks_hud.rs
 new file mode 100644
-index 0000000..29153a8
+index 0000000..5bea6b1
 --- /dev/null
 +++ b/game/src/bw_scr/draw_overlay/tweaks_hud.rs
-@@ -0,0 +1,1175 @@
+@@ -0,0 +1,1215 @@
 +//! What an offline match with the tweaks shows the way StarCraft II does: every selected unit in the
 +//! middle of the console, the control groups above it, where units go next, what buildings are
 +//! making, and how many workers each base has.
@@ -96722,6 +96722,7 @@ index 0000000..29153a8
 +use super::{BwVars, OverlayState, Texture, UiRect, production, stats};
 +use crate::bw;
 +use crate::bw_scr::counters::Style;
++use crate::bw_scr::offline_tweaks::coop::CoopView;
 +use crate::bw_scr::offline_tweaks::debug_tools::{DebugAction, DebugTools};
 +use crate::bw_scr::offline_tweaks::research::Research;
 +
@@ -96825,6 +96826,8 @@ index 0000000..29153a8
 +    pub player: u8,
 +    /// The test tools, if this match has them.
 +    pub debug: Option<DebugTools>,
++    /// The hero and the objective, in a co-op mission.
++    pub coop: Option<CoopView>,
 +    pub idle_workers: usize,
 +    pub army: usize,
 +    /// What buildings have queued behind the research they are at work on.
@@ -97059,6 +97062,7 @@ index 0000000..29153a8
 +            self.add_control_groups(bw, &hud, &console, ctx);
 +            self.add_minimap_buttons(bw, &hud, ctx);
 +            self.add_debug_tools(&hud, ctx);
++            self.paint_coop(&hud, ctx);
 +            self.paint_auto_buttons(&hud, ctx);
 +            if hud.selected.len() > 1 {
 +                self.add_selection_grid(bw, &hud, &console, ctx);
@@ -97487,6 +97491,42 @@ index 0000000..29153a8
 +            area,
 +            capture_mouse_scroll: false,
 +        });
++    }
++
++    /// The hero's level and the objective of a co-op mission, at the top left under the frame rate.
++    fn paint_coop(&self, hud: &TweaksHud, ctx: &egui::Context) {
++        let Some(coop) = &hud.coop else {
++            return;
++        };
++        let unit = self.screen_size.1 as f32 / 1080.0;
++        let size = vec2(260.0, 58.0) * unit;
++        egui::Area::new(Id::new("sb_coop"))
++            .fixed_pos(pos2(16.0, 84.0) * unit)
++            .fade_in(false)
++            .interactable(false)
++            .order(Order::Background)
++            .show(ctx, |ui| {
++                let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
++                let painter = ui.painter();
++                painter.rect_filled(rect, 6.0 * unit, Color32::from_black_alpha(150));
++                let inner = rect.shrink2(vec2(12.0, 8.0) * unit);
++                let font = |size: f32| FontId::new(size * unit, fonts::body_medium());
++                let top = inner.top() + 9.0 * unit;
++                let left = pos2(inner.left(), top);
++                let right = pos2(inner.right(), top);
++                painter.text(left, Align2::LEFT_CENTER, &coop.hero, font(16.0), TEXT);
++                let level = format!("Level {}", coop.level);
++                painter.text(right, Align2::RIGHT_CENTER, level, font(16.0), GREEN);
++                let bar = Rect::from_min_size(
++                    pos2(inner.left(), inner.top() + 21.0 * unit),
++                    vec2(inner.width(), 3.0 * unit),
++                );
++                painter.rect_filled(bar, 1.5 * unit, Color32::from_white_alpha(40));
++                let done = vec2(bar.width() * coop.share.clamp(0.0, 1.0), bar.height());
++                painter.rect_filled(Rect::from_min_size(bar.min, done), 1.5 * unit, GREEN);
++                let below = pos2(inner.left(), inner.bottom() - 5.0 * unit);
++                painter.text(below, Align2::LEFT_CENTER, &coop.goal, font(14.0), TEXT);
++            });
 +    }
 +
 +    /// The window of the test tools.
@@ -98868,10 +98908,10 @@ index 0000000..942766b
 +}
 diff --git a/game/src/bw_scr/offline_tweaks.rs b/game/src/bw_scr/offline_tweaks.rs
 new file mode 100644
-index 0000000..458b046
+index 0000000..003a64b
 --- /dev/null
 +++ b/game/src/bw_scr/offline_tweaks.rs
-@@ -0,0 +1,2333 @@
+@@ -0,0 +1,2339 @@
 +//! Changes to how StarCraft plays, for matches against the computer on this PC alone: selections
 +//! and control groups of any size, keys that select every idle worker or the whole army, and a
 +//! Consume that gives a Defiler energy by what the eaten unit is worth. Several buildings can be
@@ -98891,6 +98931,7 @@ index 0000000..458b046
 +mod auto;
 +mod cards;
 +mod combat;
++pub(super) mod coop;
 +mod firm;
 +pub(super) mod debug_tools;
 +mod flyers;
@@ -99129,6 +99170,8 @@ index 0000000..458b046
 +    sites: sites::Sites,
 +    /// The test tools, in a match that has them.
 +    debug: Option<DebugTools>,
++    /// The co-op mission this is.
++    coop: Option<coop::Coop>,
 +    /// The key of a command button that is held down.
 +    held: Option<HeldKey>,
 +    /// A building that was just placed with Shift held, to place another of.
@@ -99246,6 +99289,7 @@ index 0000000..458b046
 +            over_console: AtomicBool::new(false),
 +            state: Mutex::new(State {
 +                debug: debug_tools::from_env(),
++                coop: coop::from_env(),
 +                ..State::default()
 +            }),
 +            shows_apm: std::env::var(APM_ENV_VAR).as_deref() == Ok("1"),
@@ -100872,6 +100916,7 @@ index 0000000..458b046
 +                    self.run_auto(player);
 +                    self.name_greyed_buttons(player);
 +                    self.run_research(player);
++                    self.run_coop(player);
 +                    self.send_queued_commands();
 +                    #[cfg(debug_assertions)]
 +                    self.run_online_test();
@@ -100907,6 +100952,7 @@ index 0000000..458b046
 +                self.name_greyed_buttons(self.local_unique_player_id.resolve() as u8);
 +                self.run_research(self.local_unique_player_id.resolve() as u8);
 +                self.run_debug_tools(self.local_unique_player_id.resolve() as u8);
++                self.run_coop(self.local_unique_player_id.resolve() as u8);
 +                self.send_queued_commands();
 +                #[cfg(debug_assertions)]
 +                {
@@ -103044,6 +103090,210 @@ index 0000000..35afd11
 +        assert!(!after(|x| x.energy -= 25 * 256));
 +    }
 +}
+diff --git a/game/src/bw_scr/offline_tweaks/coop.rs b/game/src/bw_scr/offline_tweaks/coop.rs
+new file mode 100644
+index 0000000..56854e9
+--- /dev/null
++++ b/game/src/bw_scr/offline_tweaks/coop.rs
+@@ -0,0 +1,198 @@
++//! What a co-op mission has besides the mission itself, which is a map the launcher made: the
++//! experience the hero gets for what the player's side kills, kept in a file as it grows, and how
++//! it stands with the level and the objective.
++
++use bw_dat::{Game, UnitId};
++
++use crate::bw::Bw;
++use crate::bw_scr::BwScr;
++
++/// The hero's name, the experience it had before, what a kill counts for in percent, the unit the
++/// mission is about, and what to call it, with a tab between each.
++const ENV_VAR: &str = "SB_COOP";
++/// Where the experience of this match is written.
++const FILE_ENV_VAR: &str = "SB_COOP_FILE";
++/// How many resources a killed unit has to have cost for a point.
++const RESOURCES_PER_POINT: u32 = 10;
++/// Steps between two looks at what was killed, one second.
++const LOOK_EVERY: u32 = 24;
++
++pub(super) struct Coop {
++    hero: String,
++    before: u32,
++    percent: u32,
++    goal: UnitId,
++    goal_name: String,
++    file: Option<std::path::PathBuf>,
++    earned: u32,
++    /// How many of the units the mission is about there are, and how healthy the only one is.
++    left: (u32, Option<f32>),
++}
++
++/// What the overlay shows of it.
++pub struct CoopView {
++    pub hero: String,
++    pub level: u32,
++    /// How much of the way to the next level there is.
++    pub share: f32,
++    pub goal: String,
++}
++
++/// What it takes to get from a level to the next, as `xpFor` in the launcher's `coop.mjs` has it.
++fn needed(level: u32) -> u32 {
++    200 + 100 * (level - 1)
++}
++
++/// The level that experience makes, and what there is of it towards the next.
++fn level_of(mut xp: u32) -> (u32, u32) {
++    let mut level = 1;
++    while xp >= needed(level) {
++        xp -= needed(level);
++        level += 1;
++    }
++    (level, xp)
++}
++
++fn parse(text: &str) -> Option<Coop> {
++    let mut parts = text.split('\t');
++    Some(Coop {
++        hero: parts.next().filter(|x| !x.is_empty())?.into(),
++        before: parts.next()?.parse().ok()?,
++        percent: parts.next()?.parse().ok()?,
++        goal: UnitId(parts.next()?.parse().ok()?),
++        goal_name: parts.next()?.into(),
++        file: std::env::var_os(FILE_ENV_VAR).map(Into::into),
++        earned: 0,
++        left: (0, None),
++    })
++}
++
++pub(super) fn from_env() -> Option<Coop> {
++    parse(&std::env::var(ENV_VAR).ok()?)
++}
++
++impl Coop {
++    pub(super) fn view(&self) -> CoopView {
++        let (level, into) = level_of(self.before + self.earned);
++        let (count, health) = self.left;
++        CoopView {
++            hero: self.hero.clone(),
++            level,
++            share: into as f32 / needed(level) as f32,
++            goal: match health {
++                Some(x) => format!("{} {}%", self.goal_name, (x * 100.0).ceil() as u32),
++                None => format!("{} {count}", self.goal_name),
++            },
++        }
++    }
++}
++
++impl BwScr {
++    /// What each player has and where, for tests.
++    #[cfg(debug_assertions)]
++    unsafe fn tell_sides(&self) {
++        unsafe {
++            for player in 0..4 {
++                let mut kinds = std::collections::BTreeMap::<u16, (u32, i32, i32)>::new();
++                for unit in self.active_units().filter(|x| x.player() == player) {
++                    let at = (**unit).flingy.position;
++                    let kind = kinds.entry(unit.id().0).or_default();
++                    kind.0 += 1;
++                    kind.1 += i32::from(at.x) / 32;
++                    kind.2 += i32::from(at.y) / 32;
++                }
++                let all: Vec<_> = kinds
++                    .iter()
++                    .map(|(id, x)| {
++                        let n = x.0 as i32;
++                        format!("{id}x{} at {},{}", x.0, x.1 / n, x.2 / n)
++                    })
++                    .collect();
++                debug!("Co-op, player {player}: {}", all.join("; "));
++            }
++        }
++    }
++
++    /// Counts what `player` has killed, after a step.
++    pub(super) unsafe fn run_coop(&self, player: u8) {
++        unsafe {
++            let frame = (*self.game()).frame_count;
++            if !frame.is_multiple_of(LOOK_EVERY) {
++                return;
++            }
++            let state = &mut *self.offline_tweaks.state.lock();
++            let Some(coop) = state.coop.as_mut() else {
++                return;
++            };
++            #[cfg(debug_assertions)]
++            if frame.is_multiple_of(LOOK_EVERY * 10) {
++                self.tell_sides();
++            }
++            const UNITS: u16 = 228;
++            const TWO_IN_AN_EGG: u32 = 0x400;
++            let game = Game::from_ptr(self.game());
++            let worth: u32 = (0..UNITS)
++                .map(UnitId)
++                .map(|x| {
++                    let cost = x.mineral_cost() + x.gas_cost();
++                    let share = if x.flags() & TWO_IN_AN_EGG != 0 { 2 } else { 1 };
++                    game.unit_kills(player, x) * cost / share
++                })
++                .sum();
++            let mut left = (0, None);
++            for unit in self.active_units().filter(|x| x.id() == coop.goal) {
++                left.0 += 1;
++                left.1 = Some(unit.hitpoints() as f32 / unit.id().hitpoints().max(1) as f32);
++            }
++            // Of several the number says more.
++            if left.0 != 1 || coop.left.0 > 1 || (coop.left.0 == 1 && coop.left.1.is_none()) {
++                left.1 = None;
++            }
++            coop.left = left;
++            let earned = worth * coop.percent / 100 / RESOURCES_PER_POINT;
++            if earned <= coop.earned {
++                return;
++            }
++            let (old, _) = level_of(coop.before + coop.earned);
++            let (new, _) = level_of(coop.before + earned);
++            coop.earned = earned;
++            if let Some(file) = &coop.file
++                && let Err(err) = std::fs::write(file, earned.to_string())
++            {
++                warn!("Couldn't keep the experience: {err}");
++            }
++            debug!("Experience of this match: {earned}");
++            if new > old {
++                let text = format!("{} has reached level {new}.", coop.hero);
++                if let Ok(text) = std::ffi::CString::new(text) {
++                    self.print_text(&text);
++                }
++            }
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn levels() {
++        assert_eq!(level_of(0), (1, 0));
++        assert_eq!(level_of(199), (1, 199));
++        assert_eq!(level_of(200), (2, 0));
++        assert_eq!(level_of(200 + 300 + 5), (3, 5));
++        // There is no last one.
++        assert!(level_of(5_000_000).0 > 300);
++    }
++
++    #[test]
++    fn what_the_launcher_says() {
++        let coop = parse("Jim Raynor\t250\t150\t168\tHybrid cells").unwrap();
++        let view = coop.view();
++        assert_eq!((view.level, view.goal.as_str()), (2, "Hybrid cells 0"));
++        assert!((view.share - 50.0 / 300.0).abs() < 0.001);
++        assert!(parse("").is_none());
++        assert!(parse("Raynor\tx\t1\t1\ty").is_none());
++    }
++}
 diff --git a/game/src/bw_scr/offline_tweaks/debug_tools.rs b/game/src/bw_scr/offline_tweaks/debug_tools.rs
 new file mode 100644
 index 0000000..475f88c
@@ -104373,10 +104623,10 @@ index 0000000..ebbd50e
 +}
 diff --git a/game/src/bw_scr/offline_tweaks/hud.rs b/game/src/bw_scr/offline_tweaks/hud.rs
 new file mode 100644
-index 0000000..03a0cca
+index 0000000..3e9d80b
 --- /dev/null
 +++ b/game/src/bw_scr/offline_tweaks/hud.rs
-@@ -0,0 +1,199 @@
+@@ -0,0 +1,204 @@
 +//! What the overlay shows of the tweaks, and what clicks on it do.
 +
 +use bw_dat::{Unit, UnitId, order};
@@ -104429,6 +104679,10 @@ index 0000000..03a0cca
 +                })
 +                .collect();
 +            let debug = self.offline_tweaks.state.lock().debug;
++            let coop = {
++                let state = self.offline_tweaks.state.lock();
++                state.coop.as_ref().map(|x| x.view())
++            };
 +            let research = self.queued_research();
 +            let rest = self.sprite_motion.camera_rest().unwrap_or((0.0, 0.0));
 +            Some(TweaksHud {
@@ -104446,6 +104700,7 @@ index 0000000..03a0cca
 +                view_width: self.game_screen_width_bwpx.resolve() as f32,
 +                player,
 +                debug,
++                coop,
 +                idle_workers: self.idle_workers(player).len(),
 +                army: self.army(player).len(),
 +                research,

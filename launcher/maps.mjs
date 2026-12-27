@@ -159,7 +159,7 @@ const START = 214
 const RESOURCES = new Set([176, 177, 178, 188])
 
 // Each section of the map: its name, and its bytes.
-function* sections(file) {
+export function* sections(file) {
   const data = scenario(fs.readFileSync(file))
   for (let at = 0; at + 8 <= data.length; ) {
     const size = data.readInt32LE(at + 4)

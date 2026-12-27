@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
 
-function openStorage(folder) {
+export function openStorage(folder) {
   const data = path.join(folder, 'Data', 'data')
   const [names, ...rows] = fs.readFileSync(path.join(folder, '.build.info'), 'utf8').split(/\r?\n/)
     .filter(Boolean).map(x => x.split('|'))
@@ -85,7 +85,7 @@ function openStorage(folder) {
   }
 }
 
-const FILES = {
+export const FILES = {
   badlands: 'badlands', space: 'platform', installation: 'install', ashworld: 'ashworld',
   jungle: 'jungle', desert: 'desert', ice: 'ice', twilight: 'twilight',
 }

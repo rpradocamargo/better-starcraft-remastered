@@ -9,6 +9,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { CAMPAIGNS, countRead, isReady, missionFile, openMissions, packMissions } from './campaign.mjs'
+import * as coop from './coop.mjs'
 import { SETTINGS_FILE, findStarcraft, isStarcraft, readJson, registry } from './folder.mjs'
 import { describeMap, readTiles } from './maps.mjs'
 import { codeOf, hashOf, nameOf, openRoom } from './online.mjs'
@@ -348,7 +349,12 @@ function online(x) {
     // Everyone has to have the same mod and the same StarCraft, or the match would come apart.
     version ??= `${hashOf(path.join(APP, 'shieldbattery_64.dll')).slice(0, 16)}-${fs.statSync(path.join(folder, 'x86_64', 'StarCraft.exe')).size}`
     room = openRoom({
-      code, me: { name: mine.name, race: mine.race }, tools: TOOLS, version,
+      code, me: { name: mine.name, race: mine.race, hero: ownHero(mine) }, tools: TOOLS, version,
+      coop: x.coop ? { mission: mine.coopMission, difficulty: mine.difficulty } : undefined,
+      makeMission: ({ mission, difficulty }, team) => {
+        const file = path.join(ROOT, 'data', 'coop-online.scx')
+        return { ...makeCoop(file, mission, difficulty, team), path: file }
+      },
       inbox: path.join(ROOT, 'data', 'online-maps'),
       findMap: (name, hash) => maps.filter(m => path.basename(m.file) === name)
         .map(m => path.join(folder, 'Maps', m.file)).find(file => hashOf(file) === hash),
@@ -357,8 +363,10 @@ function online(x) {
         if (wrong) return { text: wrong }
         const file = path.join(ROOT, 'data', 'session.json')
         fs.writeFileSync(file, JSON.stringify(session))
-        const { error } = await run([...ownArgs(mine), '--map', map, '--session', file])
+        const args = [...ownArgs(mine), '--map', map, '--session', file]
+        const { error } = session.coop ? await runCoop(args, session.coop, session.hero.id, mine.fresh) : await run(args)
         fs.rmSync(file, { force: true })
+        room?.setHero(ownHero(mine))
         return error
       },
       changed: () => setTimeout(exitIfDone, 0),
@@ -371,6 +379,8 @@ function online(x) {
     room.leave()
     room = undefined
   } else if (x.do === 'race') room.setRace(x.race)
+  else if (x.do === 'hero') room.setHero(ownHero(mine))
+  else if (x.do === 'coop') room.setCoop({ mission: mine.coopMission, difficulty: mine.difficulty })
   else if (x.do === 'computers' && Array.isArray(x.computers)) room.setComputers(x.computers)
   else if (x.do === 'remove') room.remove(x.id)
   else if (x.do === 'start') return room.start()
@@ -430,6 +440,78 @@ async function playMission(x) {
   })
 }
 
+// Co-op: the missions are made as they are played, and what the heroes have learned is kept.
+const COOP_FILE = path.join(ROOT, 'coop.json')
+const progress = { heroes: {}, ...readJson(COOP_FILE) }
+const keepProgress = () => fs.writeFileSync(COOP_FILE, JSON.stringify(progress, null, 2))
+// What the last mission brought.
+let reward
+const coopMissions = () => coop.MISSIONS.filter(x => folder && fs.existsSync(path.join(folder, 'Maps', x.map)))
+const coopHeroes = () => coop.HEROES.map(({ id, name, race }) => ({ id, name, race, ...coop.heroOf(progress, id) }))
+/** The hero as it goes into a mission. */
+function ownHero({ hero: id, fresh }) {
+  const { level, skills, xp } = fresh ? { level: 1, skills: {}, xp: 0 } : coop.heroOf(progress, id)
+  return { id, level, skills, xp }
+}
+/** Makes a mission for a team, each with the hero's name, its level and skills, and who plays it. */
+function makeCoop(file, id, difficulty, team) {
+  const mission = coopMissions().find(x => x.id === id)
+  if (!mission) throw new Error(`The map of ${id} is missing`)
+  const { slots } = coop.writeMission(file, {
+    folder, mission, difficulty, team: team.map(x => ({ ...x, hero: coop.HEROES.find(h => h.id === x.id) })),
+  })
+  return { slots, name: mission.name, players: team.length }
+}
+/** Runs a mission and gives the hero what it earned. */
+async function runCoop(args, { mission: id, difficulty }, heroId, fresh) {
+  const [hero, mission, rules] = [coop.HEROES.find(x => x.id === heroId), coop.MISSIONS.find(x => x.id === id), coop.DIFFICULTIES[difficulty]]
+  const earnedFile = path.join(ROOT, 'data', 'coop-earned')
+  fs.rmSync(earnedFile, { force: true })
+  ended = reward = undefined
+  const goal = mission.defend ? "Xel'Naga Temple" : 'Hybrid cells left:'
+  const { error, victory } = await run(args, {
+    SB_COOP: [hero.name, ownHero({ hero: heroId, fresh }).xp, Math.round(rules.xp * 100), mission.goal, goal].join('\t'), SB_COOP_FILE: earnedFile,
+  })
+  let earned = 0
+  try {
+    earned = Number(fs.readFileSync(earnedFile, 'utf8')) || 0
+  } catch { /* Nothing was killed. */ }
+  if (victory) earned += Math.round(mission.xp * rules.xp)
+  if (earned) {
+    const before = coop.heroOf(progress, heroId)
+    progress.heroes[heroId] = { xp: before.xp + earned, skills: before.skills }
+    keepProgress()
+    reward = { hero: heroId, xp: earned, victory, levels: coop.heroOf(progress, heroId).level - before.level }
+  }
+  return { error }
+}
+async function playCoop(x) {
+  const heroes = [x.hero, x.partner].filter(id => coop.HEROES.some(h => h.id === id))
+  if (new Set(heroes).size < 2 || !Object.hasOwn(coop.DIFFICULTIES, x.difficulty)) return 'coopFailed'
+  const wrong = await cannotStart()
+  if (wrong) return wrong
+  const file = path.join(ROOT, 'data', 'coop.scx')
+  let made
+  try {
+    made = makeCoop(file, x.mission, x.difficulty, [{ ...ownHero(x), userId: 1 }, { id: x.partner, level: 1 }])
+  } catch (err) {
+    console.error(err)
+    return 'coopFailed'
+  }
+  save(x.choices)
+  runCoop([...ownArgs(x.choices), '--map', file, '--mission', '--map-name', made.name], x, x.hero, x.fresh)
+    .then(({ error }) => (ended = error))
+}
+function learn(x) {
+  const hero = coop.HEROES.find(h => h.id === x.hero)
+  if (!hero || (x.do === 'learn' && !coop.SKILLS.includes(x.skill))) return 'coopFailed'
+  const { xp, skills, points } = coop.heroOf(progress, hero.id)
+  if (x.do === 'learn' && points < 1) return
+  progress.heroes[hero.id] = { xp, skills: x.do === 'learn' ? { ...skills, [x.skill]: (skills[x.skill] ?? 0) + 1 } : {} }
+  keepProgress()
+  if (room && mine.hero === hero.id) room.setHero(ownHero(mine))
+}
+
 const FILES = {
   '/': ['menu.html', 'text/html; charset=utf-8'],
 }
@@ -472,6 +554,7 @@ const server = http.createServer(async (request, response) => {
   if (request.method === 'GET' && url.pathname === '/state') {
     return send(200, JSON.stringify({
       playing: !!game && !preparing, ended, room: room?.show(), preparing, ready, won: wonMissions(), open: openMissions(wonMissions()),
+      heroes: coopHeroes(), reward,
       update: updates.show(isInstalled && updatesItself()), updateError,
     }))
   }
@@ -490,6 +573,7 @@ const server = http.createServer(async (request, response) => {
         autoUpdate: FROM_STORE ? undefined : updatesItself(),
         texts: { ...texts('en'), ...texts(language()) },
         campaigns: CAMPAIGNS,
+        coop: { missions: coopMissions().map(({ id, name }) => ({ id, name })), skills: coop.SKILLS, difficulties: Object.keys(coop.DIFFICULTIES) },
         hasOnline,
         name: nameOf(readJson(CHOICES_FILE).name ?? ''),
       }),
@@ -516,6 +600,9 @@ const server = http.createServer(async (request, response) => {
   if (url.pathname === '/campaign') {
     const error = await (data.do === 'prepare' ? prepare() : playMission(data))
     return send(200, JSON.stringify({ error }))
+  }
+  if (url.pathname === '/coop') {
+    return send(200, JSON.stringify({ error: data.do === 'play' ? await playCoop(data) : learn(data) }))
   }
   if (url.pathname === '/folder') {
     const error = await chooseFolder(texts(language()).chooseFolder)

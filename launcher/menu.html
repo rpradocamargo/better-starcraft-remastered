@@ -124,6 +124,7 @@ select:disabled{opacity:.45}
 .chips button:hover:not(:disabled){background:var(--fill-hover)}
 .chips button[aria-pressed=true]{background:var(--accent-soft);border-color:transparent}
 .chips button:disabled{opacity:.4}
+.chips button[aria-pressed=true]:disabled{opacity:1}
 .filters .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .filters select{width:100%;min-width:0;text-overflow:ellipsis}
 .list{flex:1;overflow:auto;min-height:0;padding:8px;padding-inline-end:0;scrollbar-gutter:stable}
@@ -182,6 +183,23 @@ summary .icon{font-size:12px;color:var(--dim);transition:transform .16s ease-out
 .tips h3{font-size:14px}
 .tips p{color:var(--muted);font-size:12px;line-height:16px;margin-top:2px}
 
+.heroes{overflow:auto;padding:0}
+#skills-card header,.titled{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+#skills-card header h2{margin:0}
+#skills-card progress{margin-top:10px}
+.titled{margin:8px 0 0;min-height:32px;align-items:center}
+.titled h3{font-size:14px;font-weight:400;color:var(--dim)}
+.titled .link{margin-inline-end:-12px}
+.skill{display:grid;grid-template-columns:minmax(0,1fr) 40px 32px;gap:12px;align-items:center;min-height:32px}
+#coop .card:not(.lobby) h2{margin-bottom:8px}
+.skill>b{font-weight:600;text-align:end;font-variant-numeric:tabular-nums}
+#coop .chips+h2{margin-top:12px}
+#partner{width:100%}
+.start{display:flex;align-items:center;justify-content:space-between;min-height:32px;margin-top:8px;position:relative}
+.start label::after{content:"";position:absolute;inset:0}
+.pairs{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;align-items:center;margin-top:12px}
+.tale:disabled{opacity:.45}
+.tale:disabled:hover{background:var(--card)}
 .prepare{padding:20px;justify-self:start}
 .prepare .main{margin-top:16px}
 input[type=text]{height:32px;padding-inline:12px;background:var(--fill);border:1px solid var(--divider);border-radius:4px;min-width:0;user-select:text}
@@ -203,11 +221,11 @@ input[type=text]:hover{background:var(--fill-hover)}
 .who .round.none{visibility:hidden;padding:0}
 .who+.who{border-top:1px solid var(--divider)}
 .story{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px;overflow:hidden}
-.story .tale{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;padding:12px 14px;margin-bottom:4px;background:var(--card);border-radius:6px;text-align:start}
+.tale{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;padding:12px 14px;margin-bottom:4px;background:var(--card);border-radius:6px;text-align:start}
 .tale:hover{background:var(--fill-hover)}
 .tale svg{width:32px;height:32px;color:var(--dim)}
 .tale b{font-weight:600;display:block}
-.story .tale[aria-checked=true]{background:var(--accent-soft)}
+.tale[aria-checked=true]{background:var(--accent-soft)}
 .tale[aria-checked=true] svg{color:var(--accent)}
 .story>div{overflow:auto;min-height:0}
 .story h2{font-size:14px;margin:16px 0 8px}
@@ -280,6 +298,7 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
   <nav role="tablist">
     <button role="tab" data-tab="match" aria-selected="true"><span class="icon" aria-hidden="true">&#xE768;</span><span data-t="navPlay"></span></button>
     <button role="tab" data-tab="online" aria-selected="false"><span class="icon" aria-hidden="true">&#xE716;</span><span data-t="navOnline"></span></button>
+    <button role="tab" data-tab="coop" aria-selected="false"><span class="icon" aria-hidden="true">&#xE902;</span><span data-t="navCoop"></span></button>
     <button role="tab" data-tab="campaign" aria-selected="false"><span class="icon" aria-hidden="true">&#xE7C1;</span><span data-t="navCampaign"></span></button>
     <hr>
     <button role="tab" data-tab="controls" aria-selected="false"><span class="icon" aria-hidden="true">&#xE765;</span><span data-t="navControls"></span></button>
@@ -350,11 +369,44 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
   </section>
 
   <section id="online" hidden><div class="rows">
-    <div class="row"><label for="my-name" data-t="yourName"></label><input type="text" id="my-name" maxlength="20" autocomplete="off" spellcheck="false"></div>
+    <div class="row"><label for="my-name" data-t="yourName"></label><input type="text" id="my-name" class="my-name" maxlength="20" autocomplete="off" spellcheck="false"></div>
     <div class="row"><label for="their-code" data-t="inviteCode"></label>
       <form class="action" id="join"><input type="text" id="their-code" autocomplete="off" spellcheck="false" dir="ltr"><button class="quiet" data-t="joinMatch"></button></form></div>
     <div class="note small"><p data-t="onlineNote"></p><button type="button" class="tip" data-tip="onlineRules"><span class="icon" aria-hidden="true">&#xE946;</span></button></div>
   </div></section>
+
+  <section id="coop" class="match" hidden>
+    <div class="heroes" id="heroes" role="radiogroup" data-label="hero"></div>
+    <div class="setup">
+      <div class="card" id="skills-card">
+        <header><h2 id="hero-name"></h2><span class="small" id="hero-xp"></span></header>
+        <progress id="hero-done" max="1" data-label="hero"></progress>
+        <div class="titled"><h3 id="points"></h3><button class="link" id="reset" data-t="resetSkills"></button></div>
+        <div id="skills"></div>
+        <div class="start"><div class="about"><label for="fresh" data-t="fresh"></label><button type="button" class="tip" data-tip="freshHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div><input type="checkbox" role="switch" id="fresh"></div>
+      </div>
+      <div class="card" id="teammate">
+        <h2 data-t="teammate"></h2>
+        <div class="chips" id="with" role="group" data-label="teammate"></div>
+        <div class="pairs" id="computer">
+          <label for="partner" data-t="hero"></label><select id="partner"></select>
+        </div>
+        <form class="pairs" id="friend">
+          <label for="coop-name" data-t="yourName"></label><input type="text" id="coop-name" class="my-name" maxlength="20" autocomplete="off" spellcheck="false">
+          <div class="about"><label for="coop-code" data-t="inviteCode"></label><button type="button" class="tip" data-tip="onlineNote"><span class="icon" aria-hidden="true">&#xE946;</span></button></div>
+          <input type="text" id="coop-code" autocomplete="off" spellcheck="false" dir="ltr">
+        </form>
+      </div>
+      <div class="card">
+        <h2 data-t="mission"></h2>
+        <div class="chips" id="coop-mission" role="group" data-label="mission"></div>
+        <h2 data-t="difficulty"></h2>
+        <div class="chips" id="difficulty" role="group" data-label="difficulty"></div>
+      </div>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <section id="campaign" hidden>
     <div class="rows" id="prepare-row"><div class="card prepare"><p data-t="campaignHint"></p>
@@ -435,19 +487,21 @@ const icon = race => {
 const RACES = { t: 'terran', z: 'zerg', p: 'protoss', r: 'random' }
 const TIPS = ['tipBox', 'tipDouble', 'tipGroup', 'tipQueue', 'tipRally', 'tipAuto', 'tipZoom', 'tipSkip', 'tipPause']
 const PICKS = ['fps', 'motion', 'zoom', 'response', 'warnings', 'consume', 'hotkeys']
-const SWITCHES = ['animation', 'windowed', 'originalGameplay', 'debug']
+const SWITCHES = ['fresh', 'animation', 'windowed', 'originalGameplay', 'debug']
 // What original gameplay turns off.
 const TWEAKS = ['response', 'warnings', 'consume', 'hotkeys', 'zoom', 'scroll', 'debug']
 
-let maps = [], keys = {}, texts = {}, folder, playing = false
+let maps = [], keys = {}, texts = {}, folder, playing = false, canPlayOnline = false
 // What went wrong and what was last said about the keys: the name of a text and what goes into it.
 let error, keyNote, keyFor
 let look = { language: 'en', theme: 'dark' }
 let update, updateError, later
+let coop = { missions: [], skills: [], difficulties: [] }, heroes = [], reward
 let room, ready = false, preparing, won = [], unlocked = [], campaigns = [], tale, mission, copied = false
 let choice = { name: '', map: 'BroodWar\\(2)Astral Balance.scm', race: 'r', opponents: ['r'], watch: false, motion: 'smooth',
   fps: 'display', animation: true, consume: 'scaled', hotkeys: 'classic', warnings: 'text', zoom: '0.75', scroll: 100,
-  response: 'fast', debug: false, windowed: false, originalGameplay: false }
+  response: 'fast', debug: false, windowed: false, originalGameplay: false,
+  hero: 'raynor', partner: 'zeratul', coopMission: 'cells', difficulty: 'normal', fresh: false, withFriend: false }
 
 // What the list of maps is narrowed down to: nothing chosen is everything.
 let filter = { players: [], size: [], terrain: '', inside: '' }
@@ -471,7 +525,12 @@ const seats = () => (map()?.players ?? 2) - (choice.watch ? 0 : 1)
 const least = () => (choice.watch ? 2 : 1)
 const tab = () => document.querySelector('[data-tab][aria-selected=true]').dataset.tab
 // In a room, the page to set up a match shows the room's match instead.
-const inRoom = () => tab() === 'online' && !!room && room.state !== 'closed'
+const isOpen = () => !!room && room.state !== 'closed'
+const inRoom = () => tab() === 'online' && isOpen() && !room.coop
+// Before there is a room: whether one is wanted, and whether it is a friend's.
+const wantsFriend = () => choice.withFriend && canPlayOnline && !inCoopRoom()
+const isJoining = () => wantsFriend() && !!$('coop-code').value.trim()
+const inCoopRoom = () => tab() === 'coop' && isOpen() && !!room.coop
 
 function fitOpponents() {
   choice.opponents = choice.opponents.slice(0, seats())
@@ -533,7 +592,7 @@ function drawMaps() {
   $('maps').replaceChildren(...shown.map(x => {
     const pick = () => {
       choice.map = x.file; error = undefined; fitOpponents(); draw(); markMap()
-      if (room) online({ do: 'map', map: x.file })
+      if (inRoom()) online({ do: 'map', map: x.file })
     }
     const row = make('button', { className: 'map', onclick: pick, title: [x.folder.replaceAll('\\', ' / '), x.terrain && t(x.terrain)].filter(Boolean).join('\n') },
       make('span', {}, make('bdi', { textContent: x.name }),
@@ -562,7 +621,7 @@ function drawScroll() {
 // A newer version. It can wait: the player closes the note, and sees it again with the next start.
 function drawUpdate() {
   const busy = update?.state === 'busy'
-  $('update').hidden = !update || (!busy && (update.version === later || (room && room.state !== 'closed')))
+  $('update').hidden = !update || (!busy && (update.version === later || isOpen()))
   if (!update) return
   const wrong = updateError ?? (update.state === 'failed' ? 'updateFailed' : undefined)
   const text = busy ? t('updating', update) : wrong ? t(wrong) : t('updateReady', update)
@@ -584,13 +643,14 @@ function draw() {
   for (const x of all('[name=race]')) x.checked = x.value === (self?.race ?? (choice.watch ? 'w' : choice.race))
   $('watch').hidden = shared
   $('lobby').hidden = !shared
-  $('leave').hidden = !shared
+  $('leave').hidden = !shared && !inCoopRoom()
   // Missions have it too.
   $('test').hidden = !(at === 'match' || (at === 'campaign' && ready))
   $('choose').hidden = $('filters').hidden = $('foes-card').hidden = shared && !room.isHost
   $('match').classList.toggle('alone', shared && !room.isHost)
-  if (shared) drawRoom()
+  if (shared || inCoopRoom()) drawRoom()
   drawCampaign()
+  drawCoop()
   $('foes-title').textContent = t(shared || choice.watch ? 'computers' : 'opponents')
   // The computers of the room, or of the match on this PC.
   const [foes, fewest, most] = shared
@@ -630,7 +690,7 @@ function draw() {
   $('folder').textContent = $('folder').title = folder ?? ''
   const count = choice.opponents.length
   const against = count === 1 ? t(RACES[choice.opponents[0]]) : plural('nComputers', count)
-  const problem = error ?? (room?.error && at === 'online' ? [room.error.text, room.error] : folder ? undefined : ['folderMissing'])
+  const problem = error ?? (room?.error && at === (room.coop ? 'coop' : 'online') ? [room.error.text, room.error] : folder ? undefined : ['folderMissing'])
   const chosen = campaigns.flatMap(x => x.missions).find(([id]) => id === mission)
   const { name = '', status = '', label, off } = {
     online: !shared ? { name: map()?.name ?? '', status: '', label: t('createMatch') } : {
@@ -639,6 +699,10 @@ function draw() {
         : !room.map ? t('waitingHost') : room.map.has ? t('waitingHost') : t('gettingMap'),
       label: room.isHost ? t('start') : undefined, off: !room.ready,
     },
+    coop: inCoopRoom() ? { name: coopMission()?.name ?? '', ...coopStatus() }
+      : wantsFriend() ? { name: isJoining() ? '' : coopMission()?.name ?? '', status: reward ? rewarded() : '', label: isJoining() ? t('joinMatch') : coopMission() ? t('createMatch') : undefined }
+      : { name: coopMission()?.name ?? '', status: reward ? rewarded() : heroOf(choice.hero) ? t('withHero', { a: heroOf(choice.hero).name, b: heroOf(choice.partner).name }) : '',
+      label: coopMission() ? t('start') : undefined },
     controls: {}, video: {}, rules: {}, general: {},
     campaign: { name: ready && chosen ? chosen[1] : '', status: ready && chosen ? tale.name : '', label: ready ? t('start') : undefined },
   }[at] ?? {
@@ -650,10 +714,10 @@ function draw() {
   $('status').className = problem ? 'bad' : ''
   $('status').textContent = $('status').title = problem ? t(...problem) : playing ? t('matchRunning') : status
   $('find').hidden = !!folder
-  document.querySelector('footer').hidden = !name && !problem
+  document.querySelector('footer').hidden = !name && !problem && !label
   $('play').hidden = !folder || !label
   $('play').lastElementChild.textContent = playing ? t('inMatch') : label ?? ''
-  $('play-icon').hidden = at === 'online' && !shared
+  $('play-icon').hidden = (at === 'online' && !shared) || (at === 'coop' && wantsFriend())
   $('play').disabled = playing || !!preparing || !!off
 }
 // The chosen map from above, with where players start, and the minerals and geysers.
@@ -678,8 +742,19 @@ function drawGround(x) {
   for (const y of all('.ground')) y.innerHTML = picture
 }
 const waitingFor = () => room.players.some(x => x.playing) ? 'matchRunning' : room.players.length + room.computers.length < 2 ? 'onlineAlone' : 'onlineMapOnWay'
+// The ping, in ms, from which a co-op match feels slow.
+const SLOW = 150
+function coopStatus() {
+  const wrong = room.state === 'opening' ? 'connecting' : room.playing ? 'startingCoop' : room.problem
+  const calm = !wrong || wrong === 'matchRunning'
+  return { status: calm && reward ? rewarded() : wrong ? t(wrong) : room.isHost ? '' : t('waitingHost'), label: room.isHost ? t('start') : undefined, off: !room.ready }
+}
 function drawRoom() {
-  $('invite').hidden = !room.isHost
+  // The same card on both pages.
+  if (room.coop) $('skills-card').before($('lobby'))
+  else $('filters').before($('lobby'))
+  $('lobby').hidden = false
+  $('invite').hidden = !room.isHost || (!!room.coop && room.players.length > 1)
   $('code').value = room.code ?? t('connecting')
   $('copy').disabled = !room.code
   $('copy').textContent = t(copied ? 'copied' : 'copy')
@@ -687,13 +762,14 @@ function drawRoom() {
     const mine = x.id === room.me
     // How far away the player is: seen from the host, or the host seen from here.
     const far = room.isHost ? x : x.id === 1 ? room : {}
-    const doing = x.playing ? t('inMatch') : !x.has ? t('gettingMap') : mine ? t('you') : x.id === 1 ? t('host') : ''
-    const ping = !mine && far.ping !== undefined ? t(far.relayed ? 'pingRelayed' : 'ping', { n: number(far.ping) }) : ''
+    const hero = room.coop && heroOf(x.hero.id)
+    const doing = x.playing ? t('inMatch') : hero ? hero.name : !x.has ? t('gettingMap') : mine ? t('you') : x.id === 1 ? t('host') : ''
+    const ping = !mine && far.ping !== undefined && !(hero && far.ping < SLOW) ? t(far.relayed ? 'pingRelayed' : 'ping', { n: number(far.ping) }) : ''
     const drop = make('button', { className: `round${mine ? ' none' : ''}`, title: t('remove'), hidden: !room.isHost, onclick: () => online({ do: 'remove', id: x.id }) },
       make('span', { className: 'icon', textContent: '\uE711' }))
     drop.setAttribute('aria-label', `${t('remove')}: ${x.name}`)
-    return make('div', { className: `who${room.isHost ? ' host' : ''}` }, icon(x.race), make('b', { textContent: x.name, dir: 'auto' }), 
-      make('span', { className: 'small' }, ...[doing, ping].filter(Boolean).map(x => make('span', { textContent: x }))), drop)
+    return make('div', { className: `who${room.isHost ? ' host' : ''}` }, icon(hero ? hero.race : x.race), make('b', { textContent: x.name, dir: 'auto' }), 
+      make('span', { className: 'small' }, ...[doing, hero && !x.playing ? t('level', { n: number(x.hero.level) }) : '', ping].filter(Boolean).map(x => make('span', { textContent: x }))), drop)
   }))
 }
 function drawCampaign() {
@@ -725,6 +801,59 @@ function drawCampaign() {
   }), make('p', { className: 'small note', textContent: t('campaignNote') }))
 }
 // A campaign, at the mission that comes next.
+// A hero and a teammate in a mission, and what the hero has learned.
+const heroOf = id => heroes.find(x => x.id === id)
+const coopMission = () => coop.missions.find(x => x.id === (inCoopRoom() ? room.coop.mission : choice.coopMission)) ?? coop.missions[0]
+const rewarded = () => {
+  const { name, level } = heroOf(reward.hero)
+  return t(reward.levels ? 'rewardLevel' : 'rewardXp', { hero: name, n: number(reward.xp), level: number(level) })
+}
+function drawCoop() {
+  const hero = heroOf(choice.hero)
+  if (!hero) return
+  const shared = inCoopRoom()
+  const friend = shared ? room.players.find(x => x.id !== room.me)?.hero.id : undefined
+  const tell = what => { if (shared) online({ do: what }) }
+  if (choice.partner === choice.hero) choice.partner = heroes.find(x => x !== hero).id
+  $('heroes').replaceChildren(...heroes.map(x => {
+    const button = make('button', { className: 'tale', disabled: shared && (playing || (x.id === friend && x !== hero)), title: x.id === friend ? t('heroTaken') : '',
+      onclick: () => { choice.hero = x.id; reward = undefined; draw(); tell('hero') } }, icon(x.race),
+      make('b', { textContent: x.name }), make('span', { className: 'small', textContent: t('level', { n: number(x.level) }) }))
+    button.setAttribute('role', 'radio')
+    button.setAttribute('aria-checked', x === hero)
+    return button
+  }))
+  $('hero-name').textContent = `${hero.name}`
+  $('hero-xp').textContent = t('toNext', { a: number(hero.into), b: number(hero.next) })
+  $('hero-done').value = hero.into / hero.next
+  $('points').textContent = t('points', { n: number(hero.points) })
+  $('reset').hidden = !Object.keys(hero.skills).length
+  $('skills').replaceChildren(...coop.skills.map(x => {
+    const add = make('button', { className: 'round', disabled: hero.points < 1, onclick: () => learn({ do: 'learn', skill: x }) }, make('span', { className: 'icon', textContent: '\uE710' }))
+    add.setAttribute('aria-label', `${t(x)} +1`)
+    return make('div', { className: 'skill', title: t(`${x}Hint`) }, make('span', { textContent: t(x) }), make('b', { textContent: number(hero.skills[x] ?? 0) }), add)
+  }))
+  const chips = (id, values, now, pick) => $(id).replaceChildren(...values.map(([value, label]) => {
+    const chip = make('button', { textContent: label, disabled: id !== 'with' && ((shared && !room.isHost) || isJoining()), onclick: () => { pick(value); reward = undefined; draw(); tell('coop') } })
+    chip.setAttribute('aria-pressed', value === now)
+    return chip
+  }))
+  chips('coop-mission', coop.missions.map(x => [x.id, x.name]), coopMission()?.id, x => { choice.coopMission = x })
+  chips('difficulty', coop.difficulties.map(x => [x, t(x)]), shared ? room.coop.difficulty : choice.difficulty, x => { choice.difficulty = x })
+  const withFriend = choice.withFriend && canPlayOnline
+  $('teammate').hidden = shared
+  chips('with', [[false, t('withComputer')], [true, t('withFriend')]], withFriend, x => { choice.withFriend = x })
+  $('with').hidden = !canPlayOnline
+  $('computer').hidden = withFriend
+  $('friend').hidden = !withFriend
+  $('partner').replaceChildren(...heroes.filter(x => x !== hero).map(x => new Option(x.name, x.id, false, x.id === choice.partner)))
+}
+async function learn(what) {
+  await ask('/coop', { hero: choice.hero, ...what }).catch(() => undefined)
+  await watchGame()
+}
+$('reset').onclick = () => learn({ do: 'reset' })
+$('partner').onchange = e => { choice.partner = e.target.value; reward = undefined; draw() }
 function pickTale(x) {
   tale = x
   const ids = x.missions.map(([id]) => id)
@@ -758,7 +887,11 @@ $('race').onchange = e => {
 for (const id of PICKS) $(id).onchange = e => { choice[id] = e.target.value; draw() }
 $('scroll').oninput = e => { choice.scroll = Number(e.target.value); drawScroll() }
 $('scroll').onchange = draw
-for (const id of SWITCHES) $(id).onchange = e => { choice[id] = e.target.checked; draw() }
+for (const id of SWITCHES) $(id).onchange = e => {
+  choice[id] = e.target.checked
+  draw()
+  if (id === 'fresh' && inCoopRoom()) online({ do: 'hero' })
+}
 $('theme').onchange = () => {
   look.theme = $('theme').checked ? 'dark' : 'light'
   ask('/look', { theme: look.theme })
@@ -847,7 +980,11 @@ async function watchGame() {
   last = now
   if (state.playing !== playing || state.preparing || preparing) error = state.ended && [state.ended.text, state.ended]
   const more = state.won.length !== won.length || state.ready !== ready
-  ;({ playing, room, ready, preparing, won, open: unlocked, update, updateError } = state)
+  const was = isOpen() && room.state
+  ;({ playing, room, ready, preparing, won, open: unlocked, heroes, reward, update, updateError } = state)
+  // A code can be put in on either page: on to the one that its match is on.
+  const page = isOpen() && room.coop ? 'coop' : 'online'
+  if (isOpen() && room.state === 'open' && was !== 'open' && ['online', 'coop'].includes(tab()) && tab() !== page) document.querySelector(`[data-tab=${page}]`).click()
   // On to the next mission after a win.
   if (more && tale) pickTale(tale)
   draw()
@@ -860,11 +997,15 @@ async function online(what) {
   draw()
 }
 const open = async code => {
-  await online({ do: 'open', code })
-  if (!error && !code && map()) await online({ do: 'map', map: choice.map })
+  const coop = tab() === 'coop'
+  await online({ do: 'open', code, coop })
+  if (!error) $('coop-code').value = ''
+  if (!error && !code && !coop && map()) await online({ do: 'map', map: choice.map })
 }
-$('my-name').oninput = e => { choice.name = e.target.value }
+for (const x of all('.my-name')) x.oninput = () => { choice.name = x.value; for (const y of all('.my-name')) if (y !== x) y.value = x.value }
 $('join').onsubmit = e => { e.preventDefault(); open($('their-code').value) }
+$('friend').onsubmit = e => { e.preventDefault(); $('play').click() }
+$('coop-code').oninput = () => { error = undefined; draw() }
 $('leave').onclick = () => online({ do: 'leave' })
 $('copy').onclick = async () => {
   $('code').select()
@@ -879,10 +1020,11 @@ $('prepare').onclick = async () => {
   draw()
 }
 $('play').onclick = async () => {
-  if (inRoom()) return online({ do: 'start' })
-  if (tab() === 'online') return open()
+  if (inRoom() || inCoopRoom()) return online({ do: 'start' })
+  if (tab() === 'online' || (tab() === 'coop' && wantsFriend())) return open(isJoining() && tab() === 'coop' ? $('coop-code').value : undefined)
   error = undefined; playing = true; draw()
-  const answer = await (tab() === 'campaign' ? ask('/campaign', { do: 'play', mission, choices: choice }) : ask('/play', choice))
+  const answer = await (tab() === 'coop' ? ask('/coop', { do: 'play', hero: choice.hero, partner: choice.partner, mission: coopMission().id, difficulty: choice.difficulty, fresh: choice.fresh, choices: choice })
+    : tab() === 'campaign' ? ask('/campaign', { do: 'play', mission, choices: choice }) : ask('/play', choice))
     .catch(() => ({ error: 'lostMenu' }))
   if (answer.error) { playing = false; error = [answer.error] }
   draw()
@@ -924,7 +1066,9 @@ const setup = await ask('/setup')
 maps = setup.maps; keys = setup.keys; folder = setup.folder; texts = setup.texts
 look = { language: setup.language, theme: setup.theme }
 campaigns = setup.campaigns
-document.querySelector('[data-tab=online]').hidden = !setup.hasOnline
+coop = setup.coop
+canPlayOnline = setup.hasOnline
+document.querySelector('[data-tab=online]').hidden = !canPlayOnline
 // The Store has a setting of its own for this.
 $('auto-row').hidden = setup.autoUpdate === undefined
 $('autoUpdate').checked = !!setup.autoUpdate
@@ -941,7 +1085,7 @@ const names = setup.languages.map(tag => {
   return [tag, name.charAt(0).toLocaleUpperCase(tag) + name.slice(1)]
 }).sort((a, b) => a[1].localeCompare(b[1], 'en'))
 $('language').replaceChildren(...names.map(([tag, name]) => new Option(name, tag, false, tag === look.language)))
-$('my-name').value = choice.name
+for (const x of all('.my-name')) x.value = choice.name
 await watchGame()
 pickTale(campaigns[0])
 fitOpponents(); drawAll()

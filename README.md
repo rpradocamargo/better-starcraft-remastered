@@ -6,7 +6,7 @@
 
 <p align="center">
   StarCraft: Remastered with units, scrolling and gas that move on every frame your monitor shows, up to 280 Hz and beyond.<br>
-  Plus StarCraft II style controls, online matches with friends and the whole campaign. Free and open source.
+  Plus StarCraft II style controls, co-op missions with heroes, online matches with friends and the whole campaign. Free and open source.
 </p>
 
 <p align="center">
@@ -94,6 +94,17 @@ Up to eight people can play. Everyone needs the same version of the mod and of S
 Online, StarCraft's own rules apply to everyone. Selection without a limit, queued orders, your keys, the panel and smooth motion still work. Units in a queue without supply, paying when you order, faster turning, shorter ways, seeing flyers over cliffs and test mode are only for matches against the computer.
 
 The players' PCs connect to each other, so players can find out each other's internet address. Play with people you trust.
+
+## Co-op
+
+Lead a hero and a base of your own, with a computer or a friend as your teammate, against Samir Duran's hybrids. Open **Co-op** and choose a hero, a mission and a difficulty from Casual to Brutal.
+
+- **Heroes:** Jim Raynor, Alexei Stukov, Sarah Kerrigan, Kukulza, Zeratul, Fenix, Artanis and Tassadar. One that falls returns to its base after about 40 seconds.
+- **Missions:** destroy three guarded hybrid cells, or defend a Xel'Naga temple until the time is up.
+- **Levels:** what you kill and win gives your hero experience. There is no last level. Each level gives a point for weapon damage, health and shields, armor, or an escort. *Start at level 1* plays without them.
+- **With a friend:** choose *Friend*, press **Create match** and send the invite code. Your friend pastes it on the same page. You need two different heroes, and the host chooses the mission. If one of you leaves, the other can play on.
+
+The missions are made on your PC from maps in your own StarCraft. With a friend, StarCraft's own rules apply as in any online match. This is new: how hard the missions are will still change, and their texts are in English.
 
 ## Campaign
 
