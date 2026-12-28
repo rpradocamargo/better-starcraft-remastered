@@ -13,6 +13,7 @@
   --text:#fff; --dim:#ffffffc5; --muted:#ffffff9d;
   --accent:#5ee38a; --accent-hover:#77e89c; --accent-pressed:#4fc477; --on-accent:#0b2615; --accent-soft:#5ee38a26;
   --top:48px; --danger:#ff99a4; --heart:#ff6b81; --start:#5ee38a;
+  --bronze:#d0926a; --silver:#b8c4ce; --gold:#ecc04f; --platinum:#6fd3c6; --diamond:#6cb2ff; --master:#ff8375; --grandmaster:#fff;
 }
 :root[data-theme=light]{
   color-scheme:light;
@@ -21,6 +22,7 @@
   --text:#000000e4; --dim:#000000b0; --muted:#0000008a;
   --accent:#0f7b3f; --accent-hover:#1a8a4c; --accent-pressed:#2c9a5c; --on-accent:#fff; --accent-soft:#0f7b3f1f;
   --danger:#c42b1c; --heart:#d13438;
+  --bronze:#9c5a30; --silver:#66747f; --gold:#a67800; --platinum:#0f8576; --diamond:#1769c4; --master:#c23b2c; --grandmaster:#1a1a1a;
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
@@ -48,6 +50,7 @@ aside{display:flex;flex-direction:column;padding:0 12px 8px;position:relative;ov
 nav{display:grid;gap:4px;position:relative}
 nav hr{border:0;border-top:1px solid var(--divider);margin:8px 12px;width:auto}
 nav button{display:flex;align-items:center;gap:14px;height:36px;padding-inline:12px;border-radius:4px;position:relative;text-align:start}
+.podium{width:16px;height:16px;flex:none}
 nav button:hover{background:var(--fill)}
 nav button[aria-selected=true]{background:var(--selected)}
 
@@ -138,6 +141,7 @@ select:disabled{opacity:.45}
 .setup{display:flex;flex-direction:column;gap:12px;overflow:auto;scrollbar-gutter:stable;margin-inline-end:-12px}
 .setup .card{padding:16px;flex:none}
 .setup #foes-card{flex:1 0 auto}
+.room #filters{order:1}
 .setup .row{flex:none}
 .setup h2{font-size:14px;margin-bottom:12px}
 .races label{position:relative;flex:1}
@@ -146,7 +150,8 @@ select:disabled{opacity:.45}
 .races span{display:grid;justify-items:center;gap:8px;padding:14px 2px 10px;border-radius:6px;background:var(--fill);color:var(--dim);text-align:center;transition:background .12s}
 .races b{font-weight:600;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .races svg{width:40px;height:40px}
-.races input:hover+span{background:var(--fill-hover)}
+.races input:disabled:not(:checked)+span{opacity:.45}
+.races input:enabled:hover+span{background:var(--fill-hover)}
 .races input:checked+span{background:var(--accent-soft);color:var(--text)}
 .races input:checked+span svg{color:var(--accent)}
 input:focus-visible+span{outline:2px solid var(--text);outline-offset:1px}
@@ -183,23 +188,33 @@ summary .icon{font-size:12px;color:var(--dim);transition:transform .16s ease-out
 .tips h3{font-size:14px}
 .tips p{color:var(--muted);font-size:12px;line-height:16px;margin-top:2px}
 
-.heroes{overflow:auto;padding:0}
-#skills-card header,.titled{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-#skills-card header h2{margin:0}
-#skills-card progress{margin-top:10px}
-.titled{margin:8px 0 0;min-height:32px;align-items:center}
-.titled h3{font-size:14px;font-weight:400;color:var(--dim)}
-.titled .link{margin-inline-end:-12px}
-.skill{display:grid;grid-template-columns:minmax(0,1fr) 40px 32px;gap:12px;align-items:center;min-height:32px}
-#coop .card:not(.lobby) h2{margin-bottom:8px}
-.skill>b{font-weight:600;text-align:end;font-variant-numeric:tabular-nums}
-#coop .chips+h2{margin-top:12px}
-#partner{width:100%}
-.start{display:flex;align-items:center;justify-content:space-between;min-height:32px;margin-top:8px;position:relative}
-.start label::after{content:"";position:absolute;inset:0}
-.pairs{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;align-items:center;margin-top:12px}
-.tale:disabled{opacity:.45}
-.tale:disabled:hover{background:var(--card)}
+#ladder{grid-template-rows:auto minmax(0,1fr)}
+#mode{grid-column:1/-1}
+#mode button{flex:none;width:120px}
+#ladder-note{margin-top:12px}
+.board{display:flex;flex-direction:column;overflow:hidden}
+.board header{display:flex;align-items:center;gap:4px;padding:12px 16px 8px}
+.board header h2{font-size:14px}
+.line{display:grid;grid-template-columns:32px 24px minmax(0,1fr) 48px 48px 64px;gap:0 12px;align-items:center;min-height:36px;padding:0 12px;border-radius:4px;font-variant-numeric:tabular-nums}
+.line>span:nth-child(n+4),.line>span:first-child{text-align:end}
+.line>bdi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.line svg{width:24px;height:24px}
+.line.me{background:var(--accent-soft)}
+.line.apart{margin-top:12px}
+/* As wide as the lines under it, which leave room for the scroll bar. */
+.heads{margin-inline:8px 12px;min-height:28px;color:var(--muted);font-size:12px}
+.board .list{padding-top:0}
+.board .none{padding:12px 8px}
+.ghost>*{height:10px;border-radius:5px;background:var(--fill)}
+.rank{display:grid;grid-template-columns:88px minmax(0,1fr);gap:16px;align-items:center;min-height:88px}
+.rank>svg{width:88px;height:88px}
+.rank strong{display:block;font:600 24px/32px "Segoe UI Variable Display","Segoe UI",sans-serif}
+.rank progress{margin:10px 0 6px;display:block}
+.bronze{color:var(--bronze)}.silver{color:var(--silver)}.gold{color:var(--gold)}.platinum{color:var(--platinum)}.diamond{color:var(--diamond)}.master{color:var(--master)}.grandmaster{color:var(--grandmaster)}.unranked{color:var(--track)}
+.field{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:12px;align-items:center;margin-bottom:12px}
+.field input{width:100%}
+.setup .who-team{font-size:12px;line-height:16px;font-weight:400;color:var(--muted);margin:12px 0 0}
+.setup .who-team:first-child{margin-top:0}
 .prepare{padding:20px;justify-self:start}
 .prepare .main{margin-top:16px}
 input[type=text]{height:32px;padding-inline:12px;background:var(--fill);border:1px solid var(--divider);border-radius:4px;min-width:0;user-select:text}
@@ -211,7 +226,12 @@ input[type=text]:hover{background:var(--fill-hover)}
 .main:disabled{background:var(--track);color:var(--muted)}
 .match.alone{grid-template-columns:minmax(0,720px)}
 .lobby .about{margin-bottom:8px}.setup .lobby h2{margin-bottom:0}
-.lobby .action{margin-bottom:16px}
+.lobby .action,#teams-row{margin-bottom:16px}
+#teams-row h2{margin-bottom:8px}
+.who.team{grid-template-columns:20px minmax(0,1fr) auto 32px 32px;gap:12px}
+.who.team .round{margin-inline-start:-4px}
+.who select{width:120px}
+.who-add{margin-top:4px}
 .lobby .action input{font-family:Consolas,monospace;font-size:13px;color:var(--dim)}
 .who{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:16px;align-items:center;min-height:40px}
 .who.host{grid-template-columns:20px minmax(0,1fr) auto 32px}
@@ -266,16 +286,18 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
   body{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
   aside{padding:0 12px}.brand,.land,nav hr{display:none}
   footer .ground{display:block}
-  nav{display:flex;overflow:auto}nav .icon{display:none}
+  nav{display:flex;overflow:auto}nav .icon,.podium{display:none}
   aside{padding-top:var(--top)}.bar{position:absolute;inset:0 0 auto}
   main{padding-top:12px}
 }
 @media (max-height:680px){.land{display:none}footer .ground{display:block}}
 /* Five in a row would cut the longer names. */
 @media (max-width:1100px){.races:has(#watch:not([hidden])){grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:1000px){.line{grid-template-columns:24px 24px minmax(0,1fr) 36px 36px 48px;gap:0 8px;padding:0 8px}}
 @media (max-width:800px){.bar>div:last-child{gap:10px}.donate span:last-child{display:none}}
 @media (max-width:700px){
   .match,.match.alone,.story{grid-template-columns:minmax(0,1fr);overflow:auto}
+  #ladder{grid-template-rows:none}.board{height:360px}
   .story>div{overflow:visible}
   .maps{height:300px}.setup{overflow:visible;margin-inline-end:0}
   .row{flex-direction:column;align-items:stretch;gap:8px}.row select,.key,#online .row>:last-child{width:100%}
@@ -292,13 +314,20 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
   <symbol id="race-p" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.400" stroke-linejoin="round"><path d="m20 3 8 13-8 21-8-21z"/><path d="M12 16h16M20 3v34" stroke-width="1.600"/><path d="M8 24c-3-4-3-9 0-13M32 24c3-4 3-9 0-13" stroke-linecap="round"/></g></symbol>
   <symbol id="race-r" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.400" stroke-linejoin="round"><path d="m20 4 14 8v16l-14 8-14-8V12z"/><path d="m6 12 14 8 14-8M20 20v16" /></g><g fill="currentColor"><circle cx="20" cy="12" r="2"/><circle cx="11" cy="21" r="1.800"/><circle cx="15" cy="28" r="1.800"/><circle cx="27" cy="25" r="1.800"/></g></symbol>
   <symbol id="race-w" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.400" stroke-linejoin="round"><path d="M4 20c4-7 9.500-11 16-11s12 4 16 11c-4 7-9.500 11-16 11S8 27 4 20z"/><circle cx="20" cy="20" r="5"/></g></symbol>
+  <symbol id="league-bronze" viewBox="0 0 48 48"><path fill="currentColor" d="M24 6 41 40 24 32 7 40z"/></symbol>
+  <symbol id="league-silver" viewBox="0 0 48 48"><path fill="currentColor" d="M24 4 38 30 24 24 10 30zM10 37l14-6 14 6v6l-14-6-14 6z"/></symbol>
+  <symbol id="league-gold" viewBox="0 0 48 48"><path fill="currentColor" d="M24 3 36 24 24 19 12 24zM12 30 24 25l12 5v5l-12-5-12 5zM12 39l12-5 12 5v5l-12-5-12 5z"/></symbol>
+  <symbol id="league-platinum" viewBox="0 0 48 48"><path fill="currentColor" d="M24 3 36 24 24 19 12 24zM12 30 24 25l12 5v5l-12-5-12 5zM12 39l12-5 12 5v5l-12-5-12 5zM9 16v20l-6-7V9zM39 16v20l6-7V9z"/></symbol>
+  <symbol id="league-diamond" viewBox="0 0 48 48"><path fill="currentColor" d="m24 1 9 11-9 11-9-11zM12 30 24 25l12 5v5l-12-5-12 5zM12 39l12-5 12 5v5l-12-5-12 5zM9 16v20l-6-7V9zM39 16v20l6-7V9z"/></symbol>
+  <symbol id="league-master" viewBox="0 0 48 48"><path fill="currentColor" d="m24 1 3.500 7.500 8 .9-6 5.500 1.700 8.100L24 19l-7.200 4 1.700-8.100-6-5.500 8-.9zM12 30 24 25l12 5v5l-12-5-12 5zM12 39l12-5 12 5v5l-12-5-12 5zM9 16v20l-6-7V9zM39 16v20l6-7V9z"/></symbol>
+  <symbol id="league-grandmaster" viewBox="0 0 48 48"><path fill="currentColor" d="m24 1 3.500 7.500 8 .9-6 5.500 1.700 8.100L24 19l-7.200 4 1.700-8.100-6-5.500 8-.9zM12 30 24 25l12 5v5l-12-5-12 5zM12 39l12-5 12 5v5l-12-5-12 5zM10 12v13l-9-9V2zM38 12v13l9-9V2zM10 28v12l-7-7V22zM38 28v12l7-7V22z"/></symbol>
 </svg>
 <aside>
   <div class="brand"><svg viewBox="0 0 256 256" aria-hidden="true"><defs><linearGradient id="logo-l" gradientUnits="userSpaceOnUse" x1="128.0" y1="5.0" x2="20.0" y2="184.0"><stop offset="0" stop-color="#a2f8b4"/><stop offset="1" stop-color="#4fdc86"/></linearGradient><linearGradient id="logo-r" gradientUnits="userSpaceOnUse" x1="128.0" y1="5.0" x2="236.0" y2="184.0"><stop offset="0" stop-color="#3fd47c"/><stop offset="1" stop-color="#139a58"/></linearGradient><linearGradient id="logo-m" gradientUnits="userSpaceOnUse" x1="20.0" y1="0.0" x2="128.0" y2="0.0"><stop offset="0" stop-color="#2fae6c"/><stop offset="1" stop-color="#23965c"/></linearGradient><linearGradient id="logo-n" gradientUnits="userSpaceOnUse" x1="128.0" y1="0.0" x2="236.0" y2="0.0"><stop offset="0" stop-color="#157a48"/><stop offset="1" stop-color="#0f6a40"/></linearGradient><clipPath id="logo-a"><path d="M120.6 17.2Q128.0 5.0 135.4 17.2L230.3 174.6Q236.0 184.0 225.9 179.7L130.8 139.2Q128.0 138.0 125.2 139.2L30.1 179.7Q20.0 184.0 25.7 174.6Z"/></clipPath><clipPath id="logo-c"><path d="M125.2 169.2Q128.0 168.0 130.8 169.2L228.9 211.0Q236.0 214.0 236.0 221.7L236.0 242.3Q236.0 250.0 228.9 247.0L130.8 205.2Q128.0 204.0 125.2 205.2L27.1 247.0Q20.0 250.0 20.0 242.3L20.0 221.7Q20.0 214.0 27.1 211.0Z"/></clipPath></defs><g clip-path="url(#logo-a)"><path d="M0 0H256V256H0Z" fill="url(#logo-l)"/><path d="M128 0H256V256H128Z" fill="url(#logo-r)"/></g><g clip-path="url(#logo-c)"><path d="M0 0H256V256H0Z" fill="url(#logo-m)"/><path d="M128 0H256V256H128Z" fill="url(#logo-n)"/></g></svg><span>Better StarCraft<span class="small">Remastered</span></span></div>
   <nav role="tablist">
     <button role="tab" data-tab="match" aria-selected="true"><span class="icon" aria-hidden="true">&#xE768;</span><span data-t="navPlay"></span></button>
+    <button role="tab" data-tab="ladder" aria-selected="false"><svg class="podium" viewBox="0 0 16 16" aria-hidden="true"><path d="M.6 14.500V9.600h4.800M10.600 8h4.800v6.500M5.400 14.500V3.500h5.200v11M.2 14.500h15.600" fill="none" stroke="currentColor" stroke-width="1.100" stroke-linejoin="round"/></svg><span data-t="navLadder"></span></button>
     <button role="tab" data-tab="online" aria-selected="false"><span class="icon" aria-hidden="true">&#xE716;</span><span data-t="navOnline"></span></button>
-    <button role="tab" data-tab="coop" aria-selected="false"><span class="icon" aria-hidden="true">&#xE902;</span><span data-t="navCoop"></span></button>
     <button role="tab" data-tab="campaign" aria-selected="false"><span class="icon" aria-hidden="true">&#xE7C1;</span><span data-t="navCampaign"></span></button>
     <hr>
     <button role="tab" data-tab="controls" aria-selected="false"><span class="icon" aria-hidden="true">&#xE765;</span><span data-t="navControls"></span></button>
@@ -341,7 +370,8 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
           <div class="about"><h2 data-t="inviteCode"></h2><button type="button" class="tip" data-tip="inviteHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div>
           <div class="action"><input type="text" id="code" readonly data-label="inviteCode" dir="ltr"><button class="quiet" id="copy"></button></div>
         </div>
-        <div class="about"><h2 data-t="playerCount"></h2></div>
+        <div id="teams-row"><h2 data-t="teams"></h2><div class="chips" id="teams" role="group" data-label="teams"></div></div>
+        <div class="about" id="who-title"><h2 data-t="playerCount"></h2></div>
         <div id="who"></div>
       </div>
       <div class="card filters" id="filters">
@@ -373,38 +403,30 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
     <div class="row"><label for="my-race" data-t="yourRace"></label><select id="my-race"></select></div>
     <div class="row"><label for="their-code" data-t="inviteCode"></label>
       <form class="action" id="join"><input type="text" id="their-code" autocomplete="off" spellcheck="false" dir="ltr"><button class="quiet" data-t="joinMatch"></button></form></div>
-    <div class="note small"><p id="online-note"></p><button type="button" class="tip" data-tip="onlineRules"><span class="icon" aria-hidden="true">&#xE946;</span></button></div>
+    <div class="note small"><p data-t="onlineNote"></p><button type="button" class="tip" data-tip="onlineRules"><span class="icon" aria-hidden="true">&#xE946;</span></button></div>
   </div></section>
 
-  <section id="coop" class="match" hidden>
-    <div class="heroes" id="heroes" role="radiogroup" data-label="hero"></div>
-    <div class="setup">
-      <div class="card" id="skills-card">
-        <header><h2 id="hero-name"></h2><span class="small" id="hero-xp"></span></header>
-        <progress id="hero-done" max="1" data-label="hero"></progress>
-        <div class="titled"><h3 id="points"></h3><button class="link" id="reset" data-t="resetSkills"></button></div>
-        <div id="skills"></div>
-        <div class="start"><div class="about"><label for="fresh" data-t="fresh"></label><button type="button" class="tip" data-tip="freshHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div><input type="checkbox" role="switch" id="fresh"></div>
+  <section id="ladder" class="match" hidden>
+    <div class="chips" id="mode" role="group" data-label="navLadder"></div>
+    <div class="card board">
+      <header><h2 id="season"></h2><button type="button" class="tip" data-tip="seasonHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></header>
+      <div class="line heads"><span></span><span></span><span data-t="player"></span><span data-t="wins"></span><span data-t="losses"></span><span data-t="rating"></span></div>
+      <div class="list" id="board"></div>
+    </div>
+    <div class="setup" id="ladder-setup">
+      <div class="card" id="standing">
+        <div class="rank"><svg aria-hidden="true"><use id="emblem"/></svg><div><strong id="league"></strong><progress id="step" max="1" data-label="rating"></progress><p class="small" id="next"></p></div></div>
       </div>
-      <div class="card" id="teammate">
-        <h2 data-t="teammate"></h2>
-        <div class="chips" id="with" role="group" data-label="teammate"></div>
-        <div class="pairs" id="computer">
-          <label for="partner" data-t="hero"></label><select id="partner"></select>
+      <div class="card" id="ladder-mine">
+        <div class="field"><label for="ladder-name" data-t="yourName"></label><input type="text" id="ladder-name" class="my-name" maxlength="20" autocomplete="off" spellcheck="false"></div>
+        <div class="field" id="team-row"><div class="about"><label for="teamCode" data-t="teamCode"></label><button type="button" class="tip" data-tip="teamCodeHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div><input type="text" id="teamCode" maxlength="20" autocomplete="off" spellcheck="false"></div>
+        <div class="races" id="ladder-race">
+          <label><input type="radio" name="ladder-race" value="t"><span><svg><use href="#race-t"/></svg><b data-t="terran"></b></span></label>
+          <label><input type="radio" name="ladder-race" value="z"><span><svg><use href="#race-z"/></svg><b data-t="zerg"></b></span></label>
+          <label><input type="radio" name="ladder-race" value="p"><span><svg><use href="#race-p"/></svg><b data-t="protoss"></b></span></label>
+          <label><input type="radio" name="ladder-race" value="r"><span><svg><use href="#race-r"/></svg><b data-t="random"></b></span></label>
         </div>
-        <form class="pairs" id="friend">
-          <div class="about"><label for="coop-name" data-t="yourName"></label><button type="button" class="tip" id="find-tip" data-tip="findNote"><span class="icon" aria-hidden="true">&#xE946;</span></button></div><input type="text" id="coop-name" class="my-name" maxlength="20" autocomplete="off" spellcheck="false">
-          <div class="about" id="code-label"><label for="coop-code" data-t="inviteCode"></label><button type="button" class="tip" data-tip="onlineNote"><span class="icon" aria-hidden="true">&#xE946;</span></button></div>
-          <input type="text" id="coop-code" autocomplete="off" spellcheck="false" dir="ltr">
-        </form>
-      </div>
-      <div class="card">
-        <h2 data-t="mission"></h2>
-        <div class="chips" id="coop-mission" role="group" data-label="mission"></div>
-        <h2 data-t="difficulty"></h2>
-        <div class="chips" id="difficulty" role="group" data-label="difficulty"></div>
-      </div>
-        </div>
+        <p class="small" id="ladder-note" data-t="ladderNote"></p>
       </div>
     </div>
   </section>
@@ -460,7 +482,6 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
     <div><strong id="name"></strong><p id="status" role="status"></p></div>
     <button class="quiet" id="find" data-folder hidden><span class="icon" aria-hidden="true">&#xE8B7;</span><span data-t="chooseFolder"></span></button>
     <div class="test" id="test"><label for="debug" data-t="testMode"></label><button type="button" class="tip" data-tip="testHint"><span class="icon" aria-hidden="true">&#xE946;</span></button><input type="checkbox" role="switch" id="debug"></div>
-    <button class="quiet" id="create" data-t="createMatch"></button>
     <button class="quiet" id="leave"></button>
     <button class="play" id="play"><span class="icon" id="play-icon" aria-hidden="true">&#xE768;</span><span></span></button>
   </footer>
@@ -478,10 +499,10 @@ const make = (tag, props = {}, ...children) => {
   node.append(...children)
   return node
 }
-const icon = race => {
+const icon = (name, of = 'race') => {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   const use = document.createElementNS('http://www.w3.org/2000/svg', 'use')
-  use.setAttribute('href', `#race-${race}`)
+  use.setAttribute('href', `#${of}-${name}`)
   svg.append(use)
   svg.setAttribute('aria-hidden', true)
   return svg
@@ -489,21 +510,22 @@ const icon = race => {
 const RACES = { t: 'terran', z: 'zerg', p: 'protoss', r: 'random' }
 const TIPS = ['tipBox', 'tipDouble', 'tipGroup', 'tipQueue', 'tipRally', 'tipAuto', 'tipZoom', 'tipSkip', 'tipPause']
 const PICKS = ['fps', 'motion', 'zoom', 'response', 'warnings', 'consume', 'hotkeys']
-const SWITCHES = ['fresh', 'animation', 'windowed', 'originalGameplay', 'debug']
+const SWITCHES = ['animation', 'windowed', 'originalGameplay', 'debug']
 // What original gameplay turns off.
 const TWEAKS = ['response', 'warnings', 'consume', 'hotkeys', 'zoom', 'scroll', 'debug']
 
-let maps = [], keys = {}, texts = {}, folder, playing = false, canPlayOnline = false, canFind = false, finding
+let maps = [], keys = {}, texts = {}, folder, playing = false, canPlayOnline = false, finding, outcome
 // What went wrong and what was last said about the keys: the name of a text and what goes into it.
 let error, keyNote, keyFor
 let look = { language: 'en', theme: 'dark' }
 let update, updateError, later
-let coop = { missions: [], skills: [], difficulties: [] }, heroes = [], reward
+// The ladder of each kind of match, once it was asked for: `failed` if it can't be reached.
+const MODES = ['1v1', '2v2', '3v3'], boards = {}
 let room, ready = false, preparing, won = [], unlocked = [], campaigns = [], tale, mission, copied = false
 let choice = { name: '', map: 'BroodWar\\(2)Astral Balance.scm', race: 'r', opponents: ['r'], watch: false, motion: 'smooth',
   fps: 'display', animation: true, consume: 'scaled', hotkeys: 'classic', warnings: 'text', zoom: '0.75', scroll: 100,
   response: 'fast', debug: false, windowed: false, originalGameplay: false,
-  hero: 'raynor', partner: 'zeratul', coopMission: 'cells', difficulty: 'normal', fresh: false, mate: 'computer' }
+  mode: '1v1', teamCode: '' }
 
 // What the list of maps is narrowed down to: nothing chosen is everything.
 let filter = { players: [], size: [], terrain: '', inside: '' }
@@ -528,13 +550,9 @@ const least = () => (choice.watch ? 2 : 1)
 const tab = () => document.querySelector('[data-tab][aria-selected=true]').dataset.tab
 // In a room, the page to set up a match shows the room's match instead.
 const isOpen = () => !!room && room.state !== 'closed'
-const inRoom = () => tab() === 'online' && isOpen() && !room.coop
-// Before there is a room: whether one is wanted, and whether it is a friend's.
-const mate = () => choice.mate === 'find' && !canFind ? 'computer' : choice.mate === 'friend' && !canPlayOnline ? 'computer' : choice.mate
-const wantsFriend = () => mate() === 'friend' && !inCoopRoom()
-const isFinding = () => !!finding && !isOpen() && tab() === (finding.kind === 'coop' ? 'coop' : 'online')
-const isJoining = () => wantsFriend() && !!$('coop-code').value.trim()
-const inCoopRoom = () => tab() === 'coop' && isOpen() && !!room.coop
+const inRoom = () => tab() === 'online' && isOpen() && !room.ranked
+const inRanked = () => tab() === 'ladder' && isOpen() && room.ranked
+const isFinding = () => !!finding && !isOpen() && tab() === 'ladder'
 
 function fitOpponents() {
   choice.opponents = choice.opponents.slice(0, seats())
@@ -647,23 +665,24 @@ function draw() {
   for (const x of all('[name=race]')) x.checked = x.value === (self?.race ?? (choice.watch ? 'w' : choice.race))
   $('watch').hidden = shared
   $('lobby').hidden = !shared
-  $('leave').hidden = !shared && !inCoopRoom() && !isFinding()
+  $('leave').hidden = !shared && !inRanked() && !isFinding()
   $('leave').textContent = t(isFinding() ? 'stopFinding' : 'leave')
-  $('create').hidden = at !== 'online' || shared || !canFind || isFinding() || !folder
   // Missions have it too.
   $('test').hidden = !(at === 'match' || (at === 'campaign' && ready))
-  $('choose').hidden = $('filters').hidden = $('foes-card').hidden = shared && (!room.isHost || room.found)
-  $('match').classList.toggle('alone', shared && (!room.isHost || room.found))
-  if (shared || inCoopRoom()) drawRoom()
+  $('choose').hidden = $('filters').hidden = shared && !room.isHost
+  // With teams the computers are among the players.
+  $('foes-card').hidden = shared && (!room.isHost || !!room.teamSize)
+  $('match').classList.toggle('alone', shared && !room.isHost)
+  $('match').classList.toggle('room', shared)
+  if (shared || inRanked()) drawRoom()
   drawCampaign()
-  drawCoop()
-  $('online-note').textContent = t(canFind ? 'findNote' : 'onlineNote')
+  drawLadder()
   $('foes-title').textContent = t(shared || choice.watch ? 'computers' : 'opponents')
   // The computers of the room, or of the match on this PC.
   const [foes, fewest, most] = shared
-    ? [room.computers, 0, (room.map?.players ?? 2) - room.players.length] : [choice.opponents, least(), seats()]
+    ? [room.computers.map(x => x.race), 0, (room.map?.players ?? 2) - room.players.length] : [choice.opponents, least(), seats()]
   const changeFoes = list => {
-    if (shared) return online({ do: 'computers', computers: list })
+    if (shared) return online({ do: 'computers', computers: list.map(race => ({ race })) })
     choice.opponents = list
     draw()
   }
@@ -698,20 +717,15 @@ function draw() {
   $('folder').textContent = $('folder').title = folder ?? ''
   const count = choice.opponents.length
   const against = count === 1 ? t(RACES[choice.opponents[0]]) : plural('nComputers', count)
-  const problem = error ?? (room?.error && at === (room.coop ? 'coop' : 'online') ? [room.error.text, room.error] : folder ? undefined : ['folderMissing'])
+  const problem = error ?? (room?.error && at === (room.ranked ? 'ladder' : 'online') ? [room.error.text, room.error] : folder ? undefined : ['folderMissing'])
   const chosen = campaigns.flatMap(x => x.missions).find(([id]) => id === mission)
-  const { name = '', status = '', label, off } = isFinding() ? findStatus() : {
-    online: !shared && canFind ? { label: t('findOpponent') } : !shared ? { name: map()?.name ?? '', status: '', label: t('createMatch') } : {
-      name: room.map?.name ?? '',
-      ...room.found ? { status: foundStatus() } : { status: room.state === 'opening' ? t('connecting') : room.isHost ? (room.ready ? '' : t(waitingFor()))
+  const { name = '', status = '', label, off } = {
+    ladder: ladderStatus(),
+    online: !shared ? { name: map()?.name ?? '', label: t('createMatch') } : {
+      name: room.map?.name ?? '', status: room.state === 'opening' ? t('connecting') : room.isHost ? (!room.ready ? t(waitingFor()) : room.teamSize * 2 > room.map.players ? t('mapRoom', { n: number(room.map.players) }) : '')
         : !room.map ? t('waitingHost') : room.map.has ? t('waitingHost') : t('gettingMap'),
-      label: room.isHost ? t('start') : undefined, off: !room.ready },
+      label: room.isHost ? t('start') : undefined, off: !room.ready,
     },
-    coop: inCoopRoom() ? { name: coopMission()?.name ?? '', ...coopStatus() }
-      : mate() === 'find' ? { name: coopMission()?.name ?? '', status: reward ? rewarded() : '', label: coopMission() ? t('findTeammate') : undefined }
-      : wantsFriend() ? { name: isJoining() ? '' : coopMission()?.name ?? '', status: reward ? rewarded() : '', label: isJoining() ? t('joinMatch') : coopMission() ? t('createMatch') : undefined }
-      : { name: coopMission()?.name ?? '', status: reward ? rewarded() : heroOf(choice.hero) ? t('withHero', { a: heroOf(choice.hero).name, b: heroOf(choice.partner).name }) : '',
-      label: coopMission() ? t('start') : undefined },
     controls: {}, video: {}, rules: {}, general: {},
     campaign: { name: ready && chosen ? chosen[1] : '', status: ready && chosen ? tale.name : '', label: ready ? t('start') : undefined },
   }[at] ?? {
@@ -719,14 +733,14 @@ function draw() {
     status: choice.watch ? '' : t('versus', { race: t(RACES[choice.race]), opponents: against }),
   }
   $('name').textContent = name
-  drawGround(shared ? maps.find(x => x.name === room.map?.name) : at === 'match' || (at === 'online' && !canFind) ? map() : undefined)
+  drawGround(shared ? maps.find(x => x.name === room.map?.name) : at === 'match' || at === 'online' ? map() : undefined)
   $('status').className = problem ? 'bad' : ''
   $('status').textContent = $('status').title = problem ? t(...problem) : playing ? t('matchRunning') : status
   $('find').hidden = !!folder
   document.querySelector('footer').hidden = !name && !problem && !label
   $('play').hidden = !folder || !label
   $('play').lastElementChild.textContent = playing ? t('inMatch') : label ?? ''
-  $('play-icon').hidden = (at === 'online' && !shared) || (at === 'coop' && !inCoopRoom() && mate() !== 'computer')
+  $('play-icon').hidden = at === 'ladder' || (at === 'online' && !shared)
   $('play').disabled = playing || !!preparing || !!off
 }
 // The chosen map from above, with where players start, and the minerals and geysers.
@@ -750,46 +764,161 @@ function drawGround(x) {
     + `<path class="start" style="stroke-width:${dot * .4}" d="${places(x.starts, (x, y) => `M${x - dot} ${y}a${dot} ${dot} 0 1 0 ${dot * 2} 0a${dot} ${dot} 0 1 0 ${-dot * 2} 0`)}"/></svg>`
   for (const y of all('.ground')) y.innerHTML = picture
 }
-const waitingFor = () => room.players.some(x => x.playing) ? 'matchRunning' : room.players.length + room.computers.length < 2 ? 'onlineAlone' : 'onlineMapOnWay'
-// The ping, in ms, from which a co-op match feels slow.
-const SLOW = 150
-/** Of a match with someone who was found, which starts by itself. */
-const foundStatus = () => t(...room.startsIn !== undefined ? ['startsIn', { n: number(room.startsIn) }] : room.state === 'opening' || room.players.length < 2 ? ['connecting'] : room.playing ? ['startingCoop'] : room.problem === 'coopSameHero' ? ['coopSameHero'] : ['connecting'])
-function findStatus() {
-  const { kind, want, state, others, seconds } = finding
-  const [more, n] = Object.entries(others).filter(([x]) => x !== want).sort((a, b) => b[1] - a[1])[0] ?? []
-  const time = `${number(Math.floor(seconds / 60))}:${new Intl.NumberFormat(look.language, { minimumIntegerDigits: 2 }).format(seconds % 60)}`
-  return { name: t(kind === 'coop' ? 'findingTeammate' : 'findingOpponent'),
-    status: state !== 'waiting' ? t('connecting') : update ? t('findOld', update) : more ? t('othersWait', { n: number(n), difficulty: t(more) }) : time }
-}
-function coopStatus() {
-  if (room.found) return { status: foundStatus() }
-  const wrong = room.state === 'opening' ? 'connecting' : room.playing ? 'startingCoop' : room.problem
-  const calm = !wrong || wrong === 'matchRunning'
-  return { status: calm && reward ? rewarded() : wrong ? t(wrong) : room.isHost ? '' : t('waitingHost'), label: room.isHost ? t('start') : undefined, off: !room.ready }
+const waitingFor = () => room.problem === 'teamEmpty' ? 'teamEmpty' : room.players.some(x => x.playing) ? 'matchRunning' : room.players.length + room.computers.length < 2 ? 'onlineAlone' : 'onlineMapOnWay'
+/** What there is to say about a ranked match: looking for one, found, or how the last one ended. */
+function ladderStatus() {
+  if (inRanked()) {
+    return { name: room.started ? '' : t(...room.startsIn !== undefined ? ['startsIn', { n: number(room.startsIn) }] : ['connecting']), status: room.map ? t('onMap', { map: room.map.name }) : '' }
+  }
+  if (isFinding()) {
+    const { state, players, friends, seconds } = finding
+    const time = `${number(Math.floor(seconds / 60))}:${new Intl.NumberFormat(look.language, { minimumIntegerDigits: 2 }).format(seconds % 60)}`
+    return { name: `${t('findingMatch')} ${time}`,
+      status: state !== 'waiting' ? t('connecting') : update ? t('findOld', update) : friends === 0 ? t('findFriend') : t('othersLooking', { n: number(players - 1) }) }
+  }
+  const label = t('findMatch')
+  if (!outcome || outcome.mode !== choice.mode) return { label }
+  if (outcome.waiting) return { label, status: t('resultOnWay') }
+  const { change } = outcome
+  return { label, name: t({ win: 'won', loss: 'lost' }[outcome.outcome] ?? 'notCounted'),
+    status: change === undefined ? '' : t('ratingChange', { n: new Intl.NumberFormat(look.language, { signDisplay: 'exceptZero' }).format(change) }) }
 }
 function drawRoom() {
   // The same card on both pages.
-  if (room.coop) $('skills-card').before($('lobby'))
+  if (room.ranked) $('ladder-setup').append($('lobby'))
   else $('filters').before($('lobby'))
   $('lobby').hidden = false
-  $('invite').hidden = !room.isHost || room.found || (!!room.coop && room.players.length > 1)
+  $('invite').hidden = !room.isHost || room.ranked
   $('code').value = room.code ?? t('connecting')
   $('copy').disabled = !room.code
   $('copy').textContent = t(copied ? 'copied' : 'copy')
-  $('who').replaceChildren(...room.players.map(x => {
+  $('teams-row').hidden = !room.isHost || room.ranked
+  $('teams').replaceChildren(...[0, 2, 3, 4].map((x, i) => {
+    const chip = make('button', { textContent: x ? `${x}v${x}` : t('noTeams'), disabled: room.playing, onclick: async () => { await online({ do: 'teams', size: x }); $('teams').children[i].focus() } })
+    chip.setAttribute('aria-pressed', x === room.teamSize)
+    return chip
+  }))
+  if (room.teamSize) return drawTeams()
+  const own = room.players.find(x => x.id === room.me)?.team
+  // In teams, one's own first.
+  const teams = room.ranked && room.players.length > 2
+  $('who-title').hidden = teams
+  const players = teams ? room.players.toSorted((a, b) => (a.team !== own) - (b.team !== own)) : room.players
+  $('who').replaceChildren(...players.flatMap((x, i) => {
     const mine = x.id === room.me
     // How far away the player is: seen from the host, or the host seen from here.
     const far = room.isHost ? x : x.id === 1 ? room : {}
-    const hero = room.coop && heroOf(x.hero.id)
-    const doing = x.playing ? t('inMatch') : hero ? hero.name : !x.has ? t('gettingMap') : mine ? t('you') : x.id === 1 ? t('host') : ''
-    const ping = !mine && !room.found && far.ping !== undefined && !(hero && far.ping < SLOW) ? t(far.relayed ? 'pingRelayed' : 'ping', { n: number(far.ping) }) : ''
-    const drop = make('button', { className: `round${mine ? ' none' : ''}`, title: t('remove'), hidden: !room.isHost || room.found, onclick: () => online({ do: 'remove', id: x.id }) },
+    const doing = x.playing ? t('inMatch') : room.ranked ? '' : !x.has ? t('gettingMap') : mine ? t('you') : x.id === 1 ? t('host') : ''
+    const ping = !mine && far.ping !== undefined && !room.ranked ? t(far.relayed ? 'pingRelayed' : 'ping', { n: number(far.ping) }) : ''
+    const canDrop = room.isHost && !room.ranked
+    const drop = make('button', { className: `round${mine ? ' none' : ''}`, title: t('remove'), hidden: !canDrop, onclick: () => online({ do: 'remove', id: x.id }) },
       make('span', { className: 'icon', textContent: '\uE711' }))
     drop.setAttribute('aria-label', `${t('remove')}: ${x.name}`)
-    return make('div', { className: `who${room.isHost && !room.found ? ' host' : ''}` }, icon(hero ? hero.race : x.race), make('b', { textContent: x.name, dir: 'auto' }), 
-      make('span', { className: 'small' }, ...[doing, hero && !x.playing ? t('level', { n: number(x.hero.level) }) : '', ping].filter(Boolean).map(x => make('span', { textContent: x }))), drop)
+    const line = make('div', { className: `who${canDrop ? ' host' : ''}` }, icon(x.race), make('b', { textContent: x.name, dir: 'auto' }),
+      make('span', { className: 'small' }, ...[doing, ping].filter(Boolean).map(x => make('span', { textContent: x }))), drop)
+    const first = teams && (!i || players[i - 1].team !== x.team)
+    return first ? [make('h3', { className: 'who-team', textContent: t(x.team === own ? 'yourTeam' : 'opponents') }), line] : [line]
   }))
+}
+/** The two teams of a match among friends, with the computers in them. */
+function drawTeams() {
+  const { isHost, computers, players, teamSize } = room
+  $('who-title').hidden = true
+  const button = (label, sign, name, hidden, disabled, onclick) => {
+    const x = make('button', { className: `round${hidden ? ' none' : ''}`, title: label, disabled, onclick }, make('span', { className: 'icon', textContent: sign }))
+    x.setAttribute('aria-label', `${label}: ${name}`)
+    return x
+  }
+  const full = Math.min(teamSize * 2, room.map?.players ?? 8) <= players.length + computers.length
+  const row = (x, more) => make('div', { className: 'who team' }, icon(x.race), ...more)
+  const line = x => {
+    const mine = x.id === room.me
+    // Among full teams only the host can make two players change places.
+    const stuck = !isHost && players.filter(y => y.team !== x.team).length >= teamSize
+    return row(x, [make('b', { textContent: x.name, dir: 'auto' }),
+      make('span', { className: 'small', textContent: x.playing ? t('inMatch') : !x.has ? t('gettingMap') : mine ? t('you') : x.id === 1 ? t('host') : '' }),
+      button(t('changeTeam'), '\uE8AB', x.name, !isHost && !mine, room.playing || stuck, () => online({ do: 'team', who: x.id })),
+      button(t('remove'), '\uE711', x.name, !isHost || mine, false, () => online({ do: 'remove', id: x.id }))])
+  }
+  const change = list => online({ do: 'computers', computers: list })
+  const computer = (x, i) => {
+    const name = t('computer', { n: number(i + 1) })
+    const pick = isHost ? make('select', { disabled: room.playing, onchange: e => change(computers.with(i, { ...x, race: e.target.value })) },
+      ...Object.entries(RACES).map(([value, y]) => make('option', { value, textContent: t(y), selected: value === x.race }))) : make('span')
+    pick.setAttribute('aria-label', name)
+    return row(x, [make('span', { textContent: name }), pick,
+      button(t('changeTeam'), '\uE8AB', name, !isHost, room.playing, () => online({ do: 'team', who: { computer: i } })),
+      button(t('remove'), '\uE711', name, !isHost, room.playing, () => change(computers.toSpliced(i, 1)))])
+  }
+  $('who').replaceChildren(...[0, 1].flatMap(team => {
+    const [own, others] = [players.filter(x => x.team === team).map(line), computers.map((x, i) => x.team === team ? computer(x, i) : undefined).filter(Boolean)]
+    const add = make('button', { className: 'quiet who-add', hidden: !isHost || full || own.length + others.length >= teamSize, disabled: room.playing, onclick: () => change([...computers, { race: 'r', team }]) },
+      make('span', { className: 'icon', textContent: '\uE710' }), make('span', { textContent: t('addComputer') }))
+    add.setAttribute('aria-label', `${t('addComputer')}: ${t('teamN', { n: number(team + 1) })}`)
+    return [make('h3', { className: 'who-team', textContent: t('teamN', { n: number(team + 1) }) }), ...own, ...others, add]
+  }))
+}
+// The ladder: its best players, and how the player stands.
+const leagueName = ({ league, tier }) => tier ? `${t(league)} ${number(tier)}` : t(league)
+const LEAGUES = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'master', 'grandmaster']
+const after = ({ league, tier }) => {
+  if (tier > 1) return { league, tier: tier - 1 }
+  const next = LEAGUES[LEAGUES.indexOf(league) + 1]
+  return { league: next, tier: LEAGUES.indexOf(next) < 5 ? 3 : undefined }
+}
+function drawLadder() {
+  const { mode } = choice, board = boards[mode], me = board?.me
+  $('mode').replaceChildren(...MODES.map(x => {
+    const chip = make('button', { textContent: x, disabled: !!finding || isOpen(), onclick: () => { choice.mode = x; error = undefined; loadBoard(); draw(); $('mode').children[MODES.indexOf(x)].focus() } })
+    chip.setAttribute('aria-pressed', x === mode)
+    return chip
+  }))
+  $('team-row').hidden = mode === '1v1'
+  // A match that was found is shown in its place.
+  $('ladder-mine').hidden = !!inRanked()
+  $('teamCode').value = choice.teamCode
+  for (const x of all('[name=ladder-race]')) x.checked = x.value === choice.race
+  for (const x of [...all('[name=ladder-race]'), $('ladder-name'), $('teamCode')]) x.disabled = !!finding || isOpen()
+  // How the player stands: the league and what is missing for the next one, or for the first.
+  const placed = !!me?.league
+  $('emblem').setAttribute('href', `#league-${me?.league ?? 'bronze'}`)
+  $('emblem').parentNode.setAttribute('class', me?.league ?? 'unranked')
+  $('league').textContent = placed ? leagueName(me) : me ? t('unranked') : '\u00a0'
+  const played = me ? me.wins + me.losses : 0
+  // A tier is a third of the way from one league to the next.
+  const from = placed && me.next ? me.next - (me.league === 'master' ? 200 : 200 / 3) : 0
+  $('step').style.visibility = !me || (placed && !me.next) ? 'hidden' : ''
+  $('step').value = placed ? (me.next ? Math.max(0, (me.rating - from) / (me.next - from)) : 1) : me ? played / me.placement : 0
+  $('next').textContent = !me ? '\u00a0' : placed ? me.next ? t('toNext', { n: number(me.next - me.rating), league: leagueName(after(me)) }) : '' : t('toPlace', { n: number(me.placement - played) })
+  $('season').textContent = board?.season ? t('season', { n: number(board.season.number), year: board.season.year }) : '\u00a0'
+  const line = x => {
+    const emblem = icon(x.league, 'league')
+    emblem.setAttribute('class', x.league)
+    emblem.removeAttribute('aria-hidden')
+    emblem.setAttribute('role', 'img')
+    emblem.setAttribute('aria-label', leagueName(x))
+    return make('div', { className: `line${x.me ? ' me' : ''}`, title: leagueName(x) }, make('span', { textContent: number(x.place) }), emblem,
+      make('bdi', { textContent: x.name }), ...[x.wins, x.losses, x.rating].map(y => make('span', { textContent: number(y) })))
+  }
+  const say = text => [make('p', { className: 'none', textContent: t(text) })]
+  const at = $('board').scrollTop
+  $('board').replaceChildren(...!board ? Array.from({ length: 8 }, () => make('div', { className: 'line ghost' }, make('span'), make('span'), make('span')))
+    : board.failed ? say('ladderAway') : !board.top.length ? say('ladderEmpty') : board.top.map(line))
+  // Someone further down still sees their own place.
+  if (board?.top?.length && placed && !board.top.some(x => x.me)) {
+    $('board').append(line({ ...me, me: true }))
+    $('board').lastChild.classList.add('apart')
+  }
+  $('board').scrollTop = at
+}
+let asked = 0
+async function loadBoard() {
+  const { mode } = choice
+  asked = Date.now()
+  const board = await ask(`/ladder?mode=${mode}`).catch(() => ({}))
+  if (board.top) boards[mode] = board
+  else if (!boards[mode]?.top) boards[mode] = { failed: true }
+  if (tab() === 'ladder') draw()
 }
 function drawCampaign() {
   $('prepare-row').hidden = ready
@@ -820,60 +949,6 @@ function drawCampaign() {
   }), make('p', { className: 'small note', textContent: t('campaignNote') }))
 }
 // A campaign, at the mission that comes next.
-// A hero and a teammate in a mission, and what the hero has learned.
-const heroOf = id => heroes.find(x => x.id === id)
-const coopMission = () => coop.missions.find(x => x.id === (inCoopRoom() ? room.coop.mission : choice.coopMission)) ?? coop.missions[0]
-const rewarded = () => {
-  const { name, level } = heroOf(reward.hero)
-  return t(reward.levels ? 'rewardLevel' : 'rewardXp', { hero: name, n: number(reward.xp), level: number(level) })
-}
-function drawCoop() {
-  const hero = heroOf(choice.hero)
-  if (!hero) return
-  const shared = inCoopRoom()
-  const friend = shared ? room.players.find(x => x.id !== room.me)?.hero.id : undefined
-  const tell = what => { if (shared || finding) online({ do: what }) }
-  if (choice.partner === choice.hero) choice.partner = heroes.find(x => x !== hero).id
-  $('heroes').replaceChildren(...heroes.map(x => {
-    const button = make('button', { className: 'tale', disabled: shared && (playing || (x.id === friend && x !== hero)), title: x.id === friend ? t('heroTaken') : '',
-      onclick: () => { choice.hero = x.id; reward = undefined; draw(); tell('hero') } }, icon(x.race),
-      make('b', { textContent: x.name }), make('span', { className: 'small', textContent: t('level', { n: number(x.level) }) }))
-    button.setAttribute('role', 'radio')
-    button.setAttribute('aria-checked', x === hero)
-    return button
-  }))
-  $('hero-name').textContent = `${hero.name}`
-  $('hero-xp').textContent = t('toNext', { a: number(hero.into), b: number(hero.next) })
-  $('hero-done').value = hero.into / hero.next
-  $('points').textContent = t('points', { n: number(hero.points) })
-  $('reset').hidden = !Object.keys(hero.skills).length
-  $('skills').replaceChildren(...coop.skills.map(x => {
-    const add = make('button', { className: 'round', disabled: hero.points < 1, onclick: () => learn({ do: 'learn', skill: x }) }, make('span', { className: 'icon', textContent: '\uE710' }))
-    add.setAttribute('aria-label', `${t(x)} +1`)
-    return make('div', { className: 'skill', title: t(`${x}Hint`) }, make('span', { textContent: t(x) }), make('b', { textContent: number(hero.skills[x] ?? 0) }), add)
-  }))
-  const chips = (id, values, now, pick) => $(id).replaceChildren(...values.map(([value, label]) => {
-    const chip = make('button', { textContent: label, disabled: id !== 'with' && ((shared && (!room.isHost || room.found)) || isJoining() || !!finding), onclick: () => { pick(value); reward = undefined; draw(); tell('coop') } })
-    chip.setAttribute('aria-pressed', value === now)
-    return chip
-  }))
-  chips('coop-mission', coop.missions.map(x => [x.id, x.name]), coopMission()?.id, x => { choice.coopMission = x })
-  chips('difficulty', coop.difficulties.map(x => [x, t(x)]), shared ? room.coop.difficulty : choice.difficulty, x => { choice.difficulty = x })
-  $('teammate').hidden = shared
-  chips('with', [['computer', t('withComputer')], ['friend', t('withFriend')], ...canFind ? [['find', t('withFound')]] : []], mate(), x => { choice.mate = x; if (finding) online({ do: 'stop' }) })
-  $('with').hidden = !canPlayOnline
-  $('computer').hidden = mate() !== 'computer'
-  $('friend').hidden = mate() === 'computer'
-  $('code-label').hidden = $('coop-code').hidden = mate() !== 'friend'
-  $('find-tip').hidden = mate() !== 'find'
-  $('partner').replaceChildren(...heroes.filter(x => x !== hero).map(x => new Option(x.name, x.id, false, x.id === choice.partner)))
-}
-async function learn(what) {
-  await ask('/coop', { hero: choice.hero, ...what }).catch(() => undefined)
-  await watchGame()
-}
-$('reset').onclick = () => learn({ do: 'reset' })
-$('partner').onchange = e => { choice.partner = e.target.value; reward = undefined; draw() }
 function pickTale(x) {
   tale = x
   const ids = x.missions.map(([id]) => id)
@@ -891,6 +966,7 @@ for (const tab of tabs) {
   tab.onclick = () => {
     for (const x of tabs) x.setAttribute('aria-selected', x === tab)
     error = undefined
+    if (tab.dataset.tab === 'ladder') loadBoard()
     draw()
   }
 }
@@ -910,7 +986,6 @@ $('scroll').onchange = draw
 for (const id of SWITCHES) $(id).onchange = e => {
   choice[id] = e.target.checked
   draw()
-  if (id === 'fresh' && (inCoopRoom() || isFinding())) online({ do: 'hero' })
 }
 $('theme').onchange = () => {
   look.theme = $('theme').checked ? 'dark' : 'light'
@@ -994,6 +1069,8 @@ $('update-news').onclick = () => askUpdate('read')
 $('update-later').onclick = () => { later = update.version; drawUpdate() }
 let last
 async function watchGame() {
+  // Now and then, for what others have played.
+  if (tab() === 'ladder' && Date.now() - asked > (boards[choice.mode]?.failed ? 15e3 : 60e3)) loadBoard()
   const state = await ask('/state').catch(() => undefined)
   const now = JSON.stringify(state)
   if (!state || now === last) return
@@ -1001,11 +1078,9 @@ async function watchGame() {
   const notFound = state.ended?.text === 'findFailed' && !state.finding && !state.room
   if (state.playing !== playing || state.preparing || preparing || notFound) error = state.ended && [state.ended.text, state.ended]
   const more = state.won.length !== won.length || state.ready !== ready
-  const was = isOpen() && room.state
-  ;({ playing, room, finding, ready, preparing, won, open: unlocked, heroes, reward, update, updateError } = state)
-  // A code can be put in on either page: on to the one that its match is on.
-  const page = isOpen() && room.coop ? 'coop' : 'online'
-  if (isOpen() && room.state === 'open' && was !== 'open' && ['online', 'coop'].includes(tab()) && tab() !== page) document.querySelector(`[data-tab=${page}]`).click()
+  const settled = outcome?.waiting && !state.outcome?.waiting
+  ;({ playing, room, finding, ready, preparing, won, open: unlocked, outcome, update, updateError } = state)
+  if (settled) loadBoard()
   // On to the next mission after a win.
   if (more && tale) pickTale(tale)
   draw()
@@ -1018,17 +1093,14 @@ async function online(what) {
   draw()
 }
 const open = async code => {
-  const coop = tab() === 'coop'
-  await online({ do: 'open', code, coop })
-  if (!error) $('coop-code').value = ''
-  if (!error && !code && !coop && map()) await online({ do: 'map', map: choice.map })
+  await online({ do: 'open', code })
+  if (!error && !code && map()) await online({ do: 'map', map: choice.map })
 }
 for (const x of all('.my-name')) x.oninput = () => { choice.name = x.value; for (const y of all('.my-name')) if (y !== x) y.value = x.value }
 $('join').onsubmit = e => { e.preventDefault(); open($('their-code').value) }
-$('friend').onsubmit = e => { e.preventDefault(); $('play').click() }
-$('coop-code').oninput = () => { error = undefined; draw() }
+$('teamCode').oninput = () => { choice.teamCode = $('teamCode').value }
+$('ladder-race').onchange = e => { choice.race = e.target.value; draw() }
 $('leave').onclick = () => online({ do: isFinding() ? 'stop' : 'leave' })
-$('create').onclick = () => open()
 $('my-race').onchange = e => { choice.race = e.target.value; draw() }
 $('copy').onclick = async () => {
   $('code').select()
@@ -1043,12 +1115,11 @@ $('prepare').onclick = async () => {
   draw()
 }
 $('play').onclick = async () => {
-  if (inRoom() || inCoopRoom()) return online({ do: 'start' })
-  if (canFind && (tab() === 'online' || (tab() === 'coop' && mate() === 'find'))) return online({ do: 'find', coop: tab() === 'coop' })
-  if (tab() === 'online' || (tab() === 'coop' && wantsFriend())) return open(isJoining() && tab() === 'coop' ? $('coop-code').value : undefined)
+  if (inRoom()) return online({ do: 'start' })
+  if (tab() === 'ladder') return online({ do: 'find', mode: choice.mode })
+  if (tab() === 'online') return open()
   error = undefined; playing = true; draw()
-  const answer = await (tab() === 'coop' ? ask('/coop', { do: 'play', hero: choice.hero, partner: choice.partner, mission: coopMission().id, difficulty: choice.difficulty, fresh: choice.fresh, choices: choice })
-    : tab() === 'campaign' ? ask('/campaign', { do: 'play', mission, choices: choice }) : ask('/play', choice))
+  const answer = await (tab() === 'campaign' ? ask('/campaign', { do: 'play', mission, choices: choice }) : ask('/play', choice))
     .catch(() => ({ error: 'lostMenu' }))
   if (answer.error) { playing = false; error = [answer.error] }
   draw()
@@ -1090,14 +1161,13 @@ const setup = await ask('/setup')
 maps = setup.maps; keys = setup.keys; folder = setup.folder; texts = setup.texts
 look = { language: setup.language, theme: setup.theme }
 campaigns = setup.campaigns
-coop = setup.coop
 canPlayOnline = setup.hasOnline
-canFind = setup.canFind
-document.querySelector('[data-tab=online]').hidden = !canPlayOnline
+for (const x of ['ladder', 'online']) document.querySelector(`[data-tab=${x}]`).hidden = !canPlayOnline
 // The Store has a setting of its own for this.
 $('auto-row').hidden = setup.autoUpdate === undefined
 $('autoUpdate').checked = !!setup.autoUpdate
 Object.assign(choice, setup.choices)
+if (!MODES.includes(choice.mode)) choice.mode = MODES[0]
 // It was one of three words once.
 choice.animation = ![false, 'off'].includes(choice.animation)
 if (!map()) choice.map = maps[0]?.file

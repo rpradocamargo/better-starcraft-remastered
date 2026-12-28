@@ -7,11 +7,13 @@ import fs from 'node:fs'
 import path from 'node:path'
 import readline from 'node:readline'
 
-import { DIFFICULTIES, HEROES, MISSIONS, SKILLS } from './coop.mjs'
 import { playerKey, startRelay } from './relay.mjs'
 
 const RACES = ['t', 'z', 'p', 'r']
 const race = x => (RACES.includes(x) ? x : 'r')
+/** How many players a team of a match with teams can have. */
+const SIZES = [2, 3, 4]
+const computerFrom = x => ({ race: race(x?.race), team: x?.team === 1 ? 1 : 0 })
 /** A name that can be shown anywhere, whatever another player's launcher sent. */
 export const nameOf = x =>
   String(x ?? '').replace(/[\p{C}<>\\]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 20) || 'Player'
@@ -20,21 +22,6 @@ const isHash = x => typeof x === 'string' && /^[0-9a-f]{64}$/.test(x)
 /** The code to join with, out of whatever was pasted around it. */
 export const codeOf = x => /[0-9a-f]{64}/i.exec(String(x ?? '').replace(/\s/g, ''))?.[0].toLowerCase()
 
-const whole = (x, most) => (Number.isInteger(x) && x >= 0 ? Math.min(x, most) : 0)
-/** The hero of a co-op player, with no more than such a hero can have. */
-function heroFrom(x) {
-  const { id } = HEROES.find(y => y.id === x?.id) ?? HEROES[0]
-  const level = Math.max(1, whole(x?.level, 100000))
-  let left = level - 1
-  const skills = {}
-  for (const name of SKILLS) left -= skills[name] = whole(x?.skills?.[name], left)
-  return { id, level, skills }
-}
-const coopFrom = x => ({
-  mission: (MISSIONS.find(y => y.id === x?.mission) ?? MISSIONS[0]).id,
-  difficulty: Object.hasOwn(DIFFICULTIES, x?.difficulty) ? x.difficulty : 'normal',
-})
-const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 
 function startLink(exe, args, on) {
   const child = spawn(exe, args, { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] })
@@ -59,31 +46,35 @@ function startLink(exe, args, on) {
  * `tools`: the folder of the programs, `version`: what has to be the same for all players, `inbox`:
  * the folder for maps that others send, `findMap(name, hash)`: a file here with that map, `play`:
  * starts the match with what goes to play.mjs, `changed`: called whenever something is new to show.
- * A co-op mission has `coop`, the mission and its difficulty, and `makeMission(coop, team)`, which
- * makes its map and says who plays in it. A guest learns from the host which of the two it is.
  *
- * `found`: the two don't know each other. Then the match starts by itself, once, and the room closes
- * after it. No map is taken from the other: `nextMap()` gives the host one of StarCraft's own.
+ * `ranked`: the service brought the players together, who don't know each other. The host has
+ * `{ size, passes }`, how many are in a team and by what each seat's player is known, a guest the
+ * `{ pass }` of its own. Such a match starts by itself once all are there, and the room closes after
+ * it. No map is taken from another player: `nextMap()` gives the host one of StarCraft's own.
  */
-export function openRoom({ code, me, coop, tools, version, inbox, findMap, makeMission, found = false, nextMap, play, changed = () => {}, log = () => {} }) {
+export function openRoom({ code, me, tools, version, inbox, findMap, ranked, nextMap, play, changed = () => {}, log = () => {} }) {
   const isHost = !code
-  const own = { id: 1, name: nameOf(me.name), race: race(me.race), hero: heroFrom(me.hero), key: playerKey(), has: true }
+  // The seats of the first team come first, and the host's is the first of all.
+  const teamOf = seat => (ranked ? Math.floor(seat / ranked.size) : 0)
+  const all = isHost && ranked ? ranked.passes.length : undefined
+  const own = { id: 1, name: nameOf(me.name), race: race(me.race), key: playerKey(), has: true, seat: 0, team: 0 }
   const room = {
     isHost, code, state: 'opening', error: undefined, me: isHost ? 1 : undefined,
     players: isHost ? [own] : [], computers: [], map: undefined, playing: false,
-    coop: coop && coopFrom(coop),
-    found, startsAt: undefined, started: false,
+    // With 2, 3 or 4 there are two teams of up to so many, players and computers alike.
+    teamSize: 0,
+    startsAt: undefined, started: false,
   }
   let relay, link, port, stopped = false
   // The guests' numbers as link.exe gives them are their ids less one.
   const guests = () => room.players.filter(x => x.id !== 1)
   const tell = (to, message) => link?.say(`to ${to} ${JSON.stringify(message)}`)
-  const seen = x => ({ id: x.id, name: x.name, race: x.race, hero: x.hero, has: x.has, ping: x.ping, relayed: x.relayed, playing: x.playing })
-  // A match of two who found each other starts by itself, a moment after nothing stands in its way.
+  const seen = x => ({ id: x.id, name: x.name, race: x.race, has: x.has, ping: x.ping, relayed: x.relayed, playing: x.playing, seat: x.seat, team: x.team })
+  // A ranked match starts by itself, a moment after nothing stands in its way.
   let starting
   const COUNTDOWN = 6000
   const countDown = () => {
-    if (!found || room.started) return
+    if (!ranked || room.started) return
     if (problem()) {
       clearTimeout(starting)
       starting = room.startsAt = undefined
@@ -100,7 +91,7 @@ export function openRoom({ code, me, coop, tools, version, inbox, findMap, makeM
     const { map, computers } = room
     for (const x of guests()) {
       tell(x.id - 1, {
-        type: 'room', startsIn: room.startsAt && Math.max(0, room.startsAt - Date.now()), you: x.id, players: room.players.map(seen), computers, coop: room.coop,
+        type: 'room', startsIn: room.startsAt && Math.max(0, room.startsAt - Date.now()), you: x.id, players: room.players.map(seen), computers, teamSize: room.teamSize,
         map: map && { name: map.name, file: path.basename(map.path), hash: map.hash, players: map.players, size: map.size },
       })
     }
@@ -124,52 +115,80 @@ export function openRoom({ code, me, coop, tools, version, inbox, findMap, makeM
     const known = room.players.find(y => y.id === id)
     if (x.type === 'hello' && !known) {
       const no = x.version !== version ? 'onlineVersion' : room.playing ? 'onlineBusy'
-        : room.players.length >= (room.coop || found ? 2 : 8) || (room.map && room.players.length >= room.map.players) ? 'onlineFull' : undefined
-      if (no || !/^[\w+/]{43}=$/.test(x.key)) {
+        : room.players.length >= Math.min(all ?? 8, room.teamSize * 2 || 8, room.map?.players ?? 8) ? 'onlineFull' : undefined
+      // Everyone in a ranked match has a seat, which nobody else can take.
+      const seat = ranked ? ranked.passes.indexOf(x.pass) : room.players.length
+      const stranger = ranked && (seat < 1 || room.players.some(y => y.seat === seat))
+      if (no || stranger || !/^[\w+/]{43}=$/.test(x.key)) {
         tell(id - 1, { type: 'no', reason: no ?? 'onlineVersion' })
         setTimeout(() => link?.say(`drop ${id - 1}`), 1500)
         return
       }
-      room.players.push({ id, name: nameOf(x.name), race: race(x.race), hero: heroFrom(x.hero), key: { publicKey: x.key }, has: false })
-      fitComputers()
-      clearTimeout(alone)
-      if (found && !room.coop) return tryMap()
+      room.players.push({ id, name: nameOf(x.name), race: race(x.race), key: { publicKey: x.key }, has: false, seat, team: teamOf(seat) })
+      // To the side with fewer players.
+      if (room.teamSize) room.players.at(-1).team = on(room.players.slice(0, -1), 1) < on(room.players.slice(0, -1), 0) ? 1 : 0
+      fit()
+      if (room.players.length === all) {
+        clearTimeout(alone)
+        return tryMap()
+      }
       return spread()
     }
     if (!known) return
+    // While someone plays, their launcher asks whether the host is still there.
+    if (x.type === 'there') return tell(id - 1, { type: 'here' })
     if (x.type === 'race') known.race = race(x.race)
-    else if (x.type === 'hero') known.hero = heroFrom(x.hero)
+    else if (x.type === 'team') return void move(known, id)
     else if (x.type === 'have') known.has = x.hash === room.map?.hash
     else if (x.type === 'over') {
       known.playing = false
       if (finish()) return
     } else if (x.type === 'cannot') {
-      if (found && !room.started && x.hash === room.map?.hash) return room.coop ? close('coopFailed') : tryMap()
+      if (ranked && !room.started && x.hash === room.map?.hash) return tryMap()
       return
     } else if (x.type === 'need') {
-      if (!found && x.hash === room.map?.hash) link.say(`file ${id - 1} ${room.map.path}`)
+      if (!ranked && x.hash === room.map?.hash) link.say(`file ${id - 1} ${room.map.path}`)
       return
     } else return
     spread()
   }
-  const fitComputers = () => {
-    const most = Math.min(8, room.map?.players ?? 8) - room.players.length
+  const on = (list, team) => list.filter(x => x.team === team).length
+  /** Computers make room for players, and nobody is left over on a team that is full. */
+  const fit = () => {
+    const most = Math.min(room.teamSize * 2 || 8, room.map?.players ?? 8) - room.players.length
     room.computers = room.computers.slice(0, Math.max(0, most))
+    if (!room.teamSize || ranked) return
+    const everyone = [...room.players, ...room.computers]
+    everyone.forEach((x, i) => {
+      if (on(everyone.slice(0, i), x.team) >= room.teamSize) x.team = 1 - x.team
+    })
+  }
+  /** To the other team. If that is full, someone there changes places: a computer, or whom the host wants to. */
+  const move = (who, by) => {
+    if (!room.teamSize || ranked || room.playing) return
+    const to = 1 - who.team
+    if (on([...room.players, ...room.computers], to) >= room.teamSize) {
+      const other = room.computers.findLast(x => x.team === to) ?? (by === 1 ? room.players.findLast(x => x.team === to) : undefined)
+      if (!other) return
+      other.team = who.team
+    }
+    who.team = to
+    spread()
   }
 
   const tryMap = () => {
     const file = nextMap()
     file ? offerMap(file) : close('onlineLost')
   }
-  /** After the one match of two who found each other, the room closes when both are done. */
+  /** After a ranked match the room closes, once everyone is done. */
   const finish = () => {
-    if (!found || !room.started || room.playing || room.players.some(x => x.id !== room.me && x.playing && isHost)) return false
+    if (!ranked || !room.started || room.playing || room.players.some(x => x.id !== room.me && x.playing && isHost)) return false
     // What was told last still has to get there.
     setTimeout(close, 500)
     return true
   }
-  // Whoever was to come doesn't.
-  const alone = isHost && found ? setTimeout(() => close('onlineNoAnswer'), 60_000) : undefined
+  // Someone who was to come doesn't.
+  const alone = isHost && ranked ? setTimeout(() => close('onlineNoAnswer'), 60_000) : undefined
 
   // A guest's side.
   let received = []
@@ -177,16 +196,8 @@ export function openRoom({ code, me, coop, tools, version, inbox, findMap, makeM
   const lookForMap = () => {
     const { map } = room
     if (!map || map.path) return
-    if (room.coop) {
-      // Out of one's own StarCraft it comes out the same.
-      try {
-        const made = makeMission(room.coop, room.players.map(x => ({ ...x.hero, userId: x.id })))
-        if (hashOf(made.path) === map.hash) Object.assign(map, { path: made.path, made: true })
-      } catch (err) {
-        log(err.message)
-      }
-    } else map.path = findMap(map.file, map.hash)
-    if (!map.path && found) return tell(0, { type: 'cannot', hash: map.hash })
+    map.path = findMap(map.file, map.hash)
+    if (!map.path && ranked) return tell(0, { type: 'cannot', hash: map.hash })
     const mine = path.join(inbox, `${map.hash}${path.extname(map.file).toLowerCase()}`)
     if (!map.path && fs.existsSync(mine) && hashOf(mine) === map.hash) map.path = mine
     if (map.path) return tell(0, { type: 'have', hash: map.hash })
@@ -194,15 +205,15 @@ export function openRoom({ code, me, coop, tools, version, inbox, findMap, makeM
     wanted.add(map.hash)
   }
   const hearHost = x => {
+    if (x.type === 'here') return there?.()
     if (x.type === 'no') return close(['onlineVersion', 'onlineBusy', 'onlineFull'].includes(x.reason) ? x.reason : 'onlineLost')
     if (x.type === 'room' && Array.isArray(x.players)) {
       room.me = x.you
       room.state = 'open'
       room.players = x.players.slice(0, 8).map(y => ({ ...y, name: nameOf(y.name), race: race(y.race) }))
-      room.computers = (x.computers ?? []).slice(0, 7).map(race)
+      room.computers = (x.computers ?? []).slice(0, 7).map(computerFrom)
+      room.teamSize = SIZES.includes(x.teamSize) ? x.teamSize : 0
       room.startsAt = Number.isFinite(x.startsIn) ? Date.now() + x.startsIn : undefined
-      room.coop = x.coop ? coopFrom(x.coop) : undefined
-      for (const y of room.players) y.hero = heroFrom(y.hero)
       if (!x.map) room.map = undefined
       else if (isHash(x.map.hash) && /\.sc[mx]$/i.test(x.map.file)) {
         const same = room.map?.hash === x.map.hash
@@ -222,20 +233,26 @@ export function openRoom({ code, me, coop, tools, version, inbox, findMap, makeM
     }
   }
 
+  /** Whether the host's PC still answers. Without it a lost match may not be one. */
+  let there
+  const isThere = () => new Promise(resolve => {
+    if (isHost || stopped) return resolve(isHost)
+    const late = setTimeout(() => resolve(false), 8000)
+    there = () => {
+      clearTimeout(late)
+      resolve(true)
+    }
+    tell(0, { type: 'there' })
+  })
+
   const begin = async session => {
     room.playing = room.started = true
     room.startsAt = undefined
     room.error = undefined
     changed()
     const { map } = room
-    const error = await play({ map: map.path, session: { ...session, mapName: map.name } })
+    const error = await play({ map: map.path, session: { ...session, mapName: map.name }, isThere })
     room.playing = false
-    // A co-op mission is made anew for each match.
-    if (session.coop) {
-      if (isHost || map.made || path.dirname(map.path) === path.resolve(inbox)) fs.rmSync(map.path, { force: true })
-      wanted.delete(map.hash)
-      if (room.map === map) room.map = undefined
-    }
     // The key was that match's only.
     if (isHost) own.playing = false
     else tell(0, { type: 'over' })
@@ -257,12 +274,14 @@ export function openRoom({ code, me, coop, tools, version, inbox, findMap, makeM
     }
     if (what === 'port') return (port = Number(first))
     if (what === 'joined' && !isHost) {
-      return tell(0, { type: 'hello', version, name: own.name, race: own.race, hero: own.hero, key: own.key.publicKey })
+      return tell(0, { type: 'hello', version, name: own.name, race: own.race, key: own.key.publicKey, pass: ranked?.pass })
     }
     if (what === 'left') {
       if (!isHost) return close('onlineLost')
+      // Someone who wasn't let in changes nothing by leaving.
+      if (!room.players.some(x => x.id === Number(first) + 1)) return
       room.players = room.players.filter(x => x.id !== Number(first) + 1)
-      if (found && !room.playing) return room.started ? finish() : close('onlineLost')
+      if (ranked && !room.playing) return room.started ? finish() : close('onlineLost')
       return spread()
     }
     if (what === 'path') {
@@ -316,24 +335,15 @@ export function openRoom({ code, me, coop, tools, version, inbox, findMap, makeM
     /** What the menu shows. */
     show: () => ({
       isHost, code: isHost ? room.code : undefined, state: room.state, error: room.error, me: room.me,
-      players: room.players.map(seen), computers: room.computers, playing: room.playing,
+      players: room.players.map(seen), computers: room.computers, teamSize: room.teamSize, playing: room.playing,
       ping: room.ping, relayed: room.relayed,
       map: room.map && { name: room.map.name, players: room.map.players, hash: room.map.hash, has: !!room.map.path },
-      ready: !problem(), problem: problem(), coop: room.coop, found, started: room.started,
+      ready: !problem(), problem: problem(), ranked: !!ranked, started: room.started,
       startsIn: room.startsAt && Math.max(0, Math.ceil((room.startsAt - Date.now()) / 1000)),
     }),
     setMap: file => {
-      if (!isHost || room.coop || found || room.map?.path === file.path || room.playing) return
+      if (!isHost || ranked || room.map?.path === file.path || room.playing) return
       offerMap(file)
-    },
-    setHero: x => {
-      own.hero = heroFrom(x)
-      isHost ? spread() : tell(0, { type: 'hero', hero: own.hero })
-    },
-    setCoop: x => {
-      if (!isHost || !room.coop || found || room.playing) return
-      room.coop = coopFrom(x)
-      spread()
     },
     setRace: x => {
       if (isHost) {
@@ -342,10 +352,26 @@ export function openRoom({ code, me, coop, tools, version, inbox, findMap, makeM
       } else tell(0, { type: 'race', race: race(x) })
     },
     setComputers: x => {
-      if (!isHost || found || room.playing) return
-      room.computers = x.map(race)
-      fitComputers()
+      if (!isHost || ranked || room.playing) return
+      room.computers = x.map(computerFrom)
+      fit()
       spread()
+    },
+    setTeams: size => {
+      if (!isHost || ranked || room.playing || (size && !SIZES.includes(size))) return
+      // From everyone alone to teams: one here, one there. What was arranged by hand stays.
+      if (!room.teamSize) [...room.players, ...room.computers].forEach((x, i) => { x.team = i % 2 })
+      room.teamSize = size || 0
+      // Those who are too many for smaller teams are players already here: the teams stay as large as they need.
+      if (room.teamSize && room.players.length > room.teamSize * 2) room.teamSize = Math.ceil(room.players.length / 2)
+      fit()
+      spread()
+    },
+    /** `who`: a player's id, or `{ computer }` with its number in the list. */
+    changeTeam: who => {
+      if (!isHost) return tell(0, { type: 'team' })
+      const x = Number.isInteger(who?.computer) ? room.computers[who.computer] : room.players.find(y => y.id === who)
+      if (x) move(x, 1)
     },
     remove: id => isHost && id !== 1 && link?.say(`drop ${id - 1}`),
     start,
@@ -357,38 +383,29 @@ export function openRoom({ code, me, coop, tools, version, inbox, findMap, makeM
   async function start() {
     const wrong = problem()
     if (!isHost || wrong) return wrong
-    const { players, computers } = room
+    const { computers } = room
+    // Teams together. The host stays the first, which the relay needs.
+    const players = room.players.toSorted((a, b) => a.seat - b.seat)
+    const slots = [
+      ...players.map(y => ({ type: 'human', typeId: 6, race: y.race, userId: y.id, teamId: y.team })),
+      ...computers.map(y => ({ type: 'computer', typeId: 5, race: y.race, teamId: y.team })),
+    ]
+    const teams = ranked ? ranked.size > 1 : room.teamSize > 0
+    if (teams) slots.sort((a, b) => a.teamId - b.teamId)
+    else for (const x of slots) x.teamId = 0
     room.playing = true
     changed()
-    let made
-    if (room.coop) {
-      try {
-        made = makeMission(room.coop, players.map(x => ({ ...x.hero, userId: x.id })))
-        offerMap(made)
-        for (let i = 0; i < 300 && room.players.length === 2 && !room.players[1].has; i++) await wait(100)
-      } catch (err) {
-        log(err.message)
-      }
-      if (stopped || room.players !== players || !players[1].has) {
-        const wrong = made ? 'onlineLost' : 'coopFailed'
-        room.playing = false
-        room.map = undefined
-        found ? close(wrong) : spread()
-        return wrong
-      }
-    }
     const { map } = room
     const [gameId, seed] = [randomUUID(), randomInt(2 ** 31)]
     try {
       const s = await relay.createSession({ gameId, seed, players: players.map((x, slot) => ({ slot, publicKey: x.key.publicKey })) })
       const session = x => ({
-        me: x.id, host: 1, gameId, seed, hero: x.hero,
+        me: x.id, host: 1, gameId, seed,
+        // How many are in the first team, if there are teams.
+        ...(teams ? { top: on(slots.map(y => ({ team: y.teamId })), 0) } : {}),
+        ranked: !!ranked,
         users: players.map(y => ({ id: y.id, name: y.name })),
-        ...(made ? { coop: room.coop } : {}),
-        slots: made?.slots ?? [
-          ...players.map(y => ({ type: 'human', typeId: 6, race: y.race, userId: y.id })),
-          ...computers.map(y => ({ type: 'computer', typeId: 5, race: y })),
-        ],
+        slots,
         netcodeV2Setup: {
           token: s.tokens.get(players.indexOf(x)), homeRelay: { ...s.relay },
           roster: players.map((y, slot) => ({ slot, userId: y.id, homeRelayId: s.relay.relayId })),
@@ -405,7 +422,7 @@ export function openRoom({ code, me, coop, tools, version, inbox, findMap, makeM
     } catch (err) {
       room.playing = false
       log(err.message)
-      found ? close('onlineLost') : spread()
+      ranked ? close('onlineLost') : spread()
       return 'onlineLost'
     }
   }
@@ -413,17 +430,15 @@ export function openRoom({ code, me, coop, tools, version, inbox, findMap, makeM
   function offerMap(file) {
     room.map = { ...file, hash: hashOf(file.path) }
     for (const x of guests()) x.has = false
-    fitComputers()
+    fit()
     spread()
   }
   function problem() {
     if (room.playing || room.players.some(x => x.playing)) return 'matchRunning'
-    if (room.coop) {
-      const [one, other] = room.players
-      return !other ? 'coopAlone' : one.hero.id === other.hero.id ? 'coopSameHero' : undefined
-    }
+    if (all && room.players.length < all) return 'onlineAlone'
     if (!room.map) return 'chooseMap'
     if (room.players.length + room.computers.length < 2) return 'onlineAlone'
+    if (room.teamSize && [0, 1].some(x => !on([...room.players, ...room.computers], x))) return 'teamEmpty'
     if (room.players.length + room.computers.length > room.map.players) return 'tooMany'
     if (room.players.some(x => !x.has)) return 'onlineMapOnWay'
   }

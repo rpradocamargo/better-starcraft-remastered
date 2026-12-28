@@ -197,7 +197,7 @@ if (opponentRaces.some(x => x && !'tzpr'.includes(x))) fail('Unknown --opponent-
 const slots = []
 const add = slot => slots.push({ id: `s${slots.length}`, playerId: slots.length, teamId: 0, ...slot })
 // A mission of the campaign, whose players are written down beside its map.
-const mission = session?.coop ? session : opt.mission ? JSON.parse(fs.readFileSync(`${mapPath}.json`, 'utf8')) : undefined
+const mission = opt.mission ? JSON.parse(fs.readFileSync(`${mapPath}.json`, 'utf8')) : undefined
 if (session ?? mission) for (const x of (session ?? mission).slots) add(x)
 else if (!opt.watch) add({ type: 'human', typeId: 6, race: opt.race, userId: ME })
 for (let i = 0; i < opponents && !session && !mission; i++) add({ type: 'computer', typeId: 5, race: opponentRaces[i] || 'r' })
@@ -218,7 +218,9 @@ const setup = {
     imageVersion: 0,
   },
   mapPath,
-  gameType: mission ? 'ums' : 'melee',
+  gameType: mission ? 'ums' : session?.top ? 'topVBottom' : 'melee',
+  // Teams stay as they are.
+  ...(session?.top ? { gameSubType: session.top, disableAllianceChanges: true } : {}),
   slots,
   host: session ? slots.find(x => x.userId === session.host) : me,
   users: session?.users ?? [{ id: ME, name: 'Player' }],
@@ -269,6 +271,11 @@ server.on('connection', (ws, request) => {
     } else if (name === '/game/result') {
       const { result } = payload.results?.[ME] ?? {}
       console.log(`Result: ${['none', 'disconnected', 'defeat', 'victory'][result] ?? 'none'}`)
+      // For the ladder: how it ended for each, and whether this PC lost the connection to all others.
+      if (session?.ranked) {
+        const results = session.slots.map(x => payload.results?.[x.userId]?.result ?? 0)
+        console.log(`Results: ${JSON.stringify({ results, cut: payload.localPlayerLoseType === 'massDisconnect' })}`)
+      }
     } else if (name === '/game/setupProgress') {
       console.log(`Game status ${payload.status.state} ${payload.status.extra ?? ''}`)
     }

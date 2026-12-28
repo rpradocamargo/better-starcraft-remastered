@@ -6,7 +6,7 @@
 
 <p align="center">
   StarCraft: Remastered with units, scrolling and gas that move on every frame your monitor shows, up to 280 Hz and beyond.<br>
-  Plus StarCraft II style controls, co-op missions with heroes, online matches with friends or players it finds for you and the whole campaign. Free and open source.
+  Plus StarCraft II style controls, a ranked ladder for 1v1, 2v2 and 3v3, online matches with friends and the whole campaign. Free and open source.
 </p>
 
 <p align="center">
@@ -85,7 +85,13 @@ Everything can be changed in the menu, which shows the chosen map with its start
 
 There is nothing to set up in a router.
 
-**Find an opponent.** Open **Online**, choose your race and press **Find opponent**. You get a match of one against one on a map from StarCraft's own ladder folder, with someone who has the same version. It starts by itself a few seconds after you are found.
+**Play on the ladder.** Open **Ladder**, choose 1v1, 2v2 or 3v3 and your race, and press **Find match**. You are matched with players of about your strength who have the same version. The match is on a map from StarCraft's own ladder folder and starts by itself a few seconds after everyone is found.
+
+- **Leagues:** Bronze, Silver, Gold, Platinum and Diamond with three tiers each, then Master, and Grandmaster for the best 50. Your first 5 matches give you a league.
+- **Rating:** each of 1v1, 2v2 and 3v3 has its own, worked out with [Glicko-2](http://www.glicko.net/glicko.html). Beating stronger players brings more, and the longer you wait for a match, the wider it looks.
+- **Teams:** to be on a team with friends, all of you enter the same *Team code*. Empty places are filled with players who look alone.
+- **Seasons** last three months. In a new one you keep your rating and get your league after 1 match.
+- **Results** come from the games of everyone in the match. Leaving is a loss, and so is a PC that goes off in the middle of a 1v1. A match its players disagree on doesn't count.
 
 **Play with friends:**
 
@@ -93,23 +99,13 @@ There is nothing to set up in a router.
 2. The others paste it there and press **Join match**. They get the map by itself if they don't have it.
 3. The host adds computers if wanted, and presses **Play**.
 
-Up to eight people can play. Everyone needs the same version of the mod and of StarCraft. The match runs through the host's PC, so the host's connection counts most, and the match ends for the others if the host turns the PC off. If Windows asks whether `link.exe` may use the network, it works with either answer in most homes; allowing it makes a direct connection likelier.
+For **2v2, 3v3 or 4v4** the host chooses it under *Teams*. Players and computers are listed by team, and everyone can change sides. Teams can be uneven, and one player can set up a match with computers on both sides.
+
+Up to eight people can play. Everyone needs the same version of the mod and of StarCraft. The match runs through the host's PC, which on the ladder is that of the player who waited longest, so the host's connection counts most, and the match ends for the others if the host turns the PC off. If Windows asks whether `link.exe` may use the network, it works with either answer in most homes; allowing it makes a direct connection likelier.
 
 Online, StarCraft's own rules apply to everyone. Selection without a limit, queued orders, your keys, the panel and smooth motion still work. Units in a queue without supply, paying when you order, faster turning, shorter ways, seeing flyers over cliffs and test mode are only for matches against the computer.
 
 The players' PCs connect to each other, so players can find out each other's internet address. That goes for players found for you too.
-
-## Co-op
-
-Lead a hero and a base of your own, with a computer, a friend or a player it finds as your teammate, against Samir Duran's hybrids. Open **Co-op** and choose a hero, a mission and a difficulty from Casual to Brutal.
-
-- **Heroes:** Jim Raynor, Alexei Stukov, Sarah Kerrigan, Kukulza, Zeratul, Fenix, Artanis and Tassadar. One that falls returns to its base after about 40 seconds.
-- **Missions:** destroy three guarded hybrid cells, or defend a Xel'Naga temple until the time is up.
-- **Levels:** what you kill and win gives your hero experience. There is no last level. Each level gives a point for weapon damage, health and shields, armor, or an escort. *Start at level 1* plays without them.
-- **With a friend:** choose *Friend*, press **Create match** and send the invite code. Your friend pastes it on the same page. You need two different heroes, and the host chooses the mission. If one of you leaves, the other can play on.
-- **With someone new:** choose *Find player* and press **Find teammate**. You are matched on difficulty, and play the mission of the one who has waited longer.
-
-The missions are made on your PC from maps in your own StarCraft. With another player, StarCraft's own rules apply as in any online match. This is new: how hard the missions are will still change, and their texts are in English.
 
 ## Campaign
 
@@ -170,7 +166,7 @@ The mod is a fork of [ShieldBattery](https://github.com/ShieldBattery/ShieldBatt
 | --- | --- |
 | `launcher/` | The menu, and the program that starts a match |
 | `link/` | Connects the players' PCs for online matches, with [iroh](https://github.com/n0-computer/iroh) |
-| `match/` | The service that introduces players to each other, on Cloudflare |
+| `match/` | The service that finds ranked matches and keeps the ladder, on Cloudflare |
 | `patches/` | The changes to ShieldBattery's game module, and to its relay |
 | `installer/` | The installer |
 

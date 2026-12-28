@@ -14,8 +14,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle(SmoothMotion.Name)]
 [assembly: AssemblyProduct(SmoothMotion.Name)]
-[assembly: AssemblyVersion("1.7.0.0")]
-[assembly: AssemblyFileVersion("1.7.0.0")]
+[assembly: AssemblyVersion("1.8.0.0")]
+[assembly: AssemblyFileVersion("1.8.0.0")]
 
 static class SmoothMotion
 {
@@ -163,6 +163,9 @@ static class SmoothMotion
                 }
             }
         }
+
+        // Of earlier versions, and not part of this one.
+        foreach (string old in new[] { "coop.mjs", "find.mjs" }) File.Delete(Path.Combine(root, "launcher", old));
 
         dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
         dynamic link = shell.CreateShortcut(Shortcut);

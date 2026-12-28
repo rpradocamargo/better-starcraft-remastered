@@ -6,13 +6,13 @@ import fs from 'node:fs'
 import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
+import readline from 'node:readline'
 import { fileURLToPath } from 'node:url'
 
 import { CAMPAIGNS, countRead, isReady, missionFile, openMissions, packMissions } from './campaign.mjs'
-import * as coop from './coop.mjs'
 import { SETTINGS_FILE, findStarcraft, isStarcraft, readJson, registry } from './folder.mjs'
 import { describeMap, readTiles } from './maps.mjs'
-import { SERVICE, lookFor } from './find.mjs'
+import { MODES, openLadder } from './ladder.mjs'
 import { codeOf, hashOf, nameOf, openRoom } from './online.mjs'
 import { paintMap } from './terrain.mjs'
 import { WEBSITE, installReady, openUpdates } from './update.mjs'
@@ -248,7 +248,7 @@ let game
 // The window is closed. The menu stays for as long as something still needs it.
 let closing = false
 function exitIfDone() {
-  if (closing && !game && !preparing && !room?.isNeeded() && !updates.isBusy()) {
+  if (closing && !game && !preparing && !room?.isNeeded() && !updates.isBusy() && !ladder?.isBusy()) {
     finder?.stop()
     room?.leave()
     setTimeout(() => process.exit(0), 300)
@@ -282,8 +282,11 @@ const ownArgs = x => [
 ]
 const save = x => fs.writeFileSync(CHOICES_FILE, JSON.stringify(x, null, 2))
 
-/** Starts the game and waits until it is closed. Returns what went wrong, and whether a match was won. */
-async function run(args, more = {}) {
+/**
+ * Starts the game and waits until it is closed. Returns what went wrong, and whether a match was won.
+ * `results`: is given what a ranked match says about how it ended, as soon as it does.
+ */
+async function run(args, more = {}, results = () => {}) {
   let errors = ''
   let victory = false
   const env = { ...process.env, ...more }
@@ -294,9 +297,10 @@ async function run(args, more = {}) {
     })
   }
   const child = (game = spawn(process.execPath, args, { cwd: HERE, windowsHide: true, env }))
-  child.stdout.on('data', data => {
-    process.stdout.write(data)
-    victory ||= String(data).includes('Result: victory')
+  readline.createInterface(child.stdout).on('line', line => {
+    console.log(line)
+    victory ||= line === 'Result: victory'
+    if (line.startsWith('Results: ')) results(JSON.parse(line.slice(9)))
   })
   child.stderr.on('data', data => {
     process.stderr.write(data)
@@ -337,9 +341,11 @@ async function play(x) {
 
 // A match with players elsewhere: the room that is open, and what the player last chose here.
 let room
-// The search for another player, and how often in a row the one that was found got lost.
+// The search for a ranked match, and how often in a row one that was found came to nothing.
 let finder
 let lost = 0
+// How the last ranked match ended, once the ladder knows.
+let outcome
 let mine = readJson(CHOICES_FILE)
 let version
 const hasOnline = ['link.exe', 'relay.exe', 'coordinator.exe'].every(x => fs.existsSync(path.join(TOOLS, x)))
@@ -347,48 +353,47 @@ const hasOnline = ['link.exe', 'relay.exe', 'coordinator.exe'].every(x => fs.exi
 const ownVersion = () => (version ??=
   `${hashOf(path.join(APP, 'shieldbattery_64.dll')).slice(0, 16)}-${fs.statSync(path.join(folder, 'x86_64', 'StarCraft.exe')).size}`)
 const logRoom = text => process.env.MENU_TEST_LOG && fs.appendFileSync(process.env.MENU_TEST_LOG, `${text}\n`)
-/** The maps StarCraft itself has for matches of two, in any order. Everyone has them. */
-const ladder = () => maps.filter(x => x.folder.toLowerCase() === 'ladder').map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1])
+const ladder = openLadder({ folder: ROOT, log: logRoom, changed: () => setTimeout(exitIfDone, 0) })
+/** The maps StarCraft itself has for ranked matches, in any order. Everyone has them. */
+function ladderMaps(size) {
+  const [fewest, most] = { 1: [2, 4], 2: [4, 4], 3: [6, 8] }[size]
+  return maps.filter(x => x.folder.toLowerCase() === 'ladder' && x.players >= fewest && x.players <= most)
+    .map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1])
+}
 
-/** Opens a room, or joins the one with this code. `found`: with a player that was found. */
-function enter({ code, coop: isCoop, found }) {
+/** Opens a room, or joins the one with this code. `ranked`: a match the service made, and its `mode`. */
+function enter({ code, ranked }) {
   leaveRoom()
-  const left = found && !isCoop ? ladder() : []
+  const left = ranked ? ladderMaps(MODES[ranked.mode]) : []
   let own
   room = own = openRoom({
-    code, found, me: { name: mine.name, race: mine.race, hero: ownHero(mine) }, tools: TOOLS, version: ownVersion(),
+    code, ranked: ranked && { size: MODES[ranked.mode], passes: ranked.passes, pass: ranked.pass },
+    me: { name: mine.name, race: mine.race }, tools: TOOLS, version: ownVersion(),
     nextMap: () => {
       const map = left.pop()
       return map && { name: map.name, path: path.join(folder, 'Maps', map.file), players: map.players }
     },
-    coop: isCoop ? { mission: mine.coopMission, difficulty: mine.difficulty } : undefined,
-    makeMission: ({ mission, difficulty }, team) => {
-      const file = path.join(ROOT, 'data', 'coop-online.scx')
-      return { ...makeCoop(file, mission, difficulty, team), path: file }
-    },
     inbox: path.join(ROOT, 'data', 'online-maps'),
     findMap: (name, hash) => maps.filter(m => path.basename(m.file) === name)
       .map(m => path.join(folder, 'Maps', m.file)).find(file => hashOf(file) === hash),
-    play: async ({ map, session }) => {
+    play: async ({ map, session, isThere }) => {
       const wrong = await cannotStart()
       if (wrong) return { text: wrong }
       const file = path.join(ROOT, 'data', 'session.json')
       fs.writeFileSync(file, JSON.stringify(session))
-      const args = [...ownArgs(mine), '--map', map, '--session', file]
-      const { error } = session.coop ? await runCoop(args, session.coop, session.hero.id, mine.fresh) : await run(args)
+      const { error } = await run([...ownArgs(mine), '--map', map, '--session', file], {}, x => ranked && tellLadder(ranked, x, session.slots.findIndex(y => y.userId === session.me), isThere))
       fs.rmSync(file, { force: true })
-      if (!found) room?.setHero(ownHero(mine))
       return error
     },
     changed: () => {
       setTimeout(exitIfDone, 0)
-      if (!found || !own || own !== room || closing) return
+      if (!ranked || !own || own !== room || closing) return
       const { state, started } = own.show()
       if (started) lost = 0
-      // The one that was found didn't get here, or left before the match: on to the next.
+      // Not everyone got here, or someone left before the match: on to the next.
       if (state !== 'closed' || started || finder) return
       room = undefined
-      if (++lost < 4) seek(isCoop)
+      if (++lost < 4) seek(ranked.mode)
       else ended = { text: 'findFailed' }
     },
     log: logRoom,
@@ -401,22 +406,44 @@ function leaveRoom() {
   was?.leave()
 }
 
-/** Looks for a player, for a co-op mission or for a match of two. */
-function seek(isCoop) {
+/** Tells the ladder how a match ended, and waits for what comes of it: the others have to report too. */
+async function tellLadder({ mode, match }, { results, cut }, seat, isThere) {
+  outcome = { mode, match, waiting: true }
+  // To the game a match whose host is gone looks like one that was given up.
+  if (results[seat] !== 3 && !(await isThere())) cut = true
+  await ladder.report({ mode, match, results, cut })
+  for (let i = 0; i < 50 && outcome?.match === match && !closing; i++) {
+    const me = (await ladder.show(mode))?.me
+    if (me?.latest?.match === match) {
+      if (outcome?.match === match) outcome = { mode, ...me.latest }
+      return
+    }
+    await new Promise(x => setTimeout(x, i < 10 ? 2000 : 5000))
+  }
+  if (outcome?.match === match) outcome = undefined
+}
+
+/** Looks for a ranked match. */
+function seek(mode) {
   finder?.stop()
-  finder = lookFor({
-    kind: isCoop ? 'coop' : 'duel', want: isCoop ? mine.difficulty : '', version: ownVersion(), log: logRoom,
-    changed: () => {},
+  finder = ladder.look({
+    mode, version: ownVersion(),
+    me: () => ({ name: mine.name, party: MODES[mode] > 1 ? mine.teamCode : undefined }),
     left: leaveRoom,
-    done: stopSeeking,
-    host: async () => {
-      const opened = enter({ coop: isCoop, found: true })
+    ready: stopSeeking,
+    taken: () => {
+      finder = undefined
+      leaveRoom()
+      ended = { text: 'findElsewhere' }
+    },
+    host: async ({ match, passes }) => {
+      const opened = enter({ ranked: { mode, match, passes } })
       for (let i = 0; i < 300 && !opened.show().code && opened.show().state !== 'closed'; i++) await new Promise(x => setTimeout(x, 100))
       return opened.show().code
     },
-    join: code => {
+    join: ({ code, match, pass }) => {
       finder = undefined
-      enter({ code, coop: isCoop, found: true })
+      enter({ code, ranked: { mode, match, pass } })
     },
   })
 }
@@ -433,17 +460,18 @@ async function online(x) {
     if (!folder) return 'folderMissing'
     save(mine)
     stopSeeking()
-    enter({ code, coop: x.coop })
+    enter({ code })
     return
   }
   if (x.do === 'find') {
     const wrong = await cannotStart()
     if (wrong) return wrong
+    if (!Object.hasOwn(MODES, x.mode)) return 'findFailed'
     save(mine)
     leaveRoom()
-    ended = reward = undefined
+    ended = outcome = undefined
     lost = 0
-    return seek(!!x.coop)
+    return seek(x.mode)
   }
   if (x.do === 'stop') return stopSeeking()
   // What is chosen while looking goes into the match by itself.
@@ -453,9 +481,9 @@ async function online(x) {
     stopSeeking()
     leaveRoom()
   } else if (x.do === 'race') room.setRace(x.race)
-  else if (x.do === 'hero') room.setHero(ownHero(mine))
-  else if (x.do === 'coop') room.setCoop({ mission: mine.coopMission, difficulty: mine.difficulty })
   else if (x.do === 'computers' && Array.isArray(x.computers)) room.setComputers(x.computers)
+  else if (x.do === 'teams') room.setTeams(x.size)
+  else if (x.do === 'team') room.changeTeam(x.who)
   else if (x.do === 'remove') room.remove(x.id)
   else if (x.do === 'start') return room.start()
   else if (x.do === 'map') {
@@ -514,78 +542,6 @@ async function playMission(x) {
   })
 }
 
-// Co-op: the missions are made as they are played, and what the heroes have learned is kept.
-const COOP_FILE = path.join(ROOT, 'coop.json')
-const progress = { heroes: {}, ...readJson(COOP_FILE) }
-const keepProgress = () => fs.writeFileSync(COOP_FILE, JSON.stringify(progress, null, 2))
-// What the last mission brought.
-let reward
-const coopMissions = () => coop.MISSIONS.filter(x => folder && fs.existsSync(path.join(folder, 'Maps', x.map)))
-const coopHeroes = () => coop.HEROES.map(({ id, name, race }) => ({ id, name, race, ...coop.heroOf(progress, id) }))
-/** The hero as it goes into a mission. */
-function ownHero({ hero: id, fresh }) {
-  const { level, skills, xp } = fresh ? { level: 1, skills: {}, xp: 0 } : coop.heroOf(progress, id)
-  return { id, level, skills, xp }
-}
-/** Makes a mission for a team, each with the hero's name, its level and skills, and who plays it. */
-function makeCoop(file, id, difficulty, team) {
-  const mission = coopMissions().find(x => x.id === id)
-  if (!mission) throw new Error(`The map of ${id} is missing`)
-  const { slots } = coop.writeMission(file, {
-    folder, mission, difficulty, team: team.map(x => ({ ...x, hero: coop.HEROES.find(h => h.id === x.id) })),
-  })
-  return { slots, name: mission.name, players: team.length }
-}
-/** Runs a mission and gives the hero what it earned. */
-async function runCoop(args, { mission: id, difficulty }, heroId, fresh) {
-  const [hero, mission, rules] = [coop.HEROES.find(x => x.id === heroId), coop.MISSIONS.find(x => x.id === id), coop.DIFFICULTIES[difficulty]]
-  const earnedFile = path.join(ROOT, 'data', 'coop-earned')
-  fs.rmSync(earnedFile, { force: true })
-  ended = reward = undefined
-  const goal = mission.defend ? "Xel'Naga Temple" : 'Hybrid cells left:'
-  const { error, victory } = await run(args, {
-    SB_COOP: [hero.name, ownHero({ hero: heroId, fresh }).xp, Math.round(rules.xp * 100), mission.goal, goal].join('\t'), SB_COOP_FILE: earnedFile,
-  })
-  let earned = 0
-  try {
-    earned = Number(fs.readFileSync(earnedFile, 'utf8')) || 0
-  } catch { /* Nothing was killed. */ }
-  if (victory) earned += Math.round(mission.xp * rules.xp)
-  if (earned) {
-    const before = coop.heroOf(progress, heroId)
-    progress.heroes[heroId] = { xp: before.xp + earned, skills: before.skills }
-    keepProgress()
-    reward = { hero: heroId, xp: earned, victory, levels: coop.heroOf(progress, heroId).level - before.level }
-  }
-  return { error }
-}
-async function playCoop(x) {
-  const heroes = [x.hero, x.partner].filter(id => coop.HEROES.some(h => h.id === id))
-  if (new Set(heroes).size < 2 || !Object.hasOwn(coop.DIFFICULTIES, x.difficulty)) return 'coopFailed'
-  const wrong = await cannotStart()
-  if (wrong) return wrong
-  const file = path.join(ROOT, 'data', 'coop.scx')
-  let made
-  try {
-    made = makeCoop(file, x.mission, x.difficulty, [{ ...ownHero(x), userId: 1 }, { id: x.partner, level: 1 }])
-  } catch (err) {
-    console.error(err)
-    return 'coopFailed'
-  }
-  save(x.choices)
-  runCoop([...ownArgs(x.choices), '--map', file, '--mission', '--map-name', made.name], x, x.hero, x.fresh)
-    .then(({ error }) => (ended = error))
-}
-function learn(x) {
-  const hero = coop.HEROES.find(h => h.id === x.hero)
-  if (!hero || (x.do === 'learn' && !coop.SKILLS.includes(x.skill))) return 'coopFailed'
-  const { xp, skills, points } = coop.heroOf(progress, hero.id)
-  if (x.do === 'learn' && points < 1) return
-  progress.heroes[hero.id] = { xp, skills: x.do === 'learn' ? { ...skills, [x.skill]: (skills[x.skill] ?? 0) + 1 } : {} }
-  keepProgress()
-  if (room && mine.hero === hero.id) room.setHero(ownHero(mine))
-}
-
 const FILES = {
   '/': ['menu.html', 'text/html; charset=utf-8'],
 }
@@ -628,9 +584,13 @@ const server = http.createServer(async (request, response) => {
   if (request.method === 'GET' && url.pathname === '/state') {
     return send(200, JSON.stringify({
       playing: !!game && !preparing, ended, room: room?.show(), finding: finder?.show(), preparing, ready, won: wonMissions(), open: openMissions(wonMissions()),
-      heroes: coopHeroes(), reward,
+      outcome,
       update: updates.show(isInstalled && updatesItself()), updateError,
     }))
+  }
+  if (request.method === 'GET' && url.pathname === '/ladder') {
+    const mode = url.searchParams.get('mode')
+    return send(200, JSON.stringify((Object.hasOwn(MODES, mode) && (await ladder.show(mode))) || {}))
   }
   if (request.method === 'GET' && url.pathname === '/setup') {
     const keys = { ...DEFAULT_KEYS, ...readJson(KEYS_FILE) }
@@ -647,9 +607,7 @@ const server = http.createServer(async (request, response) => {
         autoUpdate: FROM_STORE ? undefined : updatesItself(),
         texts: { ...texts('en'), ...texts(language()) },
         campaigns: CAMPAIGNS,
-        coop: { missions: coopMissions().map(({ id, name }) => ({ id, name })), skills: coop.SKILLS, difficulties: Object.keys(coop.DIFFICULTIES) },
         hasOnline,
-        canFind: hasOnline && !!SERVICE,
         name: nameOf(readJson(CHOICES_FILE).name ?? ''),
       }),
     )
@@ -675,9 +633,6 @@ const server = http.createServer(async (request, response) => {
   if (url.pathname === '/campaign') {
     const error = await (data.do === 'prepare' ? prepare() : playMission(data))
     return send(200, JSON.stringify({ error }))
-  }
-  if (url.pathname === '/coop') {
-    return send(200, JSON.stringify({ error: data.do === 'play' ? await playCoop(data) : learn(data) }))
   }
   if (url.pathname === '/folder') {
     const error = await chooseFolder(texts(language()).chooseFolder)

@@ -1,8 +1,11 @@
-// Introduces two players who look for a match to each other. The one who has waited longer opens a
-// room on their PC, as with an invite code, and the code is passed on to the other. The match itself
-// never comes here, and nothing about a player is kept: who waits is known by the open connections.
+// Finds ranked matches (ranked.js) and keeps the ladders (ladder.js).
 import { DurableObject } from 'cloudflare:workers'
 
+export { Ladder } from './ladder.js'
+export { Ranked } from './ranked.js'
+
+const MODES = ['1v1', '2v2', '3v3']
+// What 1.7.0 asks for. Its menus only know `/find`, where two players are introduced and nothing is kept.
 const KINDS = { coop: ['casual', 'normal', 'hard', 'brutal'], duel: [''] }
 /** How long the one who hosts may take to open the room. */
 const OPENING = 45_000
@@ -12,6 +15,7 @@ const SILENT = 70_000
 export default {
   async fetch(request, env) {
     const url = new URL(request.url)
+    if (['/ranked', '/ladder', '/result'].includes(url.pathname)) return ladder(request, url, env)
     if (url.pathname !== '/find') return new Response('Better StarCraft Remastered: matchmaking', { status: url.pathname === '/' ? 200 : 404 })
     const [kind, version, want] = ['kind', 'version', 'want'].map(x => url.searchParams.get(x) ?? '')
     if (!Object.hasOwn(KINDS, kind) || !KINDS[kind].includes(want) || !/^[0-9a-f]{16}-\d{1,12}$/.test(version)) return new Response('', { status: 400 })
@@ -23,7 +27,43 @@ export default {
   },
 }
 
-/** Those who look for the same kind of match with the same version. */
+const hex = data => [...new Uint8Array(data)].map(x => x.toString(16).padStart(2, '0')).join('')
+/** A player is known by a secret that their launcher made up. Only its hash is kept, so nobody can be taken for another. */
+async function playerOf(request) {
+  const secret = /^Bearer ([0-9a-f]{64})$/.exec(request.headers.get('Authorization') ?? '')?.[1]
+  return secret && hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret)))
+}
+
+async function ladder(request, url, env) {
+  const empty = status => new Response('', { status })
+  const mode = url.searchParams.get('mode')
+  const player = await playerOf(request)
+  if (!MODES.includes(mode)) return empty(400)
+  if (!player) return empty(401)
+  const { success } = await env.LIMIT.limit({ key: `ladder ${request.headers.get('CF-Connecting-IP') ?? ''}` })
+  if (!success) return empty(429)
+  if (url.pathname === '/ladder') return Response.json(await env.LADDER.getByName(mode).show(player))
+  if (url.pathname === '/ranked') {
+    const version = url.searchParams.get('version') ?? ''
+    if (!/^[0-9a-f]{16}-\d{1,12}$/.test(version)) return empty(400)
+    if (request.headers.get('Upgrade') !== 'websocket') return empty(426)
+    // Only players with the same version of the mod and of StarCraft can play together.
+    const headers = new Headers(request.headers)
+    headers.delete('Authorization')
+    headers.set('x-player', player)
+    headers.set('x-mode', mode)
+    return env.RANKED.getByName(`${mode} ${version}`).fetch(new Request(request, { headers }))
+  }
+  if (request.method !== 'POST') return empty(405)
+  if (Number(request.headers.get('Content-Length') ?? 1e9) > 1000) return empty(413)
+  const x = await request.json().catch(() => undefined)
+  const fits = /^[0-9a-f-]{36}$/.test(x?.match) && Array.isArray(x.results) && x.results.length <= 6 && x.results.every(y => [0, 1, 2, 3].includes(y))
+  if (!fits) return empty(400)
+  const known = await env.LADDER.getByName(mode).report(player, x.match, { results: x.results, cut: x.cut === true })
+  return empty(known ? 204 : 404)
+}
+
+/** Those who look for the same kind of match with the same version, in 1.7.0. */
 export class Queue extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env)
