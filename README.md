@@ -6,7 +6,7 @@
 
 <p align="center">
   StarCraft: Remastered with units, scrolling and gas that move on every frame your monitor shows, up to 280 Hz and beyond.<br>
-  Plus StarCraft II style controls, co-op missions with heroes, online matches with friends and the whole campaign. Free and open source.
+  Plus StarCraft II style controls, co-op missions with heroes, online matches with friends or players it finds for you and the whole campaign. Free and open source.
 </p>
 
 <p align="center">
@@ -81,9 +81,13 @@ The menu finds StarCraft by itself, and lets you choose the folder if it can't. 
 
 Everything can be changed in the menu, which shows the chosen map with its starting places, and *Original gameplay* turns off all but the smooth motion and pictures. The menu is in 59 languages and starts in the one Windows uses.
 
-## Play with friends
+## Play online
 
 There is nothing to set up in a router.
+
+**Find an opponent.** Open **Online**, choose your race and press **Find opponent**. You get a match of one against one on a map from StarCraft's own ladder folder, with someone who has the same version. It starts by itself a few seconds after you are found.
+
+**Play with friends:**
 
 1. One player opens **Online**, presses **Create match** and sends the invite code to the others.
 2. The others paste it there and press **Join match**. They get the map by itself if they don't have it.
@@ -93,18 +97,19 @@ Up to eight people can play. Everyone needs the same version of the mod and of S
 
 Online, StarCraft's own rules apply to everyone. Selection without a limit, queued orders, your keys, the panel and smooth motion still work. Units in a queue without supply, paying when you order, faster turning, shorter ways, seeing flyers over cliffs and test mode are only for matches against the computer.
 
-The players' PCs connect to each other, so players can find out each other's internet address. Play with people you trust.
+The players' PCs connect to each other, so players can find out each other's internet address. That goes for players found for you too.
 
 ## Co-op
 
-Lead a hero and a base of your own, with a computer or a friend as your teammate, against Samir Duran's hybrids. Open **Co-op** and choose a hero, a mission and a difficulty from Casual to Brutal.
+Lead a hero and a base of your own, with a computer, a friend or a player it finds as your teammate, against Samir Duran's hybrids. Open **Co-op** and choose a hero, a mission and a difficulty from Casual to Brutal.
 
 - **Heroes:** Jim Raynor, Alexei Stukov, Sarah Kerrigan, Kukulza, Zeratul, Fenix, Artanis and Tassadar. One that falls returns to its base after about 40 seconds.
 - **Missions:** destroy three guarded hybrid cells, or defend a Xel'Naga temple until the time is up.
 - **Levels:** what you kill and win gives your hero experience. There is no last level. Each level gives a point for weapon damage, health and shields, armor, or an escort. *Start at level 1* plays without them.
 - **With a friend:** choose *Friend*, press **Create match** and send the invite code. Your friend pastes it on the same page. You need two different heroes, and the host chooses the mission. If one of you leaves, the other can play on.
+- **With someone new:** choose *Find player* and press **Find teammate**. You are matched on difficulty, and play the mission of the one who has waited longer.
 
-The missions are made on your PC from maps in your own StarCraft. With a friend, StarCraft's own rules apply as in any online match. This is new: how hard the missions are will still change, and their texts are in English.
+The missions are made on your PC from maps in your own StarCraft. With another player, StarCraft's own rules apply as in any online match. This is new: how hard the missions are will still change, and their texts are in English.
 
 ## Campaign
 
@@ -165,6 +170,7 @@ The mod is a fork of [ShieldBattery](https://github.com/ShieldBattery/ShieldBatt
 | --- | --- |
 | `launcher/` | The menu, and the program that starts a match |
 | `link/` | Connects the players' PCs for online matches, with [iroh](https://github.com/n0-computer/iroh) |
+| `match/` | The service that introduces players to each other, on Cloudflare |
 | `patches/` | The changes to ShieldBattery's game module, and to its relay |
 | `installer/` | The installer |
 

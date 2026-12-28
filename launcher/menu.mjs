@@ -12,6 +12,7 @@ import { CAMPAIGNS, countRead, isReady, missionFile, openMissions, packMissions 
 import * as coop from './coop.mjs'
 import { SETTINGS_FILE, findStarcraft, isStarcraft, readJson, registry } from './folder.mjs'
 import { describeMap, readTiles } from './maps.mjs'
+import { SERVICE, lookFor } from './find.mjs'
 import { codeOf, hashOf, nameOf, openRoom } from './online.mjs'
 import { paintMap } from './terrain.mjs'
 import { WEBSITE, installReady, openUpdates } from './update.mjs'
@@ -216,13 +217,13 @@ if (!FROM_STORE && isInstalled && updatesItself() && !process.env.MENU_TEST_URL_
 const updates = FROM_STORE ? { show() {}, isBusy: () => false, downloadAhead() {}, async install() {} } : openUpdates({
   installed,
   folder: UPDATE_FOLDER,
-  mayDownload: () => isInstalled && updatesItself() && !game && !preparing && (!room || room.show().state === 'closed'),
+  mayDownload: () => isInstalled && updatesItself() && !game && !preparing && !finder && (!room || room.show().state === 'closed'),
   changed: () => exitIfDone(),
 })
 let updateError
 // Updating ends the menu, so not in the middle of anything.
 const cannotUpdate = async () => {
-  if (room && room.show().state !== 'closed') return 'matchRunning'
+  if (finder || (room && room.show().state !== 'closed')) return 'matchRunning'
   const wrong = await cannotStart()
   return wrong === 'folderMissing' ? undefined : wrong
 }
@@ -248,6 +249,7 @@ let game
 let closing = false
 function exitIfDone() {
   if (closing && !game && !preparing && !room?.isNeeded() && !updates.isBusy()) {
+    finder?.stop()
     room?.leave()
     setTimeout(() => process.exit(0), 300)
   }
@@ -335,49 +337,121 @@ async function play(x) {
 
 // A match with players elsewhere: the room that is open, and what the player last chose here.
 let room
+// The search for another player, and how often in a row the one that was found got lost.
+let finder
+let lost = 0
 let mine = readJson(CHOICES_FILE)
 let version
 const hasOnline = ['link.exe', 'relay.exe', 'coordinator.exe'].every(x => fs.existsSync(path.join(TOOLS, x)))
-function online(x) {
+// Everyone has to have the same mod and the same StarCraft, or the match would come apart.
+const ownVersion = () => (version ??=
+  `${hashOf(path.join(APP, 'shieldbattery_64.dll')).slice(0, 16)}-${fs.statSync(path.join(folder, 'x86_64', 'StarCraft.exe')).size}`)
+const logRoom = text => process.env.MENU_TEST_LOG && fs.appendFileSync(process.env.MENU_TEST_LOG, `${text}\n`)
+/** The maps StarCraft itself has for matches of two, in any order. Everyone has them. */
+const ladder = () => maps.filter(x => x.folder.toLowerCase() === 'ladder').map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1])
+
+/** Opens a room, or joins the one with this code. `found`: with a player that was found. */
+function enter({ code, coop: isCoop, found }) {
+  leaveRoom()
+  const left = found && !isCoop ? ladder() : []
+  let own
+  room = own = openRoom({
+    code, found, me: { name: mine.name, race: mine.race, hero: ownHero(mine) }, tools: TOOLS, version: ownVersion(),
+    nextMap: () => {
+      const map = left.pop()
+      return map && { name: map.name, path: path.join(folder, 'Maps', map.file), players: map.players }
+    },
+    coop: isCoop ? { mission: mine.coopMission, difficulty: mine.difficulty } : undefined,
+    makeMission: ({ mission, difficulty }, team) => {
+      const file = path.join(ROOT, 'data', 'coop-online.scx')
+      return { ...makeCoop(file, mission, difficulty, team), path: file }
+    },
+    inbox: path.join(ROOT, 'data', 'online-maps'),
+    findMap: (name, hash) => maps.filter(m => path.basename(m.file) === name)
+      .map(m => path.join(folder, 'Maps', m.file)).find(file => hashOf(file) === hash),
+    play: async ({ map, session }) => {
+      const wrong = await cannotStart()
+      if (wrong) return { text: wrong }
+      const file = path.join(ROOT, 'data', 'session.json')
+      fs.writeFileSync(file, JSON.stringify(session))
+      const args = [...ownArgs(mine), '--map', map, '--session', file]
+      const { error } = session.coop ? await runCoop(args, session.coop, session.hero.id, mine.fresh) : await run(args)
+      fs.rmSync(file, { force: true })
+      if (!found) room?.setHero(ownHero(mine))
+      return error
+    },
+    changed: () => {
+      setTimeout(exitIfDone, 0)
+      if (!found || !own || own !== room || closing) return
+      const { state, started } = own.show()
+      if (started) lost = 0
+      // The one that was found didn't get here, or left before the match: on to the next.
+      if (state !== 'closed' || started || finder) return
+      room = undefined
+      if (++lost < 4) seek(isCoop)
+      else ended = { text: 'findFailed' }
+    },
+    log: logRoom,
+  })
+  return own
+}
+function leaveRoom() {
+  const was = room
+  room = undefined
+  was?.leave()
+}
+
+/** Looks for a player, for a co-op mission or for a match of two. */
+function seek(isCoop) {
+  finder?.stop()
+  finder = lookFor({
+    kind: isCoop ? 'coop' : 'duel', want: isCoop ? mine.difficulty : '', version: ownVersion(), log: logRoom,
+    changed: () => {},
+    left: leaveRoom,
+    done: stopSeeking,
+    host: async () => {
+      const opened = enter({ coop: isCoop, found: true })
+      for (let i = 0; i < 300 && !opened.show().code && opened.show().state !== 'closed'; i++) await new Promise(x => setTimeout(x, 100))
+      return opened.show().code
+    },
+    join: code => {
+      finder = undefined
+      enter({ code, coop: isCoop, found: true })
+    },
+  })
+}
+function stopSeeking() {
+  finder?.stop()
+  finder = undefined
+}
+
+async function online(x) {
   if (x.choices) mine = x.choices
   if (x.do === 'open') {
     const code = x.code === undefined ? undefined : codeOf(x.code)
     if (x.code !== undefined && !code) return 'onlineCodeBad'
     if (!folder) return 'folderMissing'
-    room?.leave()
     save(mine)
-    // Everyone has to have the same mod and the same StarCraft, or the match would come apart.
-    version ??= `${hashOf(path.join(APP, 'shieldbattery_64.dll')).slice(0, 16)}-${fs.statSync(path.join(folder, 'x86_64', 'StarCraft.exe')).size}`
-    room = openRoom({
-      code, me: { name: mine.name, race: mine.race, hero: ownHero(mine) }, tools: TOOLS, version,
-      coop: x.coop ? { mission: mine.coopMission, difficulty: mine.difficulty } : undefined,
-      makeMission: ({ mission, difficulty }, team) => {
-        const file = path.join(ROOT, 'data', 'coop-online.scx')
-        return { ...makeCoop(file, mission, difficulty, team), path: file }
-      },
-      inbox: path.join(ROOT, 'data', 'online-maps'),
-      findMap: (name, hash) => maps.filter(m => path.basename(m.file) === name)
-        .map(m => path.join(folder, 'Maps', m.file)).find(file => hashOf(file) === hash),
-      play: async ({ map, session }) => {
-        const wrong = await cannotStart()
-        if (wrong) return { text: wrong }
-        const file = path.join(ROOT, 'data', 'session.json')
-        fs.writeFileSync(file, JSON.stringify(session))
-        const args = [...ownArgs(mine), '--map', map, '--session', file]
-        const { error } = session.coop ? await runCoop(args, session.coop, session.hero.id, mine.fresh) : await run(args)
-        fs.rmSync(file, { force: true })
-        room?.setHero(ownHero(mine))
-        return error
-      },
-      changed: () => setTimeout(exitIfDone, 0),
-      log: text => process.env.MENU_TEST_LOG && fs.appendFileSync(process.env.MENU_TEST_LOG, `${text}\n`),
-    })
+    stopSeeking()
+    enter({ code, coop: x.coop })
     return
   }
+  if (x.do === 'find') {
+    const wrong = await cannotStart()
+    if (wrong) return wrong
+    save(mine)
+    leaveRoom()
+    ended = reward = undefined
+    lost = 0
+    return seek(!!x.coop)
+  }
+  if (x.do === 'stop') return stopSeeking()
+  // What is chosen while looking goes into the match by itself.
+  if (finder && !room) return
   if (!room) return 'onlineLost'
   if (x.do === 'leave') {
-    room.leave()
-    room = undefined
+    stopSeeking()
+    leaveRoom()
   } else if (x.do === 'race') room.setRace(x.race)
   else if (x.do === 'hero') room.setHero(ownHero(mine))
   else if (x.do === 'coop') room.setCoop({ mission: mine.coopMission, difficulty: mine.difficulty })
@@ -553,7 +627,7 @@ const server = http.createServer(async (request, response) => {
   }
   if (request.method === 'GET' && url.pathname === '/state') {
     return send(200, JSON.stringify({
-      playing: !!game && !preparing, ended, room: room?.show(), preparing, ready, won: wonMissions(), open: openMissions(wonMissions()),
+      playing: !!game && !preparing, ended, room: room?.show(), finding: finder?.show(), preparing, ready, won: wonMissions(), open: openMissions(wonMissions()),
       heroes: coopHeroes(), reward,
       update: updates.show(isInstalled && updatesItself()), updateError,
     }))
@@ -575,6 +649,7 @@ const server = http.createServer(async (request, response) => {
         campaigns: CAMPAIGNS,
         coop: { missions: coopMissions().map(({ id, name }) => ({ id, name })), skills: coop.SKILLS, difficulties: Object.keys(coop.DIFFICULTIES) },
         hasOnline,
+        canFind: hasOnline && !!SERVICE,
         name: nameOf(readJson(CHOICES_FILE).name ?? ''),
       }),
     )

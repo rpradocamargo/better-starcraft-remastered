@@ -370,9 +370,10 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
 
   <section id="online" hidden><div class="rows">
     <div class="row"><label for="my-name" data-t="yourName"></label><input type="text" id="my-name" class="my-name" maxlength="20" autocomplete="off" spellcheck="false"></div>
+    <div class="row"><label for="my-race" data-t="yourRace"></label><select id="my-race"></select></div>
     <div class="row"><label for="their-code" data-t="inviteCode"></label>
       <form class="action" id="join"><input type="text" id="their-code" autocomplete="off" spellcheck="false" dir="ltr"><button class="quiet" data-t="joinMatch"></button></form></div>
-    <div class="note small"><p data-t="onlineNote"></p><button type="button" class="tip" data-tip="onlineRules"><span class="icon" aria-hidden="true">&#xE946;</span></button></div>
+    <div class="note small"><p id="online-note"></p><button type="button" class="tip" data-tip="onlineRules"><span class="icon" aria-hidden="true">&#xE946;</span></button></div>
   </div></section>
 
   <section id="coop" class="match" hidden>
@@ -392,8 +393,8 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
           <label for="partner" data-t="hero"></label><select id="partner"></select>
         </div>
         <form class="pairs" id="friend">
-          <label for="coop-name" data-t="yourName"></label><input type="text" id="coop-name" class="my-name" maxlength="20" autocomplete="off" spellcheck="false">
-          <div class="about"><label for="coop-code" data-t="inviteCode"></label><button type="button" class="tip" data-tip="onlineNote"><span class="icon" aria-hidden="true">&#xE946;</span></button></div>
+          <div class="about"><label for="coop-name" data-t="yourName"></label><button type="button" class="tip" id="find-tip" data-tip="findNote"><span class="icon" aria-hidden="true">&#xE946;</span></button></div><input type="text" id="coop-name" class="my-name" maxlength="20" autocomplete="off" spellcheck="false">
+          <div class="about" id="code-label"><label for="coop-code" data-t="inviteCode"></label><button type="button" class="tip" data-tip="onlineNote"><span class="icon" aria-hidden="true">&#xE946;</span></button></div>
           <input type="text" id="coop-code" autocomplete="off" spellcheck="false" dir="ltr">
         </form>
       </div>
@@ -459,7 +460,8 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
     <div><strong id="name"></strong><p id="status" role="status"></p></div>
     <button class="quiet" id="find" data-folder hidden><span class="icon" aria-hidden="true">&#xE8B7;</span><span data-t="chooseFolder"></span></button>
     <div class="test" id="test"><label for="debug" data-t="testMode"></label><button type="button" class="tip" data-tip="testHint"><span class="icon" aria-hidden="true">&#xE946;</span></button><input type="checkbox" role="switch" id="debug"></div>
-    <button class="quiet" id="leave" data-t="leave"></button>
+    <button class="quiet" id="create" data-t="createMatch"></button>
+    <button class="quiet" id="leave"></button>
     <button class="play" id="play"><span class="icon" id="play-icon" aria-hidden="true">&#xE768;</span><span></span></button>
   </footer>
 </main>
@@ -491,7 +493,7 @@ const SWITCHES = ['fresh', 'animation', 'windowed', 'originalGameplay', 'debug']
 // What original gameplay turns off.
 const TWEAKS = ['response', 'warnings', 'consume', 'hotkeys', 'zoom', 'scroll', 'debug']
 
-let maps = [], keys = {}, texts = {}, folder, playing = false, canPlayOnline = false
+let maps = [], keys = {}, texts = {}, folder, playing = false, canPlayOnline = false, canFind = false, finding
 // What went wrong and what was last said about the keys: the name of a text and what goes into it.
 let error, keyNote, keyFor
 let look = { language: 'en', theme: 'dark' }
@@ -501,7 +503,7 @@ let room, ready = false, preparing, won = [], unlocked = [], campaigns = [], tal
 let choice = { name: '', map: 'BroodWar\\(2)Astral Balance.scm', race: 'r', opponents: ['r'], watch: false, motion: 'smooth',
   fps: 'display', animation: true, consume: 'scaled', hotkeys: 'classic', warnings: 'text', zoom: '0.75', scroll: 100,
   response: 'fast', debug: false, windowed: false, originalGameplay: false,
-  hero: 'raynor', partner: 'zeratul', coopMission: 'cells', difficulty: 'normal', fresh: false, withFriend: false }
+  hero: 'raynor', partner: 'zeratul', coopMission: 'cells', difficulty: 'normal', fresh: false, mate: 'computer' }
 
 // What the list of maps is narrowed down to: nothing chosen is everything.
 let filter = { players: [], size: [], terrain: '', inside: '' }
@@ -528,7 +530,9 @@ const tab = () => document.querySelector('[data-tab][aria-selected=true]').datas
 const isOpen = () => !!room && room.state !== 'closed'
 const inRoom = () => tab() === 'online' && isOpen() && !room.coop
 // Before there is a room: whether one is wanted, and whether it is a friend's.
-const wantsFriend = () => choice.withFriend && canPlayOnline && !inCoopRoom()
+const mate = () => choice.mate === 'find' && !canFind ? 'computer' : choice.mate === 'friend' && !canPlayOnline ? 'computer' : choice.mate
+const wantsFriend = () => mate() === 'friend' && !inCoopRoom()
+const isFinding = () => !!finding && !isOpen() && tab() === (finding.kind === 'coop' ? 'coop' : 'online')
 const isJoining = () => wantsFriend() && !!$('coop-code').value.trim()
 const inCoopRoom = () => tab() === 'coop' && isOpen() && !!room.coop
 
@@ -621,7 +625,7 @@ function drawScroll() {
 // A newer version. It can wait: the player closes the note, and sees it again with the next start.
 function drawUpdate() {
   const busy = update?.state === 'busy'
-  $('update').hidden = !update || (!busy && (update.version === later || isOpen()))
+  $('update').hidden = !update || (!busy && (update.version === later || isOpen() || finding))
   if (!update) return
   const wrong = updateError ?? (update.state === 'failed' ? 'updateFailed' : undefined)
   const text = busy ? t('updating', update) : wrong ? t(wrong) : t('updateReady', update)
@@ -643,14 +647,17 @@ function draw() {
   for (const x of all('[name=race]')) x.checked = x.value === (self?.race ?? (choice.watch ? 'w' : choice.race))
   $('watch').hidden = shared
   $('lobby').hidden = !shared
-  $('leave').hidden = !shared && !inCoopRoom()
+  $('leave').hidden = !shared && !inCoopRoom() && !isFinding()
+  $('leave').textContent = t(isFinding() ? 'stopFinding' : 'leave')
+  $('create').hidden = at !== 'online' || shared || !canFind || isFinding() || !folder
   // Missions have it too.
   $('test').hidden = !(at === 'match' || (at === 'campaign' && ready))
-  $('choose').hidden = $('filters').hidden = $('foes-card').hidden = shared && !room.isHost
-  $('match').classList.toggle('alone', shared && !room.isHost)
+  $('choose').hidden = $('filters').hidden = $('foes-card').hidden = shared && (!room.isHost || room.found)
+  $('match').classList.toggle('alone', shared && (!room.isHost || room.found))
   if (shared || inCoopRoom()) drawRoom()
   drawCampaign()
   drawCoop()
+  $('online-note').textContent = t(canFind ? 'findNote' : 'onlineNote')
   $('foes-title').textContent = t(shared || choice.watch ? 'computers' : 'opponents')
   // The computers of the room, or of the match on this PC.
   const [foes, fewest, most] = shared
@@ -673,6 +680,7 @@ function draw() {
   $('add').hidden = foes.length >= most
   $('add').onclick = () => changeFoes([...foes, 'r'])
   for (const id of PICKS) $(id).value = choice[id]
+  $('my-race').replaceChildren(...Object.entries(RACES).map(([x, name]) => new Option(t(name), x, false, x === choice.race)))
   drawScroll()
   for (const id of SWITCHES) $(id).checked = choice[id]
   for (const x of [...TWEAKS.map($), ...all('.key')]) {
@@ -692,14 +700,15 @@ function draw() {
   const against = count === 1 ? t(RACES[choice.opponents[0]]) : plural('nComputers', count)
   const problem = error ?? (room?.error && at === (room.coop ? 'coop' : 'online') ? [room.error.text, room.error] : folder ? undefined : ['folderMissing'])
   const chosen = campaigns.flatMap(x => x.missions).find(([id]) => id === mission)
-  const { name = '', status = '', label, off } = {
-    online: !shared ? { name: map()?.name ?? '', status: '', label: t('createMatch') } : {
+  const { name = '', status = '', label, off } = isFinding() ? findStatus() : {
+    online: !shared && canFind ? { label: t('findOpponent') } : !shared ? { name: map()?.name ?? '', status: '', label: t('createMatch') } : {
       name: room.map?.name ?? '',
-      status: room.state === 'opening' ? t('connecting') : room.isHost ? (room.ready ? '' : t(waitingFor()))
+      ...room.found ? { status: foundStatus() } : { status: room.state === 'opening' ? t('connecting') : room.isHost ? (room.ready ? '' : t(waitingFor()))
         : !room.map ? t('waitingHost') : room.map.has ? t('waitingHost') : t('gettingMap'),
-      label: room.isHost ? t('start') : undefined, off: !room.ready,
+      label: room.isHost ? t('start') : undefined, off: !room.ready },
     },
     coop: inCoopRoom() ? { name: coopMission()?.name ?? '', ...coopStatus() }
+      : mate() === 'find' ? { name: coopMission()?.name ?? '', status: reward ? rewarded() : '', label: coopMission() ? t('findTeammate') : undefined }
       : wantsFriend() ? { name: isJoining() ? '' : coopMission()?.name ?? '', status: reward ? rewarded() : '', label: isJoining() ? t('joinMatch') : coopMission() ? t('createMatch') : undefined }
       : { name: coopMission()?.name ?? '', status: reward ? rewarded() : heroOf(choice.hero) ? t('withHero', { a: heroOf(choice.hero).name, b: heroOf(choice.partner).name }) : '',
       label: coopMission() ? t('start') : undefined },
@@ -710,14 +719,14 @@ function draw() {
     status: choice.watch ? '' : t('versus', { race: t(RACES[choice.race]), opponents: against }),
   }
   $('name').textContent = name
-  drawGround(shared ? maps.find(x => x.name === room.map?.name) : at === 'match' || at === 'online' ? map() : undefined)
+  drawGround(shared ? maps.find(x => x.name === room.map?.name) : at === 'match' || (at === 'online' && !canFind) ? map() : undefined)
   $('status').className = problem ? 'bad' : ''
   $('status').textContent = $('status').title = problem ? t(...problem) : playing ? t('matchRunning') : status
   $('find').hidden = !!folder
   document.querySelector('footer').hidden = !name && !problem && !label
   $('play').hidden = !folder || !label
   $('play').lastElementChild.textContent = playing ? t('inMatch') : label ?? ''
-  $('play-icon').hidden = (at === 'online' && !shared) || (at === 'coop' && wantsFriend())
+  $('play-icon').hidden = (at === 'online' && !shared) || (at === 'coop' && !inCoopRoom() && mate() !== 'computer')
   $('play').disabled = playing || !!preparing || !!off
 }
 // The chosen map from above, with where players start, and the minerals and geysers.
@@ -744,7 +753,17 @@ function drawGround(x) {
 const waitingFor = () => room.players.some(x => x.playing) ? 'matchRunning' : room.players.length + room.computers.length < 2 ? 'onlineAlone' : 'onlineMapOnWay'
 // The ping, in ms, from which a co-op match feels slow.
 const SLOW = 150
+/** Of a match with someone who was found, which starts by itself. */
+const foundStatus = () => t(...room.startsIn !== undefined ? ['startsIn', { n: number(room.startsIn) }] : room.state === 'opening' || room.players.length < 2 ? ['connecting'] : room.playing ? ['startingCoop'] : room.problem === 'coopSameHero' ? ['coopSameHero'] : ['connecting'])
+function findStatus() {
+  const { kind, want, state, others, seconds } = finding
+  const [more, n] = Object.entries(others).filter(([x]) => x !== want).sort((a, b) => b[1] - a[1])[0] ?? []
+  const time = `${number(Math.floor(seconds / 60))}:${new Intl.NumberFormat(look.language, { minimumIntegerDigits: 2 }).format(seconds % 60)}`
+  return { name: t(kind === 'coop' ? 'findingTeammate' : 'findingOpponent'),
+    status: state !== 'waiting' ? t('connecting') : update ? t('findOld', update) : more ? t('othersWait', { n: number(n), difficulty: t(more) }) : time }
+}
 function coopStatus() {
+  if (room.found) return { status: foundStatus() }
   const wrong = room.state === 'opening' ? 'connecting' : room.playing ? 'startingCoop' : room.problem
   const calm = !wrong || wrong === 'matchRunning'
   return { status: calm && reward ? rewarded() : wrong ? t(wrong) : room.isHost ? '' : t('waitingHost'), label: room.isHost ? t('start') : undefined, off: !room.ready }
@@ -754,7 +773,7 @@ function drawRoom() {
   if (room.coop) $('skills-card').before($('lobby'))
   else $('filters').before($('lobby'))
   $('lobby').hidden = false
-  $('invite').hidden = !room.isHost || (!!room.coop && room.players.length > 1)
+  $('invite').hidden = !room.isHost || room.found || (!!room.coop && room.players.length > 1)
   $('code').value = room.code ?? t('connecting')
   $('copy').disabled = !room.code
   $('copy').textContent = t(copied ? 'copied' : 'copy')
@@ -764,11 +783,11 @@ function drawRoom() {
     const far = room.isHost ? x : x.id === 1 ? room : {}
     const hero = room.coop && heroOf(x.hero.id)
     const doing = x.playing ? t('inMatch') : hero ? hero.name : !x.has ? t('gettingMap') : mine ? t('you') : x.id === 1 ? t('host') : ''
-    const ping = !mine && far.ping !== undefined && !(hero && far.ping < SLOW) ? t(far.relayed ? 'pingRelayed' : 'ping', { n: number(far.ping) }) : ''
-    const drop = make('button', { className: `round${mine ? ' none' : ''}`, title: t('remove'), hidden: !room.isHost, onclick: () => online({ do: 'remove', id: x.id }) },
+    const ping = !mine && !room.found && far.ping !== undefined && !(hero && far.ping < SLOW) ? t(far.relayed ? 'pingRelayed' : 'ping', { n: number(far.ping) }) : ''
+    const drop = make('button', { className: `round${mine ? ' none' : ''}`, title: t('remove'), hidden: !room.isHost || room.found, onclick: () => online({ do: 'remove', id: x.id }) },
       make('span', { className: 'icon', textContent: '\uE711' }))
     drop.setAttribute('aria-label', `${t('remove')}: ${x.name}`)
-    return make('div', { className: `who${room.isHost ? ' host' : ''}` }, icon(hero ? hero.race : x.race), make('b', { textContent: x.name, dir: 'auto' }), 
+    return make('div', { className: `who${room.isHost && !room.found ? ' host' : ''}` }, icon(hero ? hero.race : x.race), make('b', { textContent: x.name, dir: 'auto' }), 
       make('span', { className: 'small' }, ...[doing, hero && !x.playing ? t('level', { n: number(x.hero.level) }) : '', ping].filter(Boolean).map(x => make('span', { textContent: x }))), drop)
   }))
 }
@@ -813,7 +832,7 @@ function drawCoop() {
   if (!hero) return
   const shared = inCoopRoom()
   const friend = shared ? room.players.find(x => x.id !== room.me)?.hero.id : undefined
-  const tell = what => { if (shared) online({ do: what }) }
+  const tell = what => { if (shared || finding) online({ do: what }) }
   if (choice.partner === choice.hero) choice.partner = heroes.find(x => x !== hero).id
   $('heroes').replaceChildren(...heroes.map(x => {
     const button = make('button', { className: 'tale', disabled: shared && (playing || (x.id === friend && x !== hero)), title: x.id === friend ? t('heroTaken') : '',
@@ -834,18 +853,19 @@ function drawCoop() {
     return make('div', { className: 'skill', title: t(`${x}Hint`) }, make('span', { textContent: t(x) }), make('b', { textContent: number(hero.skills[x] ?? 0) }), add)
   }))
   const chips = (id, values, now, pick) => $(id).replaceChildren(...values.map(([value, label]) => {
-    const chip = make('button', { textContent: label, disabled: id !== 'with' && ((shared && !room.isHost) || isJoining()), onclick: () => { pick(value); reward = undefined; draw(); tell('coop') } })
+    const chip = make('button', { textContent: label, disabled: id !== 'with' && ((shared && (!room.isHost || room.found)) || isJoining() || !!finding), onclick: () => { pick(value); reward = undefined; draw(); tell('coop') } })
     chip.setAttribute('aria-pressed', value === now)
     return chip
   }))
   chips('coop-mission', coop.missions.map(x => [x.id, x.name]), coopMission()?.id, x => { choice.coopMission = x })
   chips('difficulty', coop.difficulties.map(x => [x, t(x)]), shared ? room.coop.difficulty : choice.difficulty, x => { choice.difficulty = x })
-  const withFriend = choice.withFriend && canPlayOnline
   $('teammate').hidden = shared
-  chips('with', [[false, t('withComputer')], [true, t('withFriend')]], withFriend, x => { choice.withFriend = x })
+  chips('with', [['computer', t('withComputer')], ['friend', t('withFriend')], ...canFind ? [['find', t('withFound')]] : []], mate(), x => { choice.mate = x; if (finding) online({ do: 'stop' }) })
   $('with').hidden = !canPlayOnline
-  $('computer').hidden = withFriend
-  $('friend').hidden = !withFriend
+  $('computer').hidden = mate() !== 'computer'
+  $('friend').hidden = mate() === 'computer'
+  $('code-label').hidden = $('coop-code').hidden = mate() !== 'friend'
+  $('find-tip').hidden = mate() !== 'find'
   $('partner').replaceChildren(...heroes.filter(x => x !== hero).map(x => new Option(x.name, x.id, false, x.id === choice.partner)))
 }
 async function learn(what) {
@@ -890,7 +910,7 @@ $('scroll').onchange = draw
 for (const id of SWITCHES) $(id).onchange = e => {
   choice[id] = e.target.checked
   draw()
-  if (id === 'fresh' && inCoopRoom()) online({ do: 'hero' })
+  if (id === 'fresh' && (inCoopRoom() || isFinding())) online({ do: 'hero' })
 }
 $('theme').onchange = () => {
   look.theme = $('theme').checked ? 'dark' : 'light'
@@ -978,10 +998,11 @@ async function watchGame() {
   const now = JSON.stringify(state)
   if (!state || now === last) return
   last = now
-  if (state.playing !== playing || state.preparing || preparing) error = state.ended && [state.ended.text, state.ended]
+  const notFound = state.ended?.text === 'findFailed' && !state.finding && !state.room
+  if (state.playing !== playing || state.preparing || preparing || notFound) error = state.ended && [state.ended.text, state.ended]
   const more = state.won.length !== won.length || state.ready !== ready
   const was = isOpen() && room.state
-  ;({ playing, room, ready, preparing, won, open: unlocked, heroes, reward, update, updateError } = state)
+  ;({ playing, room, finding, ready, preparing, won, open: unlocked, heroes, reward, update, updateError } = state)
   // A code can be put in on either page: on to the one that its match is on.
   const page = isOpen() && room.coop ? 'coop' : 'online'
   if (isOpen() && room.state === 'open' && was !== 'open' && ['online', 'coop'].includes(tab()) && tab() !== page) document.querySelector(`[data-tab=${page}]`).click()
@@ -1006,7 +1027,9 @@ for (const x of all('.my-name')) x.oninput = () => { choice.name = x.value; for 
 $('join').onsubmit = e => { e.preventDefault(); open($('their-code').value) }
 $('friend').onsubmit = e => { e.preventDefault(); $('play').click() }
 $('coop-code').oninput = () => { error = undefined; draw() }
-$('leave').onclick = () => online({ do: 'leave' })
+$('leave').onclick = () => online({ do: isFinding() ? 'stop' : 'leave' })
+$('create').onclick = () => open()
+$('my-race').onchange = e => { choice.race = e.target.value; draw() }
 $('copy').onclick = async () => {
   $('code').select()
   copied = await navigator.clipboard.writeText(room.code).then(() => true, () => document.execCommand('copy'))
@@ -1021,6 +1044,7 @@ $('prepare').onclick = async () => {
 }
 $('play').onclick = async () => {
   if (inRoom() || inCoopRoom()) return online({ do: 'start' })
+  if (canFind && (tab() === 'online' || (tab() === 'coop' && mate() === 'find'))) return online({ do: 'find', coop: tab() === 'coop' })
   if (tab() === 'online' || (tab() === 'coop' && wantsFriend())) return open(isJoining() && tab() === 'coop' ? $('coop-code').value : undefined)
   error = undefined; playing = true; draw()
   const answer = await (tab() === 'coop' ? ask('/coop', { do: 'play', hero: choice.hero, partner: choice.partner, mission: coopMission().id, difficulty: choice.difficulty, fresh: choice.fresh, choices: choice })
@@ -1068,6 +1092,7 @@ look = { language: setup.language, theme: setup.theme }
 campaigns = setup.campaigns
 coop = setup.coop
 canPlayOnline = setup.hasOnline
+canFind = setup.canFind
 document.querySelector('[data-tab=online]').hidden = !canPlayOnline
 // The Store has a setting of its own for this.
 $('auto-row').hidden = setup.autoUpdate === undefined

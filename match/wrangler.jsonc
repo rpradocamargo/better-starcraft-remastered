@@ -1,0 +1,12 @@
+{
+  "name": "better-starcraft-match",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "durable_objects": { "bindings": [{ "name": "QUEUE", "class_name": "Queue" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Queue"] }],
+  // How often one address may start to look for a player.
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "4801", "simple": { "limit": 30, "period": 60 } }],
+  // Counts and errors only: no address of a player is written anywhere.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false }, "traces": { "enabled": false } }
+}
