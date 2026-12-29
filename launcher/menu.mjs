@@ -310,7 +310,7 @@ const one = (value, of) => (of.includes(value) ? value : undefined)
 const ownArgs = x => [
   path.join(HERE, 'play.mjs'),
   '--game', folder,
-  '--motion', one(x.motion, ['smooth', 'low-latency', 'off']) ?? 'smooth',
+  '--motion', one(x.motion, ['low-latency', 'off']) ?? 'low-latency',
   '--fps', one(x.fps, ['display', 'vrr', 'unlimited', '60', '120', '144', '240']) ?? 'display',
   '--animation', x.animation === false ? 'off' : 'on',
   '--consume', one(x.consume, ['scaled', 'original']) ?? 'scaled',

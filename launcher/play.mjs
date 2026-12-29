@@ -16,7 +16,9 @@ import { terrainOf } from './maps.mjs'
 const { launch, terminate, waitForExit } = stimpack
 
 const HELP = `node play.mjs [options]
-  --motion smooth|low-latency|off   how units move between steps (smooth)
+  --motion low-latency|off          how units move between StarCraft's steps: on every frame and
+                                    without delay, or not at all, as in StarCraft (low-latency).
+                                    smooth, which shows them a step late, still works too
   --fps display|vrr|unlimited|<n>   frames to draw: matched to the display, for a variable refresh
                                     display, as many as possible, or a fixed limit (display)
   --animation on|off                draw the pictures in between of units and effects, and the light
@@ -55,7 +57,7 @@ const { values: opt } = parseArgs({
   // A batch file's %* pasted into a command prompt arrives as it is.
   args: process.argv.slice(2).filter(x => x !== '%*'),
   options: {
-    motion: { type: 'string', default: 'smooth' },
+    motion: { type: 'string', default: 'low-latency' },
     fps: { type: 'string', default: 'display' },
     animation: { type: 'string', default: 'on' },
     consume: { type: 'string', default: 'scaled' },
@@ -178,6 +180,16 @@ try {
   console.warn(`Using default game settings (${err.message})`)
 }
 for (const key of PRIVATE) delete game[key]
+// The graphics, by what the module and StarCraft call them, and how they are for who never chose.
+const GRAPHICS = {
+  hdGraphicsOn: ['HDPreferences', true],
+  realTimeLightingOn: ['RealtimeLightingEnabled', true],
+  environmentEffectsOn: ['ShowFoliage', true],
+  smoothUnitTurningOn: ['UseHDRotation', true],
+  shadowStackingOn: ['ShadowStacking', true],
+  unitPortraits: ['UnitPortraits', 2],
+}
+for (const [key, value] of Object.values(GRAPHICS)) game[key] ??= value
 game.ShowFPS = true
 game.FPSLimitEnabled = fixedFps !== undefined
 game.FPSLimit = fixedFps ?? 1000
@@ -242,7 +254,7 @@ const scr = {
   showBonusSkins: game.skinsEnabled ?? true,
   displayMode: game.WindowMode ?? 1,
   vsyncOn: game.VSync ?? 0,
-  hdGraphicsOn: game.HDPreferences ?? true,
+  ...Object.fromEntries(Object.entries(GRAPHICS).map(([name, [key]]) => [name, game[key]])),
   showFps: true,
   fpsLimitOn: game.FPSLimitEnabled,
   fpsLimit: game.FPSLimit,

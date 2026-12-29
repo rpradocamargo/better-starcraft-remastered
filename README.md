@@ -54,7 +54,7 @@ It is the same mod, with the same file that changes the game, so Mac and Windows
 
 ## What it does
 
-**Smooth motion.** StarCraft moves units about 24 times a second, scrolls 64 times a second and changes the picture of the gas about 12 times a second. The mod draws every frame part of the way between those steps. Game speed and rules stay the same. It follows your monitor, or a limit you choose.
+**Smooth motion.** StarCraft moves units about 24 times a second, scrolls 64 times a second and changes the picture of the gas about 12 times a second. The mod draws every frame part of the way between those steps. Game speed and rules stay the same. It follows your monitor, or a limit you choose. Units are shown without delay, so one that stops or turns can go slightly too far for a moment. *Video → Unit movement → Classic* brings back StarCraft's original steps.
 
 **Smooth pictures.** Units, gas, storms, burning and bleeding buildings get pictures in between the ones StarCraft has, made on your computer from the game's own. Units turn through every angle, flying units hover evenly, and unit portraits, progress bars and the alerts on the minimap move every frame.
 
