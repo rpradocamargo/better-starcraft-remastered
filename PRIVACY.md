@@ -15,8 +15,9 @@ Better StarCraft Remastered, called Star Unleashed in the Microsoft Store, colle
 - The players a ranked match finds for you are strangers, whose PCs then get what is listed above for online matches.
 - To start a match with your own display, sound and mouse settings, it reads StarCraft's settings file in your Documents folder. It leaves out the sections about accounts, chat and matchmaking, and never changes that file.
 - The *Donate* button opens PayPal's website in your browser. The mod sends nothing to PayPal and doesn't know whether you donated. PayPal has its own privacy policy.
-- Your choices and logs are in `%USERPROFILE%\.sc-smooth-motion`. They stay on your computer, and uninstalling deletes them. After uninstalling the version from the Microsoft Store, delete that folder yourself.
-- The menu's window is drawn by WebView2, a part of Windows made by Microsoft, or by Microsoft Edge on PCs without it, with a browser profile of its own. StarCraft and Edge have their own privacy policies.
+- On a Mac, the app downloads StarCraft's Windows programs from Blizzard's servers when it first starts and after an update of StarCraft. Blizzard gets your internet address, as with any website, and nothing else is sent along. StarCraft's settings file and replays are in `~/Library/Application Support/Blizzard`.
+- Your choices and logs are in `%USERPROFILE%\.sc-smooth-motion`, and on a Mac in `~/.sc-smooth-motion`. They stay on your computer. On Windows uninstalling deletes them. On a Mac, delete that folder yourself. After uninstalling the version from the Microsoft Store, delete that folder yourself.
+- The menu's window is drawn by WebView2, a part of Windows made by Microsoft, or by Microsoft Edge on PCs without it, with a browser profile of its own. On a Mac it is drawn by WebKit, a part of macOS. StarCraft and Edge have their own privacy policies.
 
 Questions: open an issue at https://github.com/rpradocamargo/better-starcraft-remastered/issues
 

@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><b>Download the installer</b></a>
+  <a href="../../releases/latest"><b>Download for Windows or Mac</b></a>
 </p>
 
 <p align="center">
@@ -23,6 +23,8 @@
 
 ## Install
 
+### Windows
+
 You need Windows 10 or 11 (64-bit) and your own copy of [StarCraft: Remastered](https://starcraft.blizzard.com/).
 
 1. Download **`Better-StarCraft-Remastered-Setup.exe`** from the [latest release](../../releases/latest).
@@ -34,6 +36,21 @@ The menu finds StarCraft by itself, and lets you choose the folder if it can't. 
 > **Windows may warn you.** The installer isn't signed, so SmartScreen can say "Windows protected your PC" (*More info → Run anyway*). Antivirus programs can also object, because the mod loads its code into StarCraft while it starts. Each release has a SHA-256 checksum, and everything can be built from this repository.
 
 **Updating:** the menu updates itself. It downloads a newer version from here on GitHub in the background, checks that it is the file GitHub has, and installs it the next time you open the menu. Your settings stay. To decide yourself, turn off *General → Automatic updates*: the menu then only tells you, and installs it when you press *Update*. Versions 1.4.0 to 1.5.4 always need that button, and older ones the newer installer once. **Uninstalling:** *Settings → Apps → Installed apps → Better StarCraft Remastered*.
+
+### Mac
+
+You need a Mac with Apple silicon, macOS 27 or later, and your own StarCraft: Remastered, installed with Battle.net.
+
+1. Download **`Better-StarCraft-Remastered.dmg`** from the [latest release](../../releases/latest), open it and drag the app to *Applications*. Or use [Homebrew](https://brew.sh): `brew install --cask rpradocamargo/tap/better-starcraft-remastered`.
+2. Open the app. macOS stops it the first time, because it isn't notarized by Apple. Go to *System Settings → Privacy & Security*, press *Open Anyway* next to its name, and open it again.
+3. The first start takes about a minute. Then the menu opens, the same as on Windows, and **Play** starts the match. Battle.net doesn't have to be open.
+
+It is the same mod, with the same file that changes the game, so Mac and Windows players meet on the ladder and in online matches. The app runs the Windows version of StarCraft with [Mach9](https://github.com/athei/mach9), a Wine for Apple silicon that it brings along. It puts that version together in `~/.sc-smooth-motion` from your own StarCraft, and downloads the Windows programs that are missing (73 MB) from Blizzard's servers. Your installed StarCraft is not changed.
+
+- It needs 3 GB of free space: the app, its Wine and the Windows programs. If StarCraft is on another disk, or on one that isn't APFS, it needs 6 GB more for a copy of the game's data.
+- **Graphics are the original ones, in 4:3.** StarCraft unlocks HD graphics and the wide view with what Battle.net saved on the computer, and what it saved for the Mac's own StarCraft doesn't count for the Windows version.
+- If macOS asks whether the app may find devices on your local network, that is for online matches.
+- **Updating** works as on Windows. **Uninstalling:** move the app to the Trash, and delete `~/.sc-smooth-motion`. What macOS keeps for the menu's window is in folders named `io.github.rpradocamargo.better-starcraft-remastered` in `~/Library`.
 
 ## What it does
 
@@ -162,13 +179,15 @@ The mod is a fork of [ShieldBattery](https://github.com/ShieldBattery/ShieldBatt
 .\build.ps1 -ShieldBattery <folder> -RallyPoint <folder> -NodeLicense <file>
 ```
 
+The Mac app is made from the Windows installer by [`installer/mac/build.sh`](installer/mac/build.sh). GitHub runs it by itself when a release is published with that installer, and adds the app to the release a few minutes later ([`mac.yml`](.github/workflows/mac.yml)).
+
 | Folder | What it is |
 | --- | --- |
 | `launcher/` | The menu, and the program that starts a match |
 | `link/` | Connects the players' PCs for online matches, with [iroh](https://github.com/n0-computer/iroh) |
 | `match/` | The service that finds ranked matches and keeps the ladder, on Cloudflare |
 | `patches/` | The changes to ShieldBattery's game module, and to its relay |
-| `installer/` | The installer |
+| `installer/` | The installer, and the Mac app in `mac/` |
 
 ## Licenses
 
