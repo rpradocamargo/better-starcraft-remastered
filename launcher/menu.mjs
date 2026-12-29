@@ -4,32 +4,55 @@ import { execFile, spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import fs from 'node:fs'
 import http from 'node:http'
-import os from 'node:os'
 import path from 'node:path'
 import readline from 'node:readline'
 import { fileURLToPath } from 'node:url'
 
 import { CAMPAIGNS, countRead, isReady, missionFile, openMissions, packMissions } from './campaign.mjs'
-import { SETTINGS_FILE, findStarcraft, isStarcraft, readJson, registry } from './folder.mjs'
+import { ROOT, SETTINGS_FILE, findStarcraft, isStarcraft, readJson, registry } from './folder.mjs'
 import { describeMap, readTiles } from './maps.mjs'
 import { MODES, openLadder } from './ladder.mjs'
-import { codeOf, hashOf, nameOf, openRoom } from './online.mjs'
+import { codeOf, hashOf, nameOf, openRoom, programIn } from './online.mjs'
 import { paintMap } from './terrain.mjs'
-import { WEBSITE, installReady, openUpdates } from './update.mjs'
+import { WEBSITE, canReplaceApp, installReady, openUpdates } from './update.mjs'
 
 // A program from before the window was its own takes the call for that window as one for the menu,
 // which would open the next, and so on without end.
 if (process.env.SB_MENU_WINDOW) process.exit(0)
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
-const ROOT = path.join(os.homedir(), '.sc-smooth-motion')
 // The programs: in the same folder, or in the one Windows keeps for an app from the Store.
 const APP = path.dirname(HERE)
 const FROM_STORE = fs.existsSync(path.join(APP, 'AppxManifest.xml'))
 const NAME = FROM_STORE ? 'Star Unleashed' : 'Better StarCraft Remastered'
 // For the menu inside a match.
 process.env.SB_NAME = NAME
-let folder = findStarcraft()
+// On a Mac the app around this menu has the window, and is told what to show in it: a line for each.
+const mac = process.platform === 'darwin' ? await import('./mac.mjs') : undefined
+const tellApp = (what, x) => console.log(`app:${what} ${String(x).replace(/\s+/g, ' ')}`)
+const fromApp = mac && readline.createInterface(process.stdin)
+// The window is closed. The menu stays for as long as something still needs it.
+let closing = false
+let started = false
+if (mac) {
+  // The app can be ended from outside. A match goes on without it, and what comes of it is kept.
+  for (const x of [process.stdout, process.stderr]) x.on('error', () => {})
+  const isClosed = now => {
+    closing = now
+    if (started) exitIfDone()
+  }
+  // Its window can come back while the menu is still there.
+  fromApp.on('line', x => ['closed', 'opened'].includes(x) && isClosed(x === 'closed'))
+  fromApp.on('close', () => (started ? isClosed(true) : process.exit(0)))
+}
+/** Puts the game together out of the StarCraft that is installed. Nothing if that failed. */
+const failedOnMac = err => {
+  console.error(err)
+  tellApp('error', err.message)
+}
+const prepareMac = installed => mac.prepare(installed, x => tellApp('progress', x), failedOnMac).catch(failedOnMac)
+const installedOnMac = mac?.findInstalled()
+let folder = mac ? installedOnMac && (await prepareMac(installedOnMac)) : findStarcraft()
 const CHOICES_FILE = path.join(ROOT, 'menu.json')
 // Where the menu that is open now can be reached, for a second click on the shortcut.
 const OPEN_FILE = path.join(ROOT, 'data', 'menu-open.json')
@@ -74,7 +97,7 @@ function closest(tag) {
   return LANGUAGES.find(l => l === (own ?? name))
 }
 function systemLanguage() {
-  const wanted = [
+  const wanted = mac ? (process.env.SB_LANGUAGES ?? '').split(',') : [
     ['HKCU\\Control Panel\\Desktop', 'PreferredUILanguages'],
     ['HKCU\\Control Panel\\Desktop\\MuiCached', 'MachinePreferredUILanguages'],
     ['HKCU\\Control Panel\\International\\User Profile', 'Languages'],
@@ -95,6 +118,25 @@ function saveSettings() {
 
 /** Lets the player show where StarCraft is. Returns what is wrong with the folder, if anything. */
 async function chooseFolder(title) {
+  if (mac) {
+    const answer = new Promise(resolve => fromApp.on('line', function hear(x) {
+      if (!x.startsWith('folder ')) return
+      fromApp.off('line', hear)
+      resolve(x.slice(7))
+    }))
+    tellApp('choose', title)
+    const chosen = await answer
+    if (!chosen) return undefined
+    const installed = mac.installedIn(chosen)
+    if (!installed) return 'folderBad'
+    const made = await prepareMac(installed)
+    if (!made) return undefined
+    folder = made
+    settings.folder = installed
+    saveSettings()
+    maps = findMaps()
+    return undefined
+  }
   const script = `Add-Type -AssemblyName System.Windows.Forms
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $dialog = New-Object System.Windows.Forms.FolderBrowserDialog
@@ -210,7 +252,7 @@ const UPDATE_FOLDER = path.join(ROOT, 'data', 'update')
 const updatesItself = () => settings.autoUpdate !== false
 // Before the window opens, so that nothing the player does is interrupted. A copy of these files that
 // is somewhere else isn't what the installer would replace.
-const isInstalled = path.resolve(APP).toLowerCase() === path.resolve(ROOT).toLowerCase()
+const isInstalled = mac ? canReplaceApp(APP) : path.resolve(APP).toLowerCase() === path.resolve(ROOT).toLowerCase()
 if (!FROM_STORE && isInstalled && updatesItself() && !process.env.MENU_TEST_URL_FILE && !(await starcraftIsOpen())) {
   await installReady(UPDATE_FOLDER, installed)
 }
@@ -228,8 +270,9 @@ const cannotUpdate = async () => {
   return wrong === 'folderMissing' ? undefined : wrong
 }
 async function update(x) {
-  // In the player's own browser. Never an address from the page.
-  if (x.do === 'read') return void spawn('explorer.exe', [WEBSITE], { stdio: 'ignore' })
+  // In the player's own browser. Never an address from the page. On a Mac also where the app can't be
+  // replaced, such as on its disk image.
+  if (x.do === 'read' || (mac && !isInstalled && x.do !== 'auto')) return void spawn(mac ? 'open' : 'explorer.exe', [WEBSITE], { stdio: 'ignore' })
   if (x.do === 'auto') {
     settings.autoUpdate = x.on === true
     saveSettings()
@@ -245,8 +288,6 @@ async function update(x) {
 }
 
 let game
-// The window is closed. The menu stays for as long as something still needs it.
-let closing = false
 function exitIfDone() {
   if (closing && !game && !preparing && !room?.isNeeded() && !updates.isBusy() && !ladder?.isBusy()) {
     finder?.stop()
@@ -257,6 +298,7 @@ function exitIfDone() {
 // What ended the last match, if something went wrong: the name of a text and what goes into it.
 let ended
 function starcraftIsOpen() {
+  if (mac) return !process.env.SC_SECOND_COPY && mac.isOpen()
   return new Promise(resolve => {
     const args = ['/FI', 'IMAGENAME eq StarCraft.exe', '/FO', 'CSV', '/NH']
     execFile('tasklist', args, (_, out) => resolve(/starcraft\.exe/i.test(out ?? '') && !process.env.SC_SECOND_COPY))
@@ -296,13 +338,15 @@ async function run(args, more = {}, results = () => {}) {
       terran, zerg, protoss, random, computer, players, skip: skipCountdown, cancel: cancelCountdown,
     })
   }
-  const child = (game = spawn(process.execPath, args, { cwd: HERE, windowsHide: true, env }))
+  const child = (game = mac ? mac.startPlay(args, env) : spawn(process.execPath, args, { cwd: HERE, windowsHide: true, env }))
   readline.createInterface(child.stdout).on('line', line => {
     console.log(line)
     victory ||= line === 'Result: victory'
     if (line.startsWith('Results: ')) results(JSON.parse(line.slice(9)))
   })
   child.stderr.on('data', data => {
+    // Wine tells its own settings there, and nothing else.
+    if (mac) data = String(data).split('\n').filter(x => !/^(compatdb|msync):/.test(x)).join('\n')
     process.stderr.write(data)
     errors = (errors + data).slice(-2000)
   })
@@ -348,7 +392,7 @@ let lost = 0
 let outcome
 let mine = readJson(CHOICES_FILE)
 let version
-const hasOnline = ['link.exe', 'relay.exe', 'coordinator.exe'].every(x => fs.existsSync(path.join(TOOLS, x)))
+const hasOnline = ['link', 'relay', 'coordinator'].every(x => fs.existsSync(programIn(TOOLS, x)))
 // Everyone has to have the same mod and the same StarCraft, or the match would come apart.
 const ownVersion = () => (version ??=
   `${hashOf(path.join(APP, 'shieldbattery_64.dll')).slice(0, 16)}-${fs.statSync(path.join(folder, 'x86_64', 'StarCraft.exe')).size}`)
@@ -552,7 +596,7 @@ const server = http.createServer(async (request, response) => {
       'content-type': type,
       'cache-control': 'no-store',
       'content-security-policy':
-        "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'",
+        "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'",
     })
     response.end(body)
   }
@@ -567,8 +611,11 @@ const server = http.createServer(async (request, response) => {
       page = page.replace('<title>Better StarCraft Remastered<', `<title>${NAME}<`)
         .replace('<span>Better StarCraft<span class="small">Remastered<', '<span>Star<span class="small">Unleashed<')
     }
+    // Windows has the font of the page's icons. On a Mac an open one with the same icons takes its place.
+    if (mac) page = page.replace('</head>', `<style>@font-face{font-family:"Segoe Fluent Icons";src:url("/icons.ttf?t=${token}")}</style></head>`)
     return send(200, page, type)
   }
+  if (request.method === 'GET' && mac && url.pathname === '/icons.ttf') return send(200, fs.readFileSync(mac.ICONS), 'font/ttf')
   if (request.method === 'GET' && url.pathname === '/map.png') {
     const map = maps.find(x => x.file === url.searchParams.get('file'))
     try {
@@ -659,6 +706,11 @@ await new Promise((resolve, reject) =>
 const url = `http://127.0.0.1:${server.address().port}/?t=${token}`
 if (process.env.MENU_TEST_URL_FILE) {
   fs.writeFileSync(process.env.MENU_TEST_URL_FILE, url)
+} else if (mac) {
+  started = true
+  logRoom(url)
+  tellApp('window', url)
+  exitIfDone()
 } else if (ownWindow || edge) {
   fs.mkdirSync(path.dirname(OPEN_FILE), { recursive: true })
   fs.writeFileSync(OPEN_FILE, JSON.stringify({ port: server.address().port, token }))

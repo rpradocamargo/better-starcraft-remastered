@@ -4,7 +4,8 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-export const SETTINGS_FILE = path.join(os.homedir(), '.sc-smooth-motion', 'settings.json')
+export const ROOT = path.join(os.homedir(), '.sc-smooth-motion')
+export const SETTINGS_FILE = path.join(ROOT, 'settings.json')
 
 export const readJson = file => {
   try {

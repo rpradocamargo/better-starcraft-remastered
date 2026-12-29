@@ -9,6 +9,8 @@ import readline from 'node:readline'
 
 import { playerKey, startRelay } from './relay.mjs'
 
+/** One of the programs an online match needs. */
+export const programIn = (tools, name) => path.join(tools, process.platform === 'win32' ? `${name}.exe` : name)
 const RACES = ['t', 'z', 'p', 'r']
 const race = x => (RACES.includes(x) ? x : 'r')
 /** How many players a team of a match with teams can have. */
@@ -320,10 +322,10 @@ export function openRoom({ code, me, tools, version, inbox, findMap, ranked, nex
 
   const open = async () => {
     fs.mkdirSync(inbox, { recursive: true })
-    const exe = path.join(tools, 'link.exe')
+    const exe = programIn(tools, 'link')
     if (isHost) {
       relay = await startRelay({
-        coordinator: path.join(tools, 'coordinator.exe'), relay: path.join(tools, 'relay.exe'), log: (who, x) => log(`${who}: ${x}`),
+        coordinator: programIn(tools, 'coordinator'), relay: programIn(tools, 'relay'), log: (who, x) => log(`${who}: ${x}`),
       })
       if (stopped) return relay.stop()
       link = startLink(exe, ['host', String(relay.port)], hear)

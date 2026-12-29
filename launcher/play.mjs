@@ -165,7 +165,8 @@ try {
 // a saved room password) and matchmaking stays where it is, and the original is never written.
 const PRIVATE = ['Gateway History', 'General settings', 'Last Joined Channel List', 'Matchmaking']
 const settingsFile = path.join(dataDir, 'settings.json')
-const documents = execFileSync(
+// On a Mac the launcher says where they are.
+const documents = process.env.SC_DOCUMENTS ?? execFileSync(
   'powershell.exe',
   ['-NoProfile', '-Command', "[Environment]::GetFolderPath('MyDocuments')"],
   { encoding: 'utf8' },

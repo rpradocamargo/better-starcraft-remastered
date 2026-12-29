@@ -5,14 +5,36 @@ import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
 
+const unpack = part => {
+  if (part[0] === 0x4e) return part.subarray(1)
+  if (part[0] === 0x5a) return zlib.inflateSync(part.subarray(1))
+  throw new Error('Packed in another way')
+}
+/** What is in a file of the storage. */
+export function unpackFile(file) {
+  if (file.toString('latin1', 0, 4) !== 'BLTE') throw new Error('Not a stored file')
+  const start = file.readUInt32BE(4)
+  if (!start) return unpack(file.subarray(8))
+  const parts = []
+  for (let i = 0, at = start; i < file.readUIntBE(9, 3); i++) {
+    const size = file.readUInt32BE(12 + i * 24)
+    parts.push(unpack(file.subarray(at, at + size)))
+    at += size
+  }
+  return Buffer.concat(parts)
+}
+
 export function openStorage(folder) {
   const data = path.join(folder, 'Data', 'data')
   const [names, ...rows] = fs.readFileSync(path.join(folder, '.build.info'), 'utf8').split(/\r?\n/)
     .filter(Boolean).map(x => x.split('|'))
   const column = name => names.findIndex(x => x.startsWith(`${name}!`))
-  const build = (rows.find(x => x[column('Active')] === '1') ?? rows[0])[column('Build Key')]
-  const config = fs.readFileSync(path.join(folder, 'Data', 'config', build.slice(0, 2), build.slice(2, 4), build), 'utf8')
-  const setting = name => new RegExp(`^${name} = (.+)$`, 'm').exec(config)[1].trim().split(' ')
+  const info = name => (rows.find(x => x[column('Active')] === '1') ?? rows[0])[column(name)]
+  const readConfig = key => {
+    const config = fs.readFileSync(path.join(folder, 'Data', 'config', key.slice(0, 2), key.slice(2, 4), key), 'utf8')
+    return name => new RegExp(`^${name} = (.+)$`, 'm').exec(config)[1].trim().split(' ')
+  }
+  const setting = readConfig(info('Build Key'))
 
   // The newest index of each of the 16.
   const newest = {}
@@ -28,11 +50,6 @@ export function openStorage(folder) {
       })
     }
   }
-  const unpack = part => {
-    if (part[0] === 0x4e) return part.subarray(1)
-    if (part[0] === 0x5a) return zlib.inflateSync(part.subarray(1))
-    throw new Error('Packed in another way')
-  }
   const readStored = key => {
     const place = places.get(key.slice(0, 18))
     if (!place) throw new Error('Not on this PC')
@@ -44,16 +61,7 @@ export function openStorage(folder) {
     } finally {
       fs.closeSync(open)
     }
-    if (file.toString('latin1', 0, 4) !== 'BLTE') throw new Error('Not a stored file')
-    const start = file.readUInt32BE(4)
-    if (!start) return unpack(file.subarray(8))
-    const parts = []
-    for (let i = 0, at = start; i < file.readUIntBE(9, 3); i++) {
-      const size = file.readUInt32BE(12 + i * 24)
-      parts.push(unpack(file.subarray(at, at + size)))
-      at += size
-    }
-    return Buffer.concat(parts)
+    return unpackFile(file)
   }
 
   const encoding = readStored(setting('encoding')[1])
@@ -78,11 +86,13 @@ export function openStorage(folder) {
     const [name, key] = line.split('|')
     if (key) root.set(name.toLowerCase().replaceAll('\\', '/'), key.slice(0, 32).toLowerCase())
   }
-  return name => {
+  const read = name => {
     const key = root.get(name.toLowerCase())
     if (!key) throw new Error(`StarCraft has no ${name}`)
     return readContent(key)
   }
+  // For mac.mjs, which also needs what isn't in the storage here.
+  return Object.assign(read, { info, setting, servers: name => readConfig(info('CDN Key'))(name), stored, readStored })
 }
 
 export const FILES = {

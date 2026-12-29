@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key><string>Better StarCraft Remastered</string>
+	<key>CFBundleExecutable</key><string>Better StarCraft Remastered</string>
+	<key>CFBundleIdentifier</key><string>io.github.rpradocamargo.better-starcraft-remastered</string>
+	<key>CFBundleIconFile</key><string>icon</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>VERSION</string>
+	<key>CFBundleVersion</key><string>VERSION</string>
+	<!-- What the Wine inside needs. -->
+	<key>LSMinimumSystemVersion</key><string>27.0</string>
+	<key>LSApplicationCategoryType</key><string>public.app-category.strategy-games</string>
+	<key>NSHighResolutionCapable</key><true/>
+	<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+	<key>NSLocalNetworkUsageDescription</key><string>Online matches connect the players' computers to each other.</string>
+</dict>
+</plist>

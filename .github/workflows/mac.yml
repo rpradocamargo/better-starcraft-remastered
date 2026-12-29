@@ -1,0 +1,55 @@
+# Makes the Mac app of each release and adds it there. Its game module is the one in the release's
+# Windows installer, byte for byte, as only players with the same one can meet.
+name: Mac app
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release to add the app to, such as v1.8.0. It is built from the branch this runs on
+        required: true
+permissions:
+  contents: write
+env:
+  TAG: ${{ inputs.tag || github.event.release.tag_name }}
+  # What runs the Windows game. A newer one has to be tried with a match first.
+  WINE_URL: https://github.com/athei/mach9/releases/download/v0.9.1/wine-v0.9.1-macos-arm64.tar.xz
+  WINE_SHA256: 408cb73cd4108881a0891a9e7379a4ba23026f91cc422d51c159e96a2780d05e
+  NODE_URL: https://nodejs.org/dist/v26.14.0/node-v26.14.0-darwin-arm64.tar.gz
+  NODE_SHA256: 1c65aaa7d4f1a86e3448f09c536ea45f6e23e2ef472390eee080e9a8deb9a1fe
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || github.sha }}
+          persist-credentials: false
+      # Only this step and the last get the token: what is built in between is other people's code.
+      - name: Get what it is made of
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir "$RUNNER_TEMP/in" && cd "$RUNNER_TEMP/in"
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p 'Better-StarCraft-Remastered-Setup.exe*'
+          shasum -a 256 -c Better-StarCraft-Remastered-Setup.exe.sha256
+          curl -fsSL --retry 3 -o wine.tar.xz "$WINE_URL"
+          curl -fsSL --retry 3 -o node.tar.gz "$NODE_URL"
+          printf '%s  %s\n' "$WINE_SHA256" wine.tar.xz "$NODE_SHA256" node.tar.gz | shasum -a 256 -c
+          patches="$GITHUB_WORKSPACE/patches"
+          commit=$(sed -nE 's/.*rally-point2.*commit `([0-9a-f]{40})`.*/\1/p' "$patches/README.md")
+          git init -q relay
+          git -C relay fetch -q --depth 1 https://github.com/ShieldBattery/rally-point2.git "$commit"
+          git -C relay checkout -q FETCH_HEAD
+          git -C relay apply --binary "$patches/0002-relay-without-cloud.patch"
+      - name: Build
+        run: |
+          rustup update stable --no-self-update && rustup default stable
+          cd "$RUNNER_TEMP/in"
+          bash "$GITHUB_WORKSPACE/installer/mac/build.sh" Better-StarCraft-Remastered-Setup.exe relay wine.tar.xz node.tar.gz "$RUNNER_TEMP/work" "$RUNNER_TEMP/out"
+      - name: Add it to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber "$RUNNER_TEMP"/out/Better-StarCraft-Remastered.dmg*

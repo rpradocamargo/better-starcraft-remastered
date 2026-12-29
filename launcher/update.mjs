@@ -7,7 +7,8 @@ import path from 'node:path'
 
 const REPOSITORY = 'rpradocamargo/better-starcraft-remastered'
 export const WEBSITE = `https://github.com/${REPOSITORY}/releases/latest`
-const SETUP = 'Better-StarCraft-Remastered-Setup.exe'
+const MAC = process.platform === 'darwin'
+const SETUP = MAC ? 'Better-StarCraft-Remastered.dmg' : 'Better-StarCraft-Remastered-Setup.exe'
 const LARGEST = 500e6
 const HOURS = 3600e3
 
@@ -95,10 +96,41 @@ export function readyUpdate(folder, installed) {
   }
 }
 
+// On a Mac nothing installs the app but this. The new one is there before the old one goes.
+const MAC_SETUP = `set -e
+dmg=$1 app=$2 at=$(mktemp -d)
+trap 'hdiutil detach -quiet "$at" || true; rm -rf "$app.new"' EXIT
+hdiutil attach -quiet -nobrowse -readonly -mountpoint "$at" "$dmg"
+rm -rf "$app.new" "$app.old"
+ditto "$at/Better StarCraft Remastered.app" "$app.new"
+codesign --verify "$app.new"
+kill $3 $4
+while kill -0 $3 2>/dev/null || kill -0 $4 2>/dev/null; do sleep 0.2; done
+mv "$app" "$app.old"
+mv "$app.new" "$app" || { mv "$app.old" "$app"; exit 1; }
+rm -rf "$app.old"
+open "$app"`
+/** The app around these files. */
+const macApp = here => /^.*?\.app(?=\/)/.exec(here)?.[0]
+/** Whether the app is somewhere it can be replaced: not on the disk image, or where macOS hides it. */
+export function canReplaceApp(here) {
+  const app = macApp(here)
+  if (!app || /^\/Volumes\/|\/AppTranslocation\//.test(app)) return false
+  try {
+    fs.accessSync(path.dirname(app), fs.constants.W_OK)
+    return true
+  } catch {
+    return false
+  }
+}
+
 /** Runs the installer, which ends this menu and opens the new one. Only returns if that failed. */
 function runSetup(setup, folder) {
   // On its own, as it has to outlive this program.
-  const child = spawn(setup, [], { detached: true, stdio: 'ignore', cwd: path.dirname(folder) })
+  const [file, args] = MAC
+    ? ['/bin/sh', ['-c', MAC_SETUP, 'update', setup, macApp(import.meta.dirname), String(process.ppid), String(process.pid)]]
+    : [setup, []]
+  const child = spawn(file, args, { detached: true, stdio: 'ignore', cwd: path.dirname(folder) })
   return new Promise((resolve, reject) => child.on('error', reject).on('close', resolve))
 }
 

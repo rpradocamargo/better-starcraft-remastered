@@ -1,12 +1,15 @@
 """Writes THIRD-PARTY-LICENSES.txt: the licenses of all that the installer contains.
 
 licenses.py <ShieldBattery's game folder> <rally-point2's folder> <link folder> <launcher folder with node_modules>
-    <Node.js license> <out>"""
-import json, re, subprocess, sys
+    <Node.js license> <out>
+
+For the Mac's own programs LICENSES_TARGET says which they are, and "-" stands for the two folders of what
+is the same there as on Windows."""
+import json, os, re, subprocess, sys
 from pathlib import Path
 
 game, relay, link, launcher, node, out = map(Path, sys.argv[1:])
-TARGET = 'x86_64-pc-windows-msvc'
+TARGET = os.environ.get('LICENSES_TARGET', 'x86_64-pc-windows-msvc')
 packages, seen = {}, set()
 def crates(folder, roots=()):
     data = json.loads(subprocess.run(
@@ -23,7 +26,7 @@ def crates(folder, roots=()):
         # What is only for building or testing isn't in the program.
         todo += [d['pkg'] for d in nodes[x]['deps'] if any(k['kind'] is None for k in d['dep_kinds'])]
     seen.update(here)
-crates(game)
+if str(game) != '-': crates(game)
 crates(relay, ('rally-point-relay', 'rally-point-coordinator'))
 crates(link)
 
@@ -89,5 +92,5 @@ if missing: parts.append('These come without a license text of their own. The on
                          + '\n'.join(missing) + '\n\n' + MIT)
 for text, names in sorted(by_text.items(), key=lambda x: x[1][0].lower()):
     parts.append('\n'.join(names) + '\n\n' + text)
-out.write_text(f'\n\n{line}\n'.join(parts) + '\n', 'utf-8', newline='\n')
+out.write_bytes((f'\n\n{line}\n'.join(parts) + '\n').encode('utf-8'))
 print(len(seen), 'crates,', len(by_text), 'texts, without text:', missing)
