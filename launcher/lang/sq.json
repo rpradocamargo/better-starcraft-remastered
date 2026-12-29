@@ -163,5 +163,8 @@
   "autoUpdate": "Përditësime automatike",
   "autoUpdateHint": "Versionet e reja shkarkohen në sfond dhe instalohen herën tjetër që hap menynë.",
   "donate": "Dhuro",
-  "donateTip": "Mbështetni zhvillimin me një dhurim përmes PayPal"
+  "donateTip": "Mbështetni zhvillimin me një dhurim përmes PayPal",
+  "introVideos": "Videot hyrëse",
+  "introVideosHint": "Luan videot hyrëse të StarCraft dhe Brood War kur hap menynë.",
+  "skip": "Kapërce"
 }

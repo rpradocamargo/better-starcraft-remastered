@@ -163,5 +163,8 @@
   "autoUpdate": "עדכונים אוטומטיים",
   "autoUpdateHint": "גרסאות חדשות יורדות ברקע ומותקנות בפעם הבאה שפותחים את התפריט.",
   "donate": "תרומה",
-  "donateTip": "תמכו בפיתוח בתרומה דרך PayPal"
+  "donateTip": "תמכו בפיתוח בתרומה דרך PayPal",
+  "introVideos": "סרטוני פתיחה",
+  "introVideosHint": "מנגן את סרטוני הפתיחה של StarCraft ו-Brood War כשפותחים את התפריט.",
+  "skip": "דילוג"
 }

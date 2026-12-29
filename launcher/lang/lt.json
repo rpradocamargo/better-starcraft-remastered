@@ -163,5 +163,8 @@
   "autoUpdate": "Automatiniai naujinimai",
   "autoUpdateHint": "Naujos versijos atsisiunčiamos fone ir įdiegiamos kitą kartą atidarius meniu.",
   "donate": "Paremti",
-  "donateTip": "Paremkite kūrimą auka per „PayPal“"
+  "donateTip": "Paremkite kūrimą auka per „PayPal“",
+  "introVideos": "Įžangos vaizdo įrašai",
+  "introVideosHint": "Atidarius meniu paleidžia StarCraft ir Brood War įžangos vaizdo įrašus.",
+  "skip": "Praleisti"
 }

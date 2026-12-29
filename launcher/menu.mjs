@@ -9,6 +9,7 @@ import readline from 'node:readline'
 import { fileURLToPath } from 'node:url'
 
 import { CAMPAIGNS, countRead, isReady, missionFile, openMissions, packMissions } from './campaign.mjs'
+import { openFiles } from './casc.mjs'
 import { ROOT, SETTINGS_FILE, findStarcraft, isStarcraft, readJson, registry } from './folder.mjs'
 import { describeMap, readTiles } from './maps.mjs'
 import { MODES, openLadder } from './ladder.mjs'
@@ -206,13 +207,15 @@ const edge = [process.env['ProgramFiles(x86)'], process.env.ProgramFiles]
   .map(folder => path.join(folder ?? '', 'Microsoft', 'Edge', 'Application', 'msedge.exe'))
   .find(file => fs.existsSync(file))
 const ownWindow = [path.join(APP, `${NAME}.exe`)].find(file => fs.existsSync(file))
+// The opening videos play by themselves.
+const WITH_SOUND = '--autoplay-policy=no-user-gesture-required'
 /** Shows the page in the program's own window. Without the part of Windows that needs, in one of Edge's. */
 function openWindow(url) {
   // As on the page, so that nothing flashes before it is there.
   const color = settings.theme === 'light' ? '#f3f3f3' : '#202020'
   const window = ownWindow && spawn(ownWindow, ['--window', url, path.join(ROOT, 'data', 'window'), color], {
     stdio: ['pipe', 'ignore', 'ignore'],
-    env: { ...process.env, SB_MENU_WINDOW: '1' },
+    env: { ...process.env, SB_MENU_WINDOW: '1', WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: WITH_SOUND },
   })
   if (!window) return openInEdge(url)
   return new Promise(resolve => {
@@ -231,6 +234,7 @@ const openInEdge = url => edge && new Promise(resolve => spawn(edge, [
     '--no-default-browser-check',
     '--disable-sync',
     '--disable-background-mode',
+    WITH_SOUND,
   ]).on('close', resolve))
 
 const other = readJson(OPEN_FILE)
@@ -589,6 +593,30 @@ async function playMission(x) {
 const FILES = {
   '/': ['menu.html', 'text/html; charset=utf-8'],
 }
+// StarCraft's opening videos, which are played out of the player's own copy of the game.
+const INTROS = ['Smk/starintr.webm', 'Smk/starxintr.webm']
+let intros
+function sendIntro(request, response, n) {
+  try {
+    intros ??= openFiles(folder, INTROS)
+    const video = intros[n]
+    if (!video) throw new Error(`StarCraft's opening video ${n} was not found`)
+    // A part at a time. The page asks for the next one as it gets there.
+    const [, from, to] = /^bytes=(\d+)-(\d*)$/.exec(request.headers.range ?? '') ?? [undefined, 0, '']
+    const start = Number(from)
+    const end = Math.min(video.size, to === '' ? Infinity : Number(to) + 1, start + 4 * 2 ** 20)
+    if (start >= end) return response.writeHead(416, { 'content-range': `bytes */${video.size}` }).end()
+    const part = video.read(start, end)
+    response.writeHead(206, {
+      'content-type': 'video/webm', 'cache-control': 'no-store', 'accept-ranges': 'bytes',
+      'content-length': part.length, 'content-range': `bytes ${start}-${end - 1}/${video.size}`,
+    }).end(part)
+  } catch (err) {
+    // The menu opens without it.
+    console.error(err.message)
+    response.writeHead(404).end()
+  }
+}
 const server = http.createServer(async (request, response) => {
   const url = new URL(request.url, 'http://127.0.0.1')
   const send = (status, body, type = 'application/json; charset=utf-8') => {
@@ -596,7 +624,7 @@ const server = http.createServer(async (request, response) => {
       'content-type': type,
       'cache-control': 'no-store',
       'content-security-policy':
-        "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'",
+        "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; media-src 'self'; font-src 'self'; connect-src 'self'",
     })
     response.end(body)
   }
@@ -628,6 +656,7 @@ const server = http.createServer(async (request, response) => {
       return send(404, '{}')
     }
   }
+  if (request.method === 'GET' && url.pathname === '/intro.webm') return sendIntro(request, response, Number(url.searchParams.get('n')))
   if (request.method === 'GET' && url.pathname === '/state') {
     return send(200, JSON.stringify({
       playing: !!game && !preparing, ended, room: room?.show(), finding: finder?.show(), preparing, ready, won: wonMissions(), open: openMissions(wonMissions()),
@@ -651,6 +680,7 @@ const server = http.createServer(async (request, response) => {
         languages: LANGUAGES,
         language: language(),
         theme: settings.theme,
+        intro: settings.intro === true,
         autoUpdate: FROM_STORE ? undefined : updatesItself(),
         texts: { ...texts('en'), ...texts(language()) },
         campaigns: CAMPAIGNS,
@@ -688,6 +718,7 @@ const server = http.createServer(async (request, response) => {
   if (url.pathname === '/look') {
     if (LANGUAGES.includes(data.language)) settings.language = data.language
     if (['dark', 'light'].includes(data.theme)) settings.theme = data.theme
+    if (typeof data.intro === 'boolean') settings.intro = data.intro
     saveSettings()
     return send(200, JSON.stringify({ texts: { ...texts('en'), ...texts(language()) } }))
   }

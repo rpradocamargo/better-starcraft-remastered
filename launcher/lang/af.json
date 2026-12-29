@@ -163,5 +163,8 @@
   "autoUpdate": "Outomatiese bywerkings",
   "autoUpdateHint": "Nuwe weergawes word in die agtergrond afgelaai en geïnstalleer wanneer jy die kieslys weer oopmaak.",
   "donate": "Skenk",
-  "donateTip": "Ondersteun die ontwikkeling met 'n PayPal-skenking"
+  "donateTip": "Ondersteun die ontwikkeling met 'n PayPal-skenking",
+  "introVideos": "Openingsvideo's",
+  "introVideosHint": "Speel die openingsvideo's van StarCraft en Brood War wanneer jy die kieslys oopmaak.",
+  "skip": "Slaan oor"
 }

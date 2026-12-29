@@ -163,5 +163,8 @@
   "autoUpdate": "Actualizări automate",
   "autoUpdateHint": "Versiunile noi se descarcă în fundal și se instalează la următoarea deschidere a meniului.",
   "donate": "Donează",
-  "donateTip": "Susține dezvoltarea cu o donație prin PayPal"
+  "donateTip": "Susține dezvoltarea cu o donație prin PayPal",
+  "introVideos": "Videoclipuri de deschidere",
+  "introVideosHint": "Redă videoclipurile de deschidere din StarCraft și Brood War când deschizi meniul.",
+  "skip": "Omite"
 }

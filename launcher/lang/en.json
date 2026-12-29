@@ -208,5 +208,8 @@
   "teamN": "Team {n}",
   "changeTeam": "Change team",
   "teamEmpty": "Each team needs a player or a computer.",
-  "mapRoom": "This map has room for {n} players."
+  "mapRoom": "This map has room for {n} players.",
+  "introVideos": "Opening videos",
+  "introVideosHint": "Plays the opening videos of StarCraft and Brood War when you open the menu.",
+  "skip": "Skip"
 }

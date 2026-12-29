@@ -164,5 +164,8 @@
   "autoUpdate": "Automatyczne aktualizacje",
   "autoUpdateHint": "Nowe wersje są pobierane w tle i instalowane przy następnym otwarciu menu.",
   "donate": "Wesprzyj",
-  "donateTip": "Wesprzyj rozwój darowizną przez PayPal"
+  "donateTip": "Wesprzyj rozwój darowizną przez PayPal",
+  "introVideos": "Filmy początkowe",
+  "introVideosHint": "Odtwarza filmy początkowe StarCrafta i Brood War po otwarciu menu.",
+  "skip": "Pomiń"
 }

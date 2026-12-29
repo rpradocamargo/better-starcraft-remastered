@@ -163,5 +163,8 @@
   "autoUpdate": "Automatische Updates",
   "autoUpdateHint": "Neue Versionen werden im Hintergrund heruntergeladen und beim nächsten Öffnen des Menüs installiert.",
   "donate": "Spenden",
-  "donateTip": "Die Entwicklung mit einer PayPal-Spende unterstützen"
+  "donateTip": "Die Entwicklung mit einer PayPal-Spende unterstützen",
+  "introVideos": "Eröffnungsvideos",
+  "introVideosHint": "Spielt die Eröffnungsvideos von StarCraft und Brood War ab, wenn du das Menü öffnest.",
+  "skip": "Überspringen"
 }

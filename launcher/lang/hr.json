@@ -163,5 +163,8 @@
   "autoUpdate": "Automatska ažuriranja",
   "autoUpdateHint": "Nove verzije preuzimaju se u pozadini i instaliraju kad sljedeći put otvorite izbornik.",
   "donate": "Doniraj",
-  "donateTip": "Podržite razvoj donacijom putem PayPala"
+  "donateTip": "Podržite razvoj donacijom putem PayPala",
+  "introVideos": "Uvodni videozapisi",
+  "introVideosHint": "Reproducira uvodne videozapise StarCrafta i Brood Wara kad otvorite izbornik.",
+  "skip": "Preskoči"
 }

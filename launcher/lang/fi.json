@@ -163,5 +163,8 @@
   "autoUpdate": "Automaattiset päivitykset",
   "autoUpdateHint": "Uudet versiot ladataan taustalla ja asennetaan, kun avaat valikon seuraavan kerran.",
   "donate": "Lahjoita",
-  "donateTip": "Tue kehitystä PayPal-lahjoituksella"
+  "donateTip": "Tue kehitystä PayPal-lahjoituksella",
+  "introVideos": "Alkuvideot",
+  "introVideosHint": "Toistaa StarCraftin ja Brood Warin alkuvideot, kun avaat valikon.",
+  "skip": "Ohita"
 }

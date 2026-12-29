@@ -163,5 +163,8 @@
   "autoUpdate": "Automatiske opdateringer",
   "autoUpdateHint": "Nye versioner hentes i baggrunden og installeres, næste gang du åbner menuen.",
   "donate": "Donér",
-  "donateTip": "Støt udviklingen med en donation via PayPal"
+  "donateTip": "Støt udviklingen med en donation via PayPal",
+  "introVideos": "Introvideoer",
+  "introVideosHint": "Afspiller introvideoerne til StarCraft og Brood War, når du åbner menuen.",
+  "skip": "Spring over"
 }

@@ -163,5 +163,8 @@
   "autoUpdate": "Sjálfvirkar uppfærslur",
   "autoUpdateHint": "Nýjar útgáfur eru sóttar í bakgrunni og settar upp næst þegar þú opnar valmyndina.",
   "donate": "Styrkja",
-  "donateTip": "Styðjið þróunina með framlagi í gegnum PayPal"
+  "donateTip": "Styðjið þróunina með framlagi í gegnum PayPal",
+  "introVideos": "Upphafsmyndbönd",
+  "introVideosHint": "Spilar upphafsmyndbönd StarCraft og Brood War þegar þú opnar valmyndina.",
+  "skip": "Sleppa"
 }

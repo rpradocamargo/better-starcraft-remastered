@@ -163,5 +163,8 @@
   "autoUpdate": "자동 업데이트",
   "autoUpdateHint": "새 버전을 백그라운드에서 다운로드하고 다음에 메뉴를 열 때 설치합니다.",
   "donate": "후원",
-  "donateTip": "PayPal 후원으로 개발 지원하기"
+  "donateTip": "PayPal 후원으로 개발 지원하기",
+  "introVideos": "오프닝 영상",
+  "introVideosHint": "메뉴를 열 때 StarCraft와 Brood War의 오프닝 영상을 재생합니다.",
+  "skip": "건너뛰기"
 }

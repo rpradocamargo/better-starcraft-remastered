@@ -73,6 +73,12 @@ main{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;min-width:0;mi
 .caption button:active{background:var(--fill)}
 .caption #close:hover{background:#c42b1c;color:#fff}
 .caption #close:active{background:#c42b1ce0;color:#ffffffb0}
+/* The opening videos, over all but the window's buttons. */
+#film{position:fixed;inset:0;z-index:10;background:#000;color:#fff}
+#film video{display:block;width:100%;height:100%}
+#skip{position:absolute;inset-inline-end:24px;bottom:24px;background:#000000b3;border-color:#ffffff40}
+#skip:hover{background:#333333e6}
+:root:has(#film:not([hidden])) .caption{position:relative;z-index:11;color:#fff}
 .away .caption button:not(:hover),.away .brand{color:var(--muted)}
 section{min-height:0;overflow:auto;padding:0 24px 24px;padding-inline-end:12px;scrollbar-gutter:stable;grid-row:3;animation:arrive .2s cubic-bezier(.1,.9,.2,1)}
 @keyframes arrive{from{opacity:0;transform:translateY(8px)}}
@@ -474,6 +480,7 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
   <section id="general" hidden><div class="rows">
     <div class="row"><label for="language" data-t="language"></label><select id="language"></select></div>
     <div class="row"><p>StarCraft: Remastered</p><div class="place"><span class="small" id="folder" dir="ltr"></span><button class="quiet" data-folder data-t="chooseFolder"></button></div></div>
+    <div class="row"><div class="about"><label for="intro" data-t="introVideos"></label><button type="button" class="tip" data-tip="introVideosHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div><input type="checkbox" role="switch" id="intro"></div>
     <div class="row" id="auto-row" hidden><div class="about"><label for="autoUpdate" data-t="autoUpdate"></label><button type="button" class="tip" data-tip="autoUpdateHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div><input type="checkbox" role="switch" id="autoUpdate"></div>
   </div></section>
 
@@ -487,6 +494,7 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
   </footer>
 </main>
 <div id="bubble" role="tooltip" hidden></div>
+<div id="film" hidden><video></video><button class="quiet" id="skip" data-t="skip"></button></div>
 <script type="module">
 const token = new URLSearchParams(location.search).get('t')
 const $ = id => document.getElementById(id)
@@ -993,6 +1001,7 @@ $('theme').onchange = () => {
   draw()
   tellColor()
 }
+$('intro').onchange = () => ask('/look', { intro: $('intro').checked })
 $('language').onchange = async e => {
   look.language = e.target.value
   texts = (await ask('/look', { language: look.language })).texts
@@ -1148,7 +1157,7 @@ if (frame) {
   addEventListener('pointermove', e => { document.documentElement.style.cursor = edge(e) ? 'ns-resize' : '' })
   addEventListener('pointerdown', e => {
     if (e.button || !e.isPrimary) return
-    const held = e.target.closest('.bar,.brand') && !e.target.closest('button,select,input,label,a')
+    const held = e.target.closest('.bar,.brand,#film') && !e.target.closest('button,select,input,label,a')
     if (edge(e) || held) {
       e.preventDefault()
       document.activeElement?.blur()
@@ -1156,6 +1165,32 @@ if (frame) {
     }
   })
   frame.postMessage('ready')
+}
+// StarCraft's opening videos, one after the other. Once for each time the menu is opened.
+async function playIntro() {
+  const film = $('film'), video = film.querySelector('video')
+  let next
+  const onKey = e => {
+    if (e.ctrlKey || e.altKey || e.metaKey) return
+    e.preventDefault()
+    e.stopPropagation()
+    if (['Escape', 'Enter', ' '].includes(e.key) && !e.repeat) next()
+  }
+  sessionStorage.intro = 'seen'
+  film.hidden = false
+  addEventListener('keydown', onKey, true)
+  for (const n of [0, 1]) {
+    await new Promise(resolve => {
+      next = video.onended = video.onerror = $('skip').onclick = resolve
+      video.src = `/intro.webm?n=${n}&t=${token}`
+      // Where a page may not start with sound, it starts without.
+      video.play().catch(e => { if (e.name === 'NotAllowedError') { video.muted = true; video.play().catch(() => {}) } })
+    })
+  }
+  removeEventListener('keydown', onKey, true)
+  video.removeAttribute('src')
+  video.load()
+  film.hidden = true
 }
 const setup = await ask('/setup')
 maps = setup.maps; keys = setup.keys; folder = setup.folder; texts = setup.texts
@@ -1166,6 +1201,8 @@ for (const x of ['ladder', 'online']) document.querySelector(`[data-tab=${x}]`).
 // The Store has a setting of its own for this.
 $('auto-row').hidden = setup.autoUpdate === undefined
 $('autoUpdate').checked = !!setup.autoUpdate
+$('intro').checked = setup.intro
+if (setup.intro && !sessionStorage.intro) playIntro()
 Object.assign(choice, setup.choices)
 if (!MODES.includes(choice.mode)) choice.mode = MODES[0]
 // It could also be smooth but late once.

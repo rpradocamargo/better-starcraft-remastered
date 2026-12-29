@@ -163,5 +163,8 @@
   "autoUpdate": "Automatikus frissítések",
   "autoUpdateHint": "Az új verziók a háttérben töltődnek le, és a menü következő megnyitásakor települnek.",
   "donate": "Adományozás",
-  "donateTip": "Támogasd a fejlesztést PayPal-adománnyal"
+  "donateTip": "Támogasd a fejlesztést PayPal-adománnyal",
+  "introVideos": "Bevezető videók",
+  "introVideosHint": "Lejátssza a StarCraft és a Brood War bevezető videóit, amikor megnyitod a menüt.",
+  "skip": "Kihagyás"
 }

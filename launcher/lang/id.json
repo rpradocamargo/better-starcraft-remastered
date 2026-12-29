@@ -163,5 +163,8 @@
   "autoUpdate": "Pembaruan otomatis",
   "autoUpdateHint": "Versi baru diunduh di latar belakang dan dipasang saat Anda membuka menu berikutnya.",
   "donate": "Donasi",
-  "donateTip": "Dukung pengembangan dengan donasi lewat PayPal"
+  "donateTip": "Dukung pengembangan dengan donasi lewat PayPal",
+  "introVideos": "Video pembuka",
+  "introVideosHint": "Memutar video pembuka StarCraft dan Brood War saat kamu membuka menu.",
+  "skip": "Lewati"
 }

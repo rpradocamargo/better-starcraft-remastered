@@ -163,5 +163,8 @@
   "autoUpdate": "Masasisho ya kiotomatiki",
   "autoUpdateHint": "Matoleo mapya hupakuliwa chinichini na kusakinishwa utakapofungua menyu tena.",
   "donate": "Changia",
-  "donateTip": "Saidia utengenezaji kwa mchango kupitia PayPal"
+  "donateTip": "Saidia utengenezaji kwa mchango kupitia PayPal",
+  "introVideos": "Video za ufunguzi",
+  "introVideosHint": "Hucheza video za ufunguzi za StarCraft na Brood War unapofungua menyu.",
+  "skip": "Ruka"
 }

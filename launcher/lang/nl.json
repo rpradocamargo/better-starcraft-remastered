@@ -163,5 +163,8 @@
   "autoUpdate": "Automatische updates",
   "autoUpdateHint": "Nieuwe versies worden op de achtergrond gedownload en geïnstalleerd als je het menu weer opent.",
   "donate": "Doneren",
-  "donateTip": "Steun de ontwikkeling met een donatie via PayPal"
+  "donateTip": "Steun de ontwikkeling met een donatie via PayPal",
+  "introVideos": "Openingsvideo's",
+  "introVideosHint": "Speelt de openingsvideo's van StarCraft en Brood War af als je het menu opent.",
+  "skip": "Overslaan"
 }

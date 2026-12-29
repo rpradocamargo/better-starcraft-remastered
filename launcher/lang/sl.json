@@ -164,5 +164,8 @@
   "autoUpdate": "Samodejne posodobitve",
   "autoUpdateHint": "Nove različice se prenesejo v ozadju in namestijo, ko naslednjič odprete meni.",
   "donate": "Doniraj",
-  "donateTip": "Podprite razvoj z donacijo prek PayPala"
+  "donateTip": "Podprite razvoj z donacijo prek PayPala",
+  "introVideos": "Uvodni videoposnetki",
+  "introVideosHint": "Predvaja uvodne videoposnetke StarCrafta in Brood War, ko odprete meni.",
+  "skip": "Preskoči"
 }

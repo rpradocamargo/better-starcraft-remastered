@@ -163,5 +163,8 @@
   "autoUpdate": "自動更新",
   "autoUpdateHint": "新しいバージョンをバックグラウンドでダウンロードし、次にメニューを開いたときにインストールします。",
   "donate": "寄付",
-  "donateTip": "PayPal での寄付で開発を支援する"
+  "donateTip": "PayPal での寄付で開発を支援する",
+  "introVideos": "オープニング映像",
+  "introVideosHint": "メニューを開いたときに、StarCraftとBrood Warのオープニング映像を再生します。",
+  "skip": "スキップ"
 }

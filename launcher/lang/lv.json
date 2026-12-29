@@ -163,5 +163,8 @@
   "autoUpdate": "Automātiski atjauninājumi",
   "autoUpdateHint": "Jaunās versijas tiek lejupielādētas fonā un instalētas, kad nākamreiz atverat izvēlni.",
   "donate": "Ziedot",
-  "donateTip": "Atbalstiet izstrādi ar ziedojumu, izmantojot PayPal"
+  "donateTip": "Atbalstiet izstrādi ar ziedojumu, izmantojot PayPal",
+  "introVideos": "Ievada video",
+  "introVideosHint": "Atverot izvēlni, atskaņo StarCraft un Brood War ievada video.",
+  "skip": "Izlaist"
 }

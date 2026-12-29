@@ -163,5 +163,8 @@
   "autoUpdate": "Awtomatikong pag-update",
   "autoUpdateHint": "Dina-download sa background ang mga bagong bersyon at ini-install sa susunod na pagbukas mo ng menu.",
   "donate": "Mag-donate",
-  "donateTip": "Suportahan ang development sa pamamagitan ng donasyon sa PayPal"
+  "donateTip": "Suportahan ang development sa pamamagitan ng donasyon sa PayPal",
+  "introVideos": "Mga panimulang video",
+  "introVideosHint": "Pinapalabas ang mga panimulang video ng StarCraft at Brood War kapag binuksan mo ang menu.",
+  "skip": "Laktawan"
 }

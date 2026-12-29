@@ -164,5 +164,8 @@
   "autoUpdate": "Automatické aktualizace",
   "autoUpdateHint": "Nové verze se stahují na pozadí a nainstalují se při příštím otevření nabídky.",
   "donate": "Přispět",
-  "donateTip": "Podpořte vývoj příspěvkem přes PayPal"
+  "donateTip": "Podpořte vývoj příspěvkem přes PayPal",
+  "introVideos": "Úvodní videa",
+  "introVideosHint": "Přehraje úvodní videa StarCraftu a Brood War, když otevřete nabídku.",
+  "skip": "Přeskočit"
 }

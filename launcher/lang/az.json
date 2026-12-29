@@ -163,5 +163,8 @@
   "autoUpdate": "Avtomatik yeniləmələr",
   "autoUpdateHint": "Yeni versiyalar arxa fonda endirilir və menyunu növbəti dəfə açanda quraşdırılır.",
   "donate": "İanə et",
-  "donateTip": "Tərtibatı PayPal ianəsi ilə dəstəkləyin"
+  "donateTip": "Tərtibatı PayPal ianəsi ilə dəstəkləyin",
+  "introVideos": "Açılış videoları",
+  "introVideosHint": "Menyunu açanda StarCraft və Brood War-un açılış videolarını göstərir.",
+  "skip": "Keç"
 }

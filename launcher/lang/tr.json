@@ -163,5 +163,8 @@
   "autoUpdate": "Otomatik güncellemeler",
   "autoUpdateHint": "Yeni sürümler arka planda indirilir ve menüyü bir sonraki açışınızda yüklenir.",
   "donate": "Bağış yap",
-  "donateTip": "Geliştirmeyi PayPal bağışıyla destekleyin"
+  "donateTip": "Geliştirmeyi PayPal bağışıyla destekleyin",
+  "introVideos": "Açılış videoları",
+  "introVideosHint": "Menüyü açtığında StarCraft ve Brood War'ın açılış videolarını oynatır.",
+  "skip": "Atla"
 }

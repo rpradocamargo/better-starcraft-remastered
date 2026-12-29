@@ -163,5 +163,8 @@
   "autoUpdate": "Kemas kini automatik",
   "autoUpdateHint": "Versi baharu dimuat turun di latar belakang dan dipasang apabila anda membuka menu lain kali.",
   "donate": "Derma",
-  "donateTip": "Sokong pembangunan dengan derma melalui PayPal"
+  "donateTip": "Sokong pembangunan dengan derma melalui PayPal",
+  "introVideos": "Video pembukaan",
+  "introVideosHint": "Memainkan video pembukaan StarCraft dan Brood War apabila anda membuka menu.",
+  "skip": "Langkau"
 }

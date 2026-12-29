@@ -96,6 +96,8 @@ It is the same mod, with the same file that changes the game, so Mac and Windows
 
 **Test mode.** A window in the match with free resources, quick building, training and upgrades, the whole map and more, to try things out.
 
+**Opening videos.** The menu can play the opening videos of StarCraft and Brood War, from your own copy of the game, each time it opens. Turn it on in *General → Opening videos*, and press *Skip* or Esc to go past one.
+
 Everything can be changed in the menu, which shows the chosen map with its starting places, and *Original gameplay* turns off all but the smooth motion and pictures. The menu is in 59 languages and starts in the one Windows uses.
 
 ## Play online

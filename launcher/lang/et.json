@@ -163,5 +163,8 @@
   "autoUpdate": "Automaatsed uuendused",
   "autoUpdateHint": "Uued versioonid laaditakse alla taustal ja paigaldatakse menüü järgmisel avamisel.",
   "donate": "Anneta",
-  "donateTip": "Toeta arendust PayPali annetusega"
+  "donateTip": "Toeta arendust PayPali annetusega",
+  "introVideos": "Avavideod",
+  "introVideosHint": "Esitab menüü avamisel StarCrafti ja Brood Wari avavideod.",
+  "skip": "Jäta vahele"
 }

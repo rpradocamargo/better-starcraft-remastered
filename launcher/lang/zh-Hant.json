@@ -163,5 +163,8 @@
   "autoUpdate": "自動更新",
   "autoUpdateHint": "新版本會在背景下載，並在您下次開啟選單時安裝。",
   "donate": "贊助",
-  "donateTip": "透過 PayPal 贊助支持開發"
+  "donateTip": "透過 PayPal 贊助支持開發",
+  "introVideos": "開場影片",
+  "introVideosHint": "開啟選單時播放 StarCraft 和 Brood War 的開場影片。",
+  "skip": "跳過"
 }
