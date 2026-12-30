@@ -288,11 +288,13 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
 .play:hover:not(:disabled){background:var(--accent-hover)}
 .play:active:not(:disabled){background:var(--accent-pressed)}
 .play:disabled{background:var(--track);color:var(--muted)}
+.version{margin-top:auto;padding:16px 0 8px;text-align:start;unicode-bidi:plaintext;user-select:text}
 @media (max-width:900px){
   body{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
-  aside{padding:0 12px}.brand,.land,nav hr{display:none}
+  aside{padding:0 12px;flex-direction:row;align-items:center}.brand,.land,nav hr{display:none}
+  .version{margin:0;padding:0 12px}
   footer .ground{display:block}
-  nav{display:flex;overflow:auto}nav .icon,.podium{display:none}
+  nav{display:flex;overflow:auto;flex:1;min-width:0}nav .icon,.podium{display:none}
   aside{padding-top:var(--top)}.bar{position:absolute;inset:0 0 auto}
   main{padding-top:12px}
 }
@@ -342,6 +344,7 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
     <button role="tab" data-tab="general" aria-selected="false"><span class="icon" aria-hidden="true">&#xE713;</span><span data-t="navGeneral"></span></button>
   </nav>
   <div class="land" id="land" hidden><div class="ground"></div><p class="small"><span id="land-terrain"></span><span id="land-size" dir="ltr"></span></p></div>
+  <p class="small version" id="version" dir="ltr"></p>
 </aside>
 <main>
   <header class="bar">
@@ -1251,6 +1254,7 @@ async function playIntro() {
   film.hidden = true
 }
 const setup = await ask('/setup')
+$('version').textContent = `v${setup.version}`
 maps = setup.maps; keys = setup.keys; folder = setup.folder; texts = setup.texts
 look = { language: setup.language, theme: setup.theme }
 campaigns = setup.campaigns

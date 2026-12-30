@@ -714,6 +714,7 @@ const server = http.createServer(async (request, response) => {
       JSON.stringify({
         maps,
         folder,
+        version: installed,
         choices: readJson(CHOICES_FILE),
         keys,
         languages: LANGUAGES,
