@@ -23,6 +23,8 @@
 
 ## Install
 
+**Before you install:** Blizzard's license agreement forbids changing the game without permission, and read literally that includes playing offline. Decide for yourself whether to use this mod, and never use it on Battle.net.
+
 ### Windows
 
 You need Windows 10 or 11 (64-bit) and your own copy of [StarCraft: Remastered](https://starcraft.blizzard.com/).
@@ -43,18 +45,21 @@ You need a Mac with Apple silicon, macOS 27 or later, and your own StarCraft: Re
 
 1. Download **`Better-StarCraft-Remastered.dmg`** from the [latest release](../../releases/latest), open it and drag the app to *Applications*. Or use [Homebrew](https://brew.sh): `brew install --cask rpradocamargo/tap/better-starcraft-remastered`.
 2. Open the app. macOS stops it the first time, because it isn't notarized by Apple. Go to *System Settings → Privacy & Security*, press *Open Anyway* next to its name, and open it again.
-3. The first start takes about a minute. Then the menu opens, the same as on Windows, and **Play** starts the match. Battle.net doesn't have to be open.
+3. Stay connected to the internet: the first start downloads 73 MB from Blizzard. It takes about a minute, or longer on a slow connection. Then the menu opens, the same as on Windows, and **Play** starts the match. If the menu can't find StarCraft, choose the folder it is installed in.
+4. For HD graphics, press **Set up** at the top of the menu. The app downloads Battle.net from Blizzard, installs it and opens it. Sign in there with the account that owns Remastered. StarCraft then opens once without the mod and closes by itself, so don't click in it. HD stays on for 15 days. If it fails, press the button again, also in *Video → HD graphics*. You type your password in Battle.net's own window. We can't promise that Blizzard accepts this.
 
-It is the same mod, with the same file that changes the game, so Mac and Windows players meet on the ladder and in online matches. The app runs the Windows version of StarCraft with [Mach9](https://github.com/athei/mach9), a Wine for Apple silicon that it brings along. It puts that version together in `~/.sc-smooth-motion` from your own StarCraft, and downloads the Windows programs that are missing (73 MB) from Blizzard's servers. Your installed StarCraft is not changed.
+It is the same mod, with the same file that changes the game, so Mac and Windows players meet on the ladder and in online matches. The app runs the Windows version of StarCraft with [Mach9](https://github.com/athei/mach9), a Wine for Apple silicon that it brings along. It puts that version together in `~/.sc-smooth-motion` from your own StarCraft, and downloads the Windows programs that are missing from Blizzard's servers. Your installed StarCraft is not changed.
 
-- It needs 3 GB of free space: the app, its Wine and the Windows programs. If StarCraft is on another disk, or on one that isn't APFS, it needs 6 GB more for a copy of the game's data.
-- **Graphics are the original ones, in 4:3.** StarCraft unlocks HD graphics and the wide view with what Battle.net saved on the computer, and what it saved for the Mac's own StarCraft doesn't count for the Windows version.
+- Keep 5 GB free: for the app and what it prepares, for Battle.net if you do step 4, and for updates. If StarCraft is on another disk, or on one that isn't APFS, it needs 6 GB more for a copy of the game's data.
+- **Without step 4 the graphics are the original ones, in 4:3.** StarCraft unlocks HD graphics and the wide view with what Battle.net saved on the computer, and what it saved for the Mac's own StarCraft doesn't count for the Windows version.
+- **HD has to be renewed every 15 days.** The menu says so five days before, and *Renew* does it. *Video → HD graphics* shows the date. The app closes the Battle.net it installed once HD is on. If the Mac's own Battle.net is open, close it yourself before you play.
+- F1 to F12 work without Fn while StarCraft is in front, and the Command keys also work as Ctrl. Both can be turned off in *Controls*.
 - If macOS asks whether the app may find devices on your local network, that is for online matches.
-- **Updating** works as on Windows. **Uninstalling:** move the app to the Trash, and delete `~/.sc-smooth-motion`. What macOS keeps for the menu's window is in folders named `io.github.rpradocamargo.better-starcraft-remastered` in `~/Library`.
+- **Updating** works as on Windows. **Uninstalling:** move the app to the Trash. Then choose *Go → Go to Folder* in Finder, type `~/.sc-smooth-motion`, press Return and move that folder to the Trash. That also removes your settings, your campaign progress and the Battle.net the app installed. Your own StarCraft stays. What macOS keeps for the menu's window is in folders named `io.github.rpradocamargo.better-starcraft-remastered` in `~/Library`.
 
 ## What it does
 
-**Smooth motion.** StarCraft moves units about 24 times a second, scrolls 64 times a second and changes the picture of the gas about 12 times a second. The mod draws every frame part of the way between those steps. Game speed and rules stay the same. It follows your monitor, or a limit you choose.
+**Smooth motion.** StarCraft moves units about 24 times a second, scrolls 64 times a second and changes the picture of the gas about 12 times a second. The mod draws every frame part of the way between those steps. Game speed and rules stay the same. It follows your monitor, or a limit you choose. Units are shown without delay, so one that stops or turns can go slightly too far for a moment. *Gameplay → Unit movement → Original* brings back StarCraft's original steps.
 
 **Smooth pictures.** Units, gas, storms, burning and bleeding buildings get pictures in between the ones StarCraft has, made on your computer from the game's own. Units turn through every angle, flying units hover evenly, and unit portraits, progress bars and the alerts on the minimap move every frame.
 
@@ -74,7 +79,7 @@ It is the same mod, with the same file that changes the game, so Mac and Windows
 
 **A panel with everything.** The middle of the console is one black panel for all three races. It shows all that is selected, what each building makes, and your control groups. Bases show their workers against the ideal number.
 
-**Faster response.** Orders arrive after about 2 of the game's steps instead of 4 to 6, and units turn faster. This goes for every player in the match.
+**Faster response.** Orders arrive after about 2 of the game's steps instead of 4 to 6, and units turn faster. This goes for every player in the match. *Gameplay → Unit movement → Original* turns this off, together with the shorter ways and the movement on every frame. Online matches and the ladder need it on, and *Original gameplay* off.
 
 **Hold a key to repeat it.** Hold a unit's key to fill the queue of one building or of many, or to turn larvae into units as minerals come in. Hold M or A to move or attack where the cursor is.
 
@@ -96,7 +101,9 @@ It is the same mod, with the same file that changes the game, so Mac and Windows
 
 **Test mode.** A window in the match with free resources, quick building, training and upgrades, the whole map and more, to try things out.
 
-Everything can be changed in the menu, which shows the chosen map with its starting places, and *Original gameplay* turns off all but the smooth motion and pictures. The menu is in 59 languages and starts in the one Windows uses.
+**Opening videos.** The menu can play the opening videos of StarCraft and Brood War, from your own copy of the game, each time it opens. Turn it on in *General → Opening videos*, and press *Skip* or Esc to go past one.
+
+Everything can be changed in the menu, which shows the chosen map with its starting places, and *Original gameplay* turns off the changes to controls and rules. Smooth motion and pictures stay on, and orders still arrive sooner. The menu is in 59 languages and starts in your computer's, if it has it.
 
 ## Play online
 
@@ -118,11 +125,13 @@ There is nothing to set up in a router.
 
 For **2v2, 3v3 or 4v4** the host chooses it under *Teams*. Players and computers are listed by team, and everyone can change sides. Teams can be uneven, and one player can set up a match with computers on both sides.
 
-Up to eight people can play. Everyone needs the same version of the mod and of StarCraft. The match runs through the host's PC, which on the ladder is that of the player who waited longest, so the host's connection counts most, and the match ends for the others if the host turns the PC off. If Windows asks whether `link.exe` may use the network, it works with either answer in most homes; allowing it makes a direct connection likelier.
+Up to eight people can play. Everyone needs the same version of the mod and of StarCraft: players with 1.8.0 can't play with players who have 1.9.0. The Mac app of a new version comes some minutes after the Windows one. The match runs through the host's PC, which on the ladder is that of the player who waited longest, so the host's connection counts most, and the match ends for the others if the host turns the PC off. If Windows asks whether `link.exe` may use the network, it works with either answer in most homes; allowing it makes a direct connection likelier.
 
-Online, StarCraft's own rules apply to everyone. Selection without a limit, queued orders, your keys, the panel and smooth motion still work. Units in a queue without supply, paying when you order, faster turning, shorter ways, seeing flyers over cliffs and test mode are only for matches against the computer.
+Online, units also turn faster, take shorter ways and step aside for those of the same player, the same for everyone in the match. Otherwise StarCraft's own rules apply. Selection without a limit, queued orders, your keys, the panel and smooth motion still work. Only matches against the computer have units in a queue without supply, upgrades in a queue, paying when you order, seeing flyers over cliffs, Consume by the unit's cost, pauses without a limit, starting the same match again, and test mode.
 
-The players' PCs connect to each other, so players can find out each other's internet address. That goes for players found for you too.
+Fast movement online is new in 1.9.0. It has been played between a Mac and a PC, but not yet with more than two people. A slow computer can make the match stutter for everyone.
+
+The players' PCs connect to each other, so players can find out each other's internet address. That goes for players found for you too. On the ladder, everyone with the mod can see your name, league, rating, wins and losses. Choose a name that isn't your own if you don't want to be recognized. More is in the [privacy policy](PRIVACY.md).
 
 ## Campaign
 
@@ -137,7 +146,7 @@ Missions start without the briefings and films between them, and can't be saved 
 - Made for StarCraft: Remastered 1.23.10 (build 13515). An update to the game can break the mod until it is updated too.
 - Pictures in between are worked out from two drawings. Where those differ a lot, such as a mutalisk folding its wings, a frame can look soft or change quickly.
 - The first time a unit moves in a way that is new to your computer, it takes a moment until it is smooth. After that it is remembered.
-- Replays saved with the changed gameplay don't play back correctly in unmodified StarCraft.
+- Replays saved with the changed gameplay don't play back correctly in unmodified StarCraft. That goes for all online matches, and for those against the computer unless *Original gameplay* is on.
 - During a match, the labels of the mod's own windows are in English.
 
 ## Measured

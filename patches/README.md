@@ -24,7 +24,7 @@ Where things are, in `game/src/bw_scr`:
 | `counters.rs`, `draw_overlay/tweaks_hud.rs` | The console's black panel, the time, actions a minute and control groups |
 | `offline_tweaks/self_test.rs` | Matches that play themselves to test all of this, in debug builds |
 
-Changes to the rules run only when a match has nobody else in it and isn't a replay. Please keep that limit: with other people they would put the players' games out of step. With others, only what turns into StarCraft's own commands is on.
+Changes to the rules run only when a match has nobody else in it and isn't a replay. Please keep that limit: with other people they would put the players' games out of step. With others, only what turns into StarCraft's own commands is on, and one change to the rules: fast turning, shorter ways and stepping aside. Those give the same result on every player's computer. A way depends only on what was asked, is used exactly 8 steps later, and what movement remembers is saved and restored with the rollback snapshots.
 
 ## The relay for online matches
 

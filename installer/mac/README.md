@@ -8,6 +8,7 @@
 - `launcher/mac.mjs` prepares the game once in `~/.sc-smooth-motion`: a copy of the installed StarCraft's data, the Windows programs from Blizzard's servers, and a folder for Wine.
 - A match is `launcher/play.mjs` with the Windows Node.js, in Wine. `shieldbattery_64.dll` is the file of the Windows installer. Don't build another one for the Mac: the launchers compare it, and players with different ones can't meet.
 - The programs for online matches are built for the Mac.
+- `launcher/battlenet.mjs` unlocks HD: it installs Battle.net in the same Wine folder, waits until the player has signed in, lets Battle.net start StarCraft once and closes both. What that leaves counts for 15 days.
 
 ## Things that took a while to find
 

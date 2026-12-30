@@ -73,6 +73,12 @@ main{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;min-width:0;mi
 .caption button:active{background:var(--fill)}
 .caption #close:hover{background:#c42b1c;color:#fff}
 .caption #close:active{background:#c42b1ce0;color:#ffffffb0}
+/* The opening videos, over all but the window's buttons. */
+#film{position:fixed;inset:0;z-index:10;background:#000;color:#fff}
+#film video{display:block;width:100%;height:100%}
+#skip{position:absolute;inset-inline-end:24px;bottom:24px;background:#000000b3;border-color:#ffffff40}
+#skip:hover{background:#333333e6}
+:root:has(#film:not([hidden])) .caption{position:relative;z-index:11;color:#fff}
 .away .caption button:not(:hover),.away .brand{color:var(--muted)}
 section{min-height:0;overflow:auto;padding:0 24px 24px;padding-inline-end:12px;scrollbar-gutter:stable;grid-row:3;animation:arrive .2s cubic-bezier(.1,.9,.2,1)}
 @keyframes arrive{from{opacity:0;transform:translateY(8px)}}
@@ -356,6 +362,13 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
     <button class="round" id="update-later" data-label="close"><span class="icon" aria-hidden="true">&#xE711;</span></button>
     <progress id="update-done" max="1" data-label="updateNow"></progress>
   </div>
+  <div class="update" id="hd-note" hidden>
+    <span class="icon" aria-hidden="true">&#xE7F4;</span><p id="hd-text" role="status"></p>
+    <button class="quiet" id="hd-stop" data-t="stopFinding"></button>
+    <button class="quiet" data-hd></button>
+    <button class="round" id="hd-later" data-label="close"><span class="icon" aria-hidden="true">&#xE711;</span></button>
+    <progress id="hd-done" max="1" data-label="hd"></progress>
+  </div>
 
   <section id="match" class="match">
     <div class="card maps" id="choose">
@@ -447,15 +460,16 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
       <select id="hotkeys"><option value="classic" data-t="classic"></option><option value="sc2">StarCraft II</option></select></div>
     <div class="row apart"><div class="about"><label for="scroll" data-t="scrollSpeed"></label><button type="button" class="tip" data-tip="scrollSpeedHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div>
       <div class="slide"><output id="scroll-now" for="scroll"></output><input type="range" id="scroll" min="25" max="300" step="5"></div></div>
+    <div class="row" data-mac hidden><label for="functionKeys" data-t="functionKeys"></label><input type="checkbox" role="switch" id="functionKeys"></div>
+    <div class="row" data-mac hidden><label for="commandIsCtrl" data-t="commandIsCtrl"></label><input type="checkbox" role="switch" id="commandIsCtrl"></div>
     <details><summary><span data-t="howTo"></span><span class="icon" aria-hidden="true">&#xE70D;</span></summary><div class="tips" id="tips"></div></details>
   </div></section>
 
   <section id="video" hidden><div class="rows">
+    <div class="row" data-mac hidden><div class="about"><p data-t="hd"></p><button type="button" class="tip" data-tip="hdHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div><span class="small" id="hd-until"></span><button class="quiet" data-hd></button></div>
     <div class="row"><label for="fps" data-t="frameRate"></label>
       <select id="fps"><option value="display" data-t="fpsDisplay"></option><option value="vrr" data-t="fpsVrr"></option><option value="unlimited" data-t="unlimited"></option><option value="240">240 FPS</option><option value="144">144 FPS</option><option value="120">120 FPS</option><option value="60">60 FPS</option></select></div>
     <div class="row"><label for="windowed" data-t="windowed"></label><input type="checkbox" role="switch" id="windowed"></div>
-    <div class="row apart"><div class="about"><label for="motion" data-t="motion"></label><button type="button" class="tip" data-tip="motionHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div>
-      <select id="motion"><option value="smooth" data-t="motionSmooth"></option><option value="low-latency" data-t="motionLow"></option><option value="off" data-t="original"></option></select></div>
     <div class="row"><div class="about"><label for="animation" data-t="animation"></label><button type="button" class="tip" data-tip="animationHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div><input type="checkbox" role="switch" id="animation"></div>
     <div class="row apart"><div class="about"><label for="zoom" data-t="camera"></label><button type="button" class="tip" data-tip="cameraHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div>
       <select id="zoom"><option value="1"></option><option value="0.85"></option><option value="0.75"></option><option value="0.65"></option><option value="0.5"></option></select></div>
@@ -463,17 +477,19 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
 
   <section id="rules" hidden><div class="rows">
     <div class="row"><div class="about"><label for="originalGameplay" data-t="originalGameplay"></label><button type="button" class="tip" data-tip="originalGameplayHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div><input type="checkbox" role="switch" id="originalGameplay"></div>
-    <div class="row apart"><div class="about"><label for="response" data-t="response"></label><button type="button" class="tip" data-tip="responseHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div>
-      <select id="response"><option value="fast" data-t="responseFast"></option><option value="original" data-t="original"></option></select></div>
+    <div class="row apart"><div class="about"><label for="motion" data-t="motion"></label><button type="button" class="tip" data-tip="responseHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div>
+      <select id="motion"><option value="low-latency" data-t="responseFast"></option><option value="off" data-t="original"></option></select></div>
     <div class="row"><label for="consume" data-t="consume"></label>
       <select id="consume"><option value="scaled" data-t="consumeScaled"></option><option value="original" data-t="consumeOriginal"></option></select></div>
     <div class="row"><label for="warnings" data-t="warnings"></label>
       <select id="warnings"><option value="all" data-t="warningsAll"></option><option value="text" data-t="warningsText"></option><option value="none" data-t="warningsNone"></option></select></div>
+    <p class="note small" id="online-lock" role="status" hidden></p>
   </div></section>
 
   <section id="general" hidden><div class="rows">
     <div class="row"><label for="language" data-t="language"></label><select id="language"></select></div>
     <div class="row"><p>StarCraft: Remastered</p><div class="place"><span class="small" id="folder" dir="ltr"></span><button class="quiet" data-folder data-t="chooseFolder"></button></div></div>
+    <div class="row"><div class="about"><label for="intro" data-t="introVideos"></label><button type="button" class="tip" data-tip="introVideosHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div><input type="checkbox" role="switch" id="intro"></div>
     <div class="row" id="auto-row" hidden><div class="about"><label for="autoUpdate" data-t="autoUpdate"></label><button type="button" class="tip" data-tip="autoUpdateHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div><input type="checkbox" role="switch" id="autoUpdate"></div>
   </div></section>
 
@@ -487,6 +503,7 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
   </footer>
 </main>
 <div id="bubble" role="tooltip" hidden></div>
+<div id="film" hidden><video></video><button class="quiet" id="skip" data-t="skip"></button></div>
 <script type="module">
 const token = new URLSearchParams(location.search).get('t')
 const $ = id => document.getElementById(id)
@@ -509,22 +526,25 @@ const icon = (name, of = 'race') => {
 }
 const RACES = { t: 'terran', z: 'zerg', p: 'protoss', r: 'random' }
 const TIPS = ['tipBox', 'tipDouble', 'tipGroup', 'tipQueue', 'tipRally', 'tipAuto', 'tipZoom', 'tipSkip', 'tipPause']
-const PICKS = ['fps', 'motion', 'zoom', 'response', 'warnings', 'consume', 'hotkeys']
-const SWITCHES = ['animation', 'windowed', 'originalGameplay', 'debug']
+const PICKS = ['fps', 'motion', 'zoom', 'warnings', 'consume', 'hotkeys']
+const SWITCHES = ['animation', 'windowed', 'originalGameplay', 'debug', 'commandIsCtrl', 'functionKeys']
 // What original gameplay turns off.
-const TWEAKS = ['response', 'warnings', 'consume', 'hotkeys', 'zoom', 'scroll', 'debug']
+const TWEAKS = ['motion', 'warnings', 'consume', 'hotkeys', 'zoom', 'scroll', 'debug']
 
 let maps = [], keys = {}, texts = {}, folder, playing = false, canPlayOnline = false, finding, outcome
 // What went wrong and what was last said about the keys: the name of a text and what goes into it.
 let error, keyNote, keyFor
 let look = { language: 'en', theme: 'dark' }
 let update, updateError, later
+// Only on a Mac: until when the HD graphics are unlocked, and what goes on with them.
+let hd, renewLater
 // The ladder of each kind of match, once it was asked for: `failed` if it can't be reached.
 const MODES = ['1v1', '2v2', '3v3'], boards = {}
 let room, ready = false, preparing, won = [], unlocked = [], campaigns = [], tale, mission, copied = false
-let choice = { name: '', map: 'BroodWar\\(2)Astral Balance.scm', race: 'r', opponents: ['r'], watch: false, motion: 'smooth',
+let choice = { name: '', map: 'BroodWar\\(2)Astral Balance.scm', race: 'r', opponents: ['r'], watch: false, motion: 'low-latency',
   fps: 'display', animation: true, consume: 'scaled', hotkeys: 'classic', warnings: 'text', zoom: '0.75', scroll: 100,
-  response: 'fast', debug: false, windowed: false, originalGameplay: false,
+  debug: false, windowed: false, originalGameplay: false,
+  commandIsCtrl: true, functionKeys: true, hdLater: false,
   mode: '1v1', teamCode: '' }
 
 // What the list of maps is narrowed down to: nothing chosen is everything.
@@ -550,6 +570,9 @@ const least = () => (choice.watch ? 2 : 1)
 const tab = () => document.querySelector('[data-tab][aria-selected=true]').dataset.tab
 // In a room, the page to set up a match shows the room's match instead.
 const isOpen = () => !!room && room.state !== 'closed'
+// What has to be changed before a match with others: everyone in it has the same rules.
+const inTheWay = () => [choice.motion === 'off' && 'motion', choice.originalGameplay && 'originalGameplay'].filter(Boolean)
+const lockedText = () => (inTheWay().length ? ['onlineChange', { settings: new Intl.ListFormat(look.language).format(inTheWay().map(x => t(x))) }] : undefined)
 const inRoom = () => tab() === 'online' && isOpen() && !room.ranked
 const inRanked = () => tab() === 'ladder' && isOpen() && room.ranked
 const isFinding = () => !!finding && !isOpen() && tab() === 'ladder'
@@ -654,8 +677,32 @@ function drawUpdate() {
   $('update-done').hidden = !busy
   $('update-done').value = update.done
 }
+// On a Mac: the HD graphics, which Battle.net unlocks for some days at a time.
+function drawHd() {
+  if (!hd) return
+  const busy = !!hd.doing
+  const day = hd.until && new Intl.DateTimeFormat(look.language, { dateStyle: 'long' }).format(hd.until)
+  const ending = hd.until && hd.until - Date.now() < 5 * 864e5
+  const text = busy ? t(hd.doing) : hd.error ? t('hdFailed', { error: hd.error }) : ending ? `${t('hd')}: ${t('hdUntil', { date: day })}` : t('hdHint')
+  $('hd-note').hidden = !busy && !hd.error && (!folder || isOpen() || !!finding || (hd.until ? !ending || renewLater : choice.hdLater))
+  if ($('hd-text').textContent !== text) $('hd-text').textContent = text
+  $('hd-text').classList.toggle('bad', !busy && !!hd.error)
+  $('hd-stop').hidden = !busy
+  $('hd-stop').disabled = !!hd.stopping
+  $('hd-later').hidden = busy
+  $('hd-done').hidden = !busy
+  if (hd.done === undefined) $('hd-done').removeAttribute('value')
+  else $('hd-done').value = hd.done
+  $('hd-until').textContent = hd.until ? t('hdUntil', { date: day }) : ''
+  for (const x of all('[data-hd]')) {
+    x.textContent = t(hd.until ? 'hdRenew' : 'hdSetUp')
+    x.disabled = busy || playing || !!preparing || !folder || isOpen() || !!finding
+    if (x.closest('.update')) x.hidden = busy
+  }
+}
 function draw() {
   drawUpdate()
+  drawHd()
   document.documentElement.dataset.theme = look.theme
   $('theme').checked = look.theme === 'dark'
   const [at, shared] = [tab(), inRoom()]
@@ -703,10 +750,15 @@ function draw() {
   drawScroll()
   for (const id of SWITCHES) $(id).checked = choice[id]
   for (const x of [...TWEAKS.map($), ...all('.key')]) {
-    x.disabled = choice.originalGameplay
-    x.closest('.row,.test').title = x.disabled ? `${t('originalGameplay')}: ${t('originalGameplayHint')}` : ''
+    x.disabled = choice.originalGameplay || (x.id === 'motion' && (isOpen() || !!finding))
+    x.closest('.row,.test').title = choice.originalGameplay ? `${t('originalGameplay')}: ${t('originalGameplayHint')}` : ''
   }
   $('debug').checked &&= !choice.originalGameplay
+  $('originalGameplay').disabled = isOpen() || !!finding
+  const locked = lockedText()
+  $('online-lock').hidden = !locked
+  $('online-lock').textContent = locked ? t(...locked) : ''
+  for (const x of all('#join input, #join button')) x.disabled = !!locked
   for (const x of all('.key')) x.textContent = x.classList.contains('wait') ? t('pressKey') : keys[x.dataset.key]
   for (const x of all('.key-note')) {
     const key = x.nextElementSibling
@@ -717,7 +769,7 @@ function draw() {
   $('folder').textContent = $('folder').title = folder ?? ''
   const count = choice.opponents.length
   const against = count === 1 ? t(RACES[choice.opponents[0]]) : plural('nComputers', count)
-  const problem = error ?? (room?.error && at === (room.ranked ? 'ladder' : 'online') ? [room.error.text, room.error] : folder ? undefined : ['folderMissing'])
+  const problem = error ?? (room?.error && at === (room.ranked ? 'ladder' : 'online') ? [room.error.text, room.error] : !folder ? ['folderMissing'] : ['online', 'ladder'].includes(at) ? locked : undefined)
   const chosen = campaigns.flatMap(x => x.missions).find(([id]) => id === mission)
   const { name = '', status = '', label, off } = {
     ladder: ladderStatus(),
@@ -741,7 +793,7 @@ function draw() {
   $('play').hidden = !folder || !label
   $('play').lastElementChild.textContent = playing ? t('inMatch') : label ?? ''
   $('play-icon').hidden = at === 'ladder' || (at === 'online' && !shared)
-  $('play').disabled = playing || !!preparing || !!off
+  $('play').disabled = playing || !!hd?.doing || !!preparing || !!off || (['online', 'ladder'].includes(at) && !!locked)
 }
 // The chosen map from above, with where players start, and the minerals and geysers.
 let ground
@@ -993,6 +1045,7 @@ $('theme').onchange = () => {
   draw()
   tellColor()
 }
+$('intro').onchange = () => ask('/look', { intro: $('intro').checked })
 $('language').onchange = async e => {
   look.language = e.target.value
   texts = (await ask('/look', { language: look.language })).texts
@@ -1067,6 +1120,20 @@ $('update-now').onclick = () => askUpdate('install')
 $('autoUpdate').onchange = () => ask('/update', { do: 'auto', on: $('autoUpdate').checked })
 $('update-news').onclick = () => askUpdate('read')
 $('update-later').onclick = () => { later = update.version; drawUpdate() }
+const askHd = async what => {
+  const answer = await ask('/hd', { do: what }).catch(() => ({ error: 'lostMenu' }))
+  await watchGame()
+  if (answer.error) error = [answer.error]
+  draw()
+}
+for (const x of all('[data-hd]')) x.onclick = () => askHd('start')
+$('hd-stop').onclick = () => askHd('stop')
+$('hd-later').onclick = () => {
+  if (hd.error) hd.error = undefined
+  else if (hd.until) renewLater = true
+  else choice.hdLater = true
+  draw()
+}
 let last
 async function watchGame() {
   // Now and then, for what others have played.
@@ -1079,7 +1146,7 @@ async function watchGame() {
   if (state.playing !== playing || state.preparing || preparing || notFound) error = state.ended && [state.ended.text, state.ended]
   const more = state.won.length !== won.length || state.ready !== ready
   const settled = outcome?.waiting && !state.outcome?.waiting
-  ;({ playing, room, finding, ready, preparing, won, open: unlocked, outcome, update, updateError } = state)
+  ;({ playing, room, finding, ready, preparing, won, open: unlocked, outcome, update, updateError, hd } = state)
   if (settled) loadBoard()
   // On to the next mission after a win.
   if (more && tale) pickTale(tale)
@@ -1148,7 +1215,7 @@ if (frame) {
   addEventListener('pointermove', e => { document.documentElement.style.cursor = edge(e) ? 'ns-resize' : '' })
   addEventListener('pointerdown', e => {
     if (e.button || !e.isPrimary) return
-    const held = e.target.closest('.bar,.brand') && !e.target.closest('button,select,input,label,a')
+    const held = e.target.closest('.bar,.brand,#film') && !e.target.closest('button,select,input,label,a')
     if (edge(e) || held) {
       e.preventDefault()
       document.activeElement?.blur()
@@ -1156,6 +1223,32 @@ if (frame) {
     }
   })
   frame.postMessage('ready')
+}
+// StarCraft's opening videos, one after the other. Once for each time the menu is opened.
+async function playIntro() {
+  const film = $('film'), video = film.querySelector('video')
+  let next
+  const onKey = e => {
+    if (e.ctrlKey || e.altKey || e.metaKey) return
+    e.preventDefault()
+    e.stopPropagation()
+    if (['Escape', 'Enter', ' '].includes(e.key) && !e.repeat) next()
+  }
+  sessionStorage.intro = 'seen'
+  film.hidden = false
+  addEventListener('keydown', onKey, true)
+  for (const n of [0, 1]) {
+    await new Promise(resolve => {
+      next = video.onended = video.onerror = $('skip').onclick = resolve
+      video.src = `/intro.webm?n=${n}&t=${token}`
+      // Where a page may not start with sound, it starts without.
+      video.play().catch(e => { if (e.name === 'NotAllowedError') { video.muted = true; video.play().catch(() => {}) } })
+    })
+  }
+  removeEventListener('keydown', onKey, true)
+  video.removeAttribute('src')
+  video.load()
+  film.hidden = true
 }
 const setup = await ask('/setup')
 maps = setup.maps; keys = setup.keys; folder = setup.folder; texts = setup.texts
@@ -1166,8 +1259,13 @@ for (const x of ['ladder', 'online']) document.querySelector(`[data-tab=${x}]`).
 // The Store has a setting of its own for this.
 $('auto-row').hidden = setup.autoUpdate === undefined
 $('autoUpdate').checked = !!setup.autoUpdate
+for (const x of all('[data-mac]')) x.hidden = !setup.mac
+$('intro').checked = setup.intro
+if (setup.intro && !sessionStorage.intro) playIntro()
 Object.assign(choice, setup.choices)
 if (!MODES.includes(choice.mode)) choice.mode = MODES[0]
+// It could also be smooth but late once.
+if (choice.motion !== 'off') choice.motion = 'low-latency'
 // It was one of three words once.
 choice.animation = ![false, 'off'].includes(choice.animation)
 if (!map()) choice.map = maps[0]?.file

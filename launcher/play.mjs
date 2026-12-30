@@ -16,7 +16,9 @@ import { terrainOf } from './maps.mjs'
 const { launch, terminate, waitForExit } = stimpack
 
 const HELP = `node play.mjs [options]
-  --motion smooth|low-latency|off   how units move between steps (smooth)
+  --motion low-latency|off          how units move between StarCraft's steps: on every frame and
+                                    without delay, or not at all, as in StarCraft (low-latency).
+                                    smooth, which shows them a step late, still works too
   --fps display|vrr|unlimited|<n>   frames to draw: matched to the display, for a variable refresh
                                     display, as many as possible, or a fixed limit (display)
   --animation on|off                draw the pictures in between of units and effects, and the light
@@ -31,7 +33,8 @@ const HELP = `node play.mjs [options]
                                     StarCraft's own view, less shows more (0.75)
   --scroll <n>                      how fast the mouse scrolls at the edges of the screen, 25 to 300
                                     percent of what StarCraft itself does (100)
-  --response fast|original          how fast units turn when sent somewhere, every player's (fast)
+  --response fast|original          how soon units obey, turn and find their way, every player's:
+                                    always fast in an online match (fast)
   --debug                           a window in the match with tools to try things out
   --original-gameplay               play with StarCraft's own selection limit, keys and Consume
   --race t|z|p|r                    your race (r)
@@ -55,7 +58,7 @@ const { values: opt } = parseArgs({
   // A batch file's %* pasted into a command prompt arrives as it is.
   args: process.argv.slice(2).filter(x => x !== '%*'),
   options: {
-    motion: { type: 'string', default: 'smooth' },
+    motion: { type: 'string', default: 'low-latency' },
     fps: { type: 'string', default: 'display' },
     animation: { type: 'string', default: 'on' },
     consume: { type: 'string', default: 'scaled' },
@@ -178,6 +181,16 @@ try {
   console.warn(`Using default game settings (${err.message})`)
 }
 for (const key of PRIVATE) delete game[key]
+// The graphics, by what the module and StarCraft call them, and how they are for who never chose.
+const GRAPHICS = {
+  hdGraphicsOn: ['HDPreferences', true],
+  realTimeLightingOn: ['RealtimeLightingEnabled', true],
+  environmentEffectsOn: ['ShowFoliage', true],
+  smoothUnitTurningOn: ['UseHDRotation', true],
+  shadowStackingOn: ['ShadowStacking', true],
+  unitPortraits: ['UnitPortraits', 2],
+}
+for (const [key, value] of Object.values(GRAPHICS)) game[key] ??= value
 game.ShowFPS = true
 game.FPSLimitEnabled = fixedFps !== undefined
 game.FPSLimit = fixedFps ?? 1000
@@ -242,7 +255,7 @@ const scr = {
   showBonusSkins: game.skinsEnabled ?? true,
   displayMode: game.WindowMode ?? 1,
   vsyncOn: game.VSync ?? 0,
-  hdGraphicsOn: game.HDPreferences ?? true,
+  ...Object.fromEntries(Object.entries(GRAPHICS).map(([name, [key]]) => [name, game[key]])),
   showFps: true,
   fpsLimitOn: game.FPSLimitEnabled,
   fpsLimit: game.FPSLimit,
@@ -290,7 +303,7 @@ server.on('connection', (ws, request) => {
   command('setupGame', setup)
 })
 
-process.env.SB_SMOOTH_MOTION = opt.motion
+process.env.SB_SMOOTH_MOTION = session && opt.motion === 'off' ? 'low-latency' : opt.motion
 process.env.SB_SMOOTH_ANIMATION = opt.animation
 process.env.SB_OFFLINE_TWEAKS = opt['original-gameplay'] && !session ? '0' : '1'
 process.env.SB_CONSUME = opt.consume
@@ -306,7 +319,8 @@ process.env.SB_HIDE_DEBUG_UI ??= '1'
 process.env.SB_WARNINGS = opt.warnings
 process.env.SB_ZOOM = opt.zoom
 process.env.SB_SCROLL_SPEED = opt.scroll
-process.env.SB_RESPONSE = opt.response
+// All players' games have to work out the very same thing.
+process.env.SB_RESPONSE = session ? 'fast' : opt.response
 process.env.SB_SHOW_APM = showsApm ? '1' : '0'
 process.env.SB_SHOW_CLOCK = showsClock ? '1' : '0'
 process.env.SB_DEBUG_MODE = opt.debug ? '1' : '0'

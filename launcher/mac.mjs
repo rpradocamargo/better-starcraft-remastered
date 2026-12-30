@@ -16,10 +16,10 @@ import { ROOT, SETTINGS_FILE, readJson } from './folder.mjs'
 import { openStorage, unpackFile } from './terrain.mjs'
 
 const APP = path.dirname(import.meta.dirname)
-const WINE = path.join(APP, 'wine')
+export const WINE = path.join(APP, 'wine')
 export const ICONS = path.join(WINE, 'share', 'wine', 'fonts', 'uno-fluentui-assets.ttf')
-const GAME = path.join(ROOT, 'game')
-const PREFIX = path.join(ROOT, 'wine')
+export const GAME = path.join(ROOT, 'game')
+export const PREFIX = path.join(ROOT, 'wine')
 // Written last, so what is only half done is done again. Says what it was made from.
 const MADE = '.made-from'
 const madeFrom = folder => {
@@ -65,7 +65,7 @@ function readInstall(list) {
   })
 }
 // The 64-bit game with what it loads. Of the languages of its browser, one is enough.
-const isWanted = ({ name, tags }) => tags.includes('Windows') && !tags.includes('OSX') &&
+const isPlayed = ({ name, tags }) => tags.includes('Windows') && !tags.includes('OSX') &&
   (/enUS\.Local\.dll$/.test(name) || (name.startsWith('x86_64/') && (!/cef\/locales/.test(name) || name.includes('en-US'))))
 
 /** Runs `work` for each of `list`, a few at a time. */
@@ -77,7 +77,7 @@ async function each(list, work) {
 }
 
 /** Gets the Windows programs of this very build from Blizzard, and checks each of them. */
-async function getPrograms(storage, to, progress) {
+export async function getPrograms(storage, to, progress, isWanted = isPlayed) {
   const { info } = storage
   const servers = info('CDN Servers').split(' ').filter(x => x.startsWith('https://')).map(x => new URL(x).origin)
   const get = async (key, range) => {
@@ -96,9 +96,9 @@ async function getPrograms(storage, to, progress) {
     }
     throw new Error(`Blizzard's server didn't send StarCraft's Windows files (${last}).`)
   }
-  const wanted = readInstall(storage.readStored(storage.setting('install')[1])).filter(isWanted)
-    .map(x => ({ ...x, stored: storage.stored.get(x.key) }))
-  if (!wanted.some(x => x.name === 'x86_64/StarCraft.exe')) throw new Error('This StarCraft has no list of its Windows files.')
+  const all = readInstall(storage.readStored(storage.setting('install')[1]))
+  if (!all.some(x => x.name === 'x86_64/StarCraft.exe')) throw new Error('This StarCraft has no list of its Windows files.')
+  const wanted = all.filter(isWanted).map(x => ({ ...x, stored: storage.stored.get(x.key) }))
 
   // Many files are in one archive. Its index says where: pages of 170 entries.
   const places = new Map()
@@ -205,8 +205,8 @@ export function x64View(file) {
   return out
 }
 
-const windowsPath = x => `Z:${x.replaceAll('/', '\\')}`
-const wineEnv = () => ({
+export const windowsPath = x => `Z:${x.replaceAll('/', '\\')}`
+export const wineEnv = () => ({
   ...process.env,
   WINEPREFIX: PREFIX,
   WINEDEBUG: '-all',
@@ -214,7 +214,7 @@ const wineEnv = () => ({
   WINEDLLOVERRIDES: 'winemenubuilder.exe,mscoree,mshtml=',
   MVK_CONFIG_LOG_LEVEL: '0',
 })
-const wine = (program, args) =>
+export const wine = (program, args) =>
   promisify(execFile)(path.join(WINE, 'bin', program), args, { env: wineEnv(), maxBuffer: 2 ** 26, timeout: 180000 })
 
 const BLIZZARD = path.join(os.homedir(), 'Library', 'Application Support', 'Blizzard')
@@ -227,17 +227,44 @@ const REGISTRY = `REGEDIT4
 "RightOptionIsAlt"="y"
 `
 
-/** Wine's own Windows folder. It holds nothing of the player's, so a new Wine gets a new one. */
+const KEYS = commandIsCtrl => `REGEDIT4
+
+[HKEY_CURRENT_USER\\Software\\Wine\\Mac Driver]
+"LeftCommandIsCtrl"="${commandIsCtrl ? 'y' : 'n'}"
+"RightCommandIsCtrl"="${commandIsCtrl ? 'y' : 'n'}"
+`
+async function setRegistry(text) {
+  const file = path.join(PREFIX, 'mac.reg')
+  fs.writeFileSync(file, text)
+  await wine('wine', ['regedit', '/S', windowsPath(file)])
+}
+/** Whether the Command keys are Ctrl, for the programs that are started after this. The Control keys always are. */
+async function useCommandAsCtrl(on) {
+  const file = path.join(PREFIX, '.command-is-ctrl')
+  if (fs.existsSync(file) && fs.readFileSync(file, 'utf8') === String(on)) return
+  await setRegistry(KEYS(on))
+  fs.writeFileSync(file, String(on))
+}
+
+/**
+ * Wine's own Windows folder. A new Wine brings it up to date. It is only made anew if that fails, as
+ * StarCraft keeps in it that the player has signed in.
+ */
 async function preparePrefix() {
   const from = String(fs.statSync(path.join(WINE, 'share', 'wine', 'wine.inf')).mtimeMs)
   if (madeFrom(PREFIX) === from) return
-  if (fs.existsSync(PREFIX)) await wine('wineserver', ['-k']).catch(() => {})
-  fs.rmSync(PREFIX, { recursive: true, force: true })
-  fs.mkdirSync(PREFIX, { recursive: true })
-  await wine('wine', ['wineboot', '-i'])
-  const file = path.join(PREFIX, 'mac.reg')
-  fs.writeFileSync(file, REGISTRY)
-  await wine('wine', ['regedit', '/S', windowsPath(file)])
+  const update = async () => {
+    if (madeFrom(PREFIX) === undefined) return false
+    await wine('wineserver', ['-k']).catch(() => {})
+    return wine('wine', ['wineboot', '-u']).then(() => true, () => false)
+  }
+  if (!(await update())) {
+    if (fs.existsSync(PREFIX)) await wine('wineserver', ['-k']).catch(() => {})
+    fs.rmSync(PREFIX, { recursive: true, force: true })
+    fs.mkdirSync(PREFIX, { recursive: true })
+    await wine('wine', ['wineboot', '-i'])
+  }
+  await setRegistry(REGISTRY)
   await wine('wineserver', ['-w'])
   // Wine links Documents and the like to the Mac's. StarCraft only needs its own folder, the one it
   // has on a Mac, so that settings and replays are the same in both.
@@ -249,13 +276,14 @@ async function preparePrefix() {
       if (x.isSymbolicLink()) fs.rmSync(path.join(users, user, x.name))
     }
     fs.mkdirSync(path.join(users, user, 'Documents'), { recursive: true })
-    fs.symlinkSync(path.join(BLIZZARD, 'StarCraft'), path.join(users, user, 'Documents', 'StarCraft'))
+    const own = path.join(users, user, 'Documents', 'StarCraft')
+    if (!fs.existsSync(own)) fs.symlinkSync(path.join(BLIZZARD, 'StarCraft'), own)
   }
   fs.writeFileSync(path.join(PREFIX, MADE), from)
 }
 
 /** Wine puts its own file back whenever it renews its folder, so this is looked at before each match. */
-function showX64View() {
+export function showX64View() {
   const wanted = x64View(fs.readFileSync(path.join(WINE, 'lib', 'wine', 'aarch64-windows', 'ntdll.dll')))
   const file = path.join(PREFIX, 'drive_c', 'windows', 'system32', 'ntdll.dll')
   if (fs.existsSync(file) && fs.readFileSync(file).equals(wanted)) return
@@ -280,8 +308,17 @@ export async function prepare(installed, progress, failed) {
   return GAME
 }
 
-/** Starts play.mjs, with the Windows Node.js, as it has to start a Windows program. */
-export function startPlay(args, env) {
+/** Runs a script with the Windows Node.js, as it has to start a Windows program. */
+export function startWindows(args, env, commandIsCtrl) {
+  const match = Object.assign(new EventEmitter(), { stdout: new PassThrough(), stderr: new PassThrough() })
+  useCommandAsCtrl(commandIsCtrl).then(() => startIn(match, args, env)).catch(err => {
+    match.emit('error', err)
+    match.emit('close', 1)
+  })
+  return match
+}
+function startIn(match, args, env) {
+  const { stdout, stderr } = match
   showX64View()
   const own = x => (path.isAbsolute(x) ? windowsPath(x) : x)
   // Under Wine that Node.js can write to files, and not to what this one would give it to write to.
@@ -300,7 +337,6 @@ export function startPlay(args, env) {
     },
   })
   written.forEach(x => fs.closeSync(x))
-  const [stdout, stderr] = files.map(() => new PassThrough())
   const read = files.map(x => ({ file: fs.openSync(x, 'r'), at: 0 }))
   const part = Buffer.alloc(65536)
   const look = () => [stdout, stderr].forEach((out, i) => {
@@ -309,7 +345,6 @@ export function startPlay(args, env) {
     }
   })
   const timer = setInterval(look, 200)
-  const match = Object.assign(new EventEmitter(), { stdout, stderr })
   child.on('error', err => match.emit('error', err))
   child.on('close', async code => {
     clearInterval(timer)
@@ -320,7 +355,6 @@ export function startPlay(args, env) {
     await Promise.all([stdout, stderr].map(x => finished(x).catch(() => {})))
     match.emit('close', code)
   })
-  return match
 }
 
 /** Whether any StarCraft is open: the Mac's own, or one of a match. */

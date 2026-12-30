@@ -4262,7 +4262,7 @@ index e0c0835..68ebd7b 100644
      pub user_id: SbUserId,
      pub division: MatchmakingDivision,
 diff --git a/game/src/bw_scr.rs b/game/src/bw_scr.rs
-index c3b0f8d..81573fc 100644
+index c3b0f8d..c906ba8 100644
 --- a/game/src/bw_scr.rs
 +++ b/game/src/bw_scr.rs
 @@ -69,11 +69,13 @@ pub mod scr;
@@ -4361,7 +4361,47 @@ index c3b0f8d..81573fc 100644
      /// The span of this frame's draw commands that are the software cursor's, which goes to the
      /// backbuffer as well and must be stepped past the same way.
      software_cursor_draw_commands: (AtomicU32, AtomicU32),
-@@ -2569,6 +2608,24 @@ impl BwScr {
+@@ -2350,6 +2389,39 @@ impl BwScr {
+     /// Makes crash dumps carry the units the local and client selections (arrays of 12 unit
+     /// pointers) hold at the crash, which a crash that depends on what is selected needs to be
+     /// understood. Both arrays are globals, so registering again only refreshes the same entries.
++    /// Whether what is drawn is a match, and not one of the game's own menus, which only the local
++    /// network has. Keeps up with the matches that begin and end there.
++    unsafe fn draws_match(&self) -> bool {
++        if !crate::lan::is_on() {
++            return true;
++        }
++        const PLAYING: u8 = 3;
++        let plays = unsafe { self.game_state.resolve() } == PLAYING
++            // The game's own replay interface is there too.
++            && unsafe { self.is_replay.resolve() } == 0
++            && self.first_game_logic_frame_done.load(Ordering::Relaxed);
++        if self.game_started.swap(plays, Ordering::AcqRel) != plays {
++            info!(
++                "Local network: a match {}",
++                if plays { "began" } else { "ended" }
++            );
++            if !plays {
++                // Or else the next one would seem to run while it still loads.
++                self.first_game_logic_frame_done
++                    .store(false, Ordering::Relaxed);
++            }
++        }
++        plays
++    }
++
++    /// Forgets the last match as the game loads the next. Only the local network has more than one
++    /// without the program starting anew.
++    fn forget_last_match(&self) {
++        self.game_started.store(false, Ordering::Release);
++        self.reset_state_for_game_init();
++        self.offline_tweaks.forget_match();
++    }
++
+     pub fn register_crash_dump_selection_tables(&self) {
+         const SELECTION_UNITS: usize = 12;
+         let unit_len = mem::size_of::<bw::Unit>();
+@@ -2569,6 +2641,24 @@ impl BwScr {
          }
      }
  
@@ -4386,7 +4426,7 @@ index c3b0f8d..81573fc 100644
      unsafe fn center_screen(&self, pos: &bw::Point) {
          unsafe {
              let width = self.game_screen_width_bwpx.resolve();
-@@ -4310,6 +4367,12 @@ impl BwScr {
+@@ -4310,6 +4400,12 @@ impl BwScr {
              // Pauses are counted per person rather than per side: in a shared-control game the
              // players on one side each have their own.
              let local = self.local_unique_player_id.resolve() as usize;
@@ -4399,7 +4439,7 @@ index c3b0f8d..81573fc 100644
              let left = *(**game).pauses_remaining.get(local)?;
              (left > 0).then_some(PauseControl::Pause { left: Some(left) })
          }
-@@ -4537,6 +4600,303 @@ impl BwScr {
+@@ -4537,6 +4633,303 @@ impl BwScr {
          }
      }
  
@@ -4703,12 +4743,13 @@ index c3b0f8d..81573fc 100644
      pub(crate) unsafe fn rollback_set_next_game_step_tick(&self, value: u32) {
          unsafe {
              if let Some(tick) = &self.next_game_step_tick {
-@@ -5770,6 +6130,15 @@ impl bw::Bw for BwScr {
+@@ -5770,6 +6163,16 @@ impl bw::Bw for BwScr {
              {
                  return None;
              }
 +            if crate::countdown::on_window_message(msg, wparam, lparam)
 +                || (!self.game_started.load(Ordering::Acquire)
++                    && !crate::lan::is_on()
 +                    && crate::countdown::is_own_key(msg, wparam))
 +            {
 +                return Some(0);
@@ -4719,7 +4760,7 @@ index c3b0f8d..81573fc 100644
              let mut render_state = match self.render_state.lock() {
                  Some(s) => s,
                  None => {
-@@ -5783,9 +6152,13 @@ impl bw::Bw for BwScr {
+@@ -5783,9 +6186,13 @@ impl bw::Bw for BwScr {
                  }
              };
              let first_dialog = self.resolve_first_dialog();
@@ -4735,7 +4776,34 @@ index c3b0f8d..81573fc 100644
          }
      }
  
-@@ -6736,6 +7109,15 @@ mod hooks {
+@@ -6052,7 +6459,8 @@ fn create_file_hook(
+             // But, to be future-proof (paranoid) against it possibly being refactored,
+             // accept any file ending with .rep and check for magic bytes when at CloseHandle
+             // hook.
+-            if creation_disposition == CREATE_ALWAYS {
++            // The game's own matches on the local network have nothing to add.
++            if creation_disposition == CREATE_ALWAYS && !crate::lan::is_on() {
+                 let ext = Some(()).and_then(|()| filename.get(filename.len().checked_sub(4)?..));
+                 if let Some(ext) = ext {
+                     is_replay = ascii_compare_u16_u8_casei(ext, b".rep");
+@@ -6113,6 +6521,7 @@ fn create_file_hook(
+                     }
+                 } else if check_filename(filename, b"cookie.bin")
+                     && !offline_cookie::is_inspecting()
++                    && !crate::lan::is_on()
+                 {
+                     needs_time_hook = true;
+                     debug!(
+@@ -6363,7 +6772,7 @@ fn copy_file_hook(
+     orig: unsafe extern "C" fn(*const u16, *const u16, u32) -> u32,
+ ) -> u32 {
+     unsafe {
+-        if src_name.is_null() || dest_name.is_null() {
++        if src_name.is_null() || dest_name.is_null() || crate::lan::is_on() {
+             return orig(src_name, dest_name, fail_if_exist);
+         }
+         let compare = b"lastreplay.rep";
+@@ -6736,6 +7145,15 @@ mod hooks {
          !0 => NetFormatTurnRate(*mut scr::NetFormatTurnRateResult, bool) ->
              *mut scr::NetFormatTurnRateResult;
          !0 => UpdateGameScreenSize(f32);
@@ -4751,7 +4819,7 @@ index c3b0f8d..81573fc 100644
          // The default middle-mouse-down/up UI event handlers. Each takes the event and returns a
          // value the dispatcher ignores. Down is hooked to swap in the custom-sensitivity grab pan
          // callback after the original installs the built-in one; up to restore the cursor position.
-@@ -6855,6 +7237,18 @@ mod hooks {
+@@ -6855,6 +7273,18 @@ mod hooks {
      // The game's per-frame update of its building placement preview. cdecl, no arguments.
      whack_hooks!(0, // cdecl
          !0 => UpdateBuildingPlacementPreview();
@@ -4770,7 +4838,7 @@ index c3b0f8d..81573fc 100644
      );
  
      // The rest of what the client-only sprite pool hooks, each taking its one argument in ecx on
-@@ -6914,6 +7308,19 @@ mod hooks {
+@@ -6914,6 +7344,19 @@ mod hooks {
          !0 => Renderer_Render(*mut scr::Renderer, *mut scr::DrawCommands, u32, u32) -> u32;
          // Ignores `this`; SC:R's Prism renderer keeps its swap chain in globals.
          !0 => Renderer_SwapBuffers(*mut scr::Renderer) -> usize;
@@ -4790,7 +4858,7 @@ index c3b0f8d..81573fc 100644
          !0 => Renderer_CreateShader(
              *mut scr::Renderer,
              *mut scr::Shader,
-@@ -7012,6 +7419,39 @@ unsafe fn step_game_logic_hook(
+@@ -7012,6 +7455,39 @@ unsafe fn step_game_logic_hook(
      bw: &'static BwScr,
      param: usize, // Always 0, nonzero would affect replay playback somehow
      orig: unsafe extern "C" fn(usize) -> usize,
@@ -4830,14 +4898,18 @@ index c3b0f8d..81573fc 100644
  ) -> usize {
      if !bw.first_game_logic_frame_done.load(Ordering::Relaxed) {
          bw.first_game_logic_frame_done
-@@ -7028,6 +7468,7 @@ unsafe fn step_game_logic_hook(
+@@ -7028,7 +7504,10 @@ unsafe fn step_game_logic_hook(
              #[cfg(debug_assertions)]
              bw.apply_replay_speed_from_env();
          } else {
+-            bw.record_replay_notice();
 +            bw.start_view_on_a_base();
-             bw.record_replay_notice();
++            if !crate::lan::is_on() {
++                bw.record_replay_notice();
++            }
          }
      }
+     // Observer / replay UI in SC:R has a bug with toggling player visions:
 diff --git a/game/src/bw_scr/campaign.rs b/game/src/bw_scr/campaign.rs
 new file mode 100644
 index 0000000..0115559
@@ -5562,10 +5634,21 @@ index 0000000..fea7414
 +    }
 +}
 diff --git a/game/src/bw_scr/dialog_hook.rs b/game/src/bw_scr/dialog_hook.rs
-index 9a7f657..00114fc 100644
+index 9a7f657..a4c94b4 100644
 --- a/game/src/bw_scr/dialog_hook.rs
 +++ b/game/src/bw_scr/dialog_hook.rs
-@@ -273,14 +273,20 @@ static LAST_PAUSE_PRESS: Mutex<Option<(bool, Instant)>> = Mutex::new(None);
+@@ -77,6 +77,10 @@ const NEW_EVENT_HANDLER: EventHandler = EventHandler::new();
+ /// Which replacement a dialog spawning under this name gets, or `None` when BW's own dialog should
+ /// run untouched.
+ fn replacement_at_spawn(name: &str) -> Option<NativeDialog> {
++    // The game's own do everything there, also in its menus and with players it knows nothing of.
++    if crate::lan::is_on() {
++        return None;
++    }
+     let dialog = native_dialogs::replacement_for(name)?;
+     match dialog {
+         // BW's native waiting-for-players dialog is replaced only where the egui disconnect surface
+@@ -273,14 +277,20 @@ static LAST_PAUSE_PRESS: Mutex<Option<(bool, Instant)>> = Mutex::new(None);
  /// The command takes a round trip of turns to run, and until it has, the game still offers what it
  /// offered before. A second press for the same thing in that time would send a second command, and
  /// spend another of the player's pauses, so it is left out.
@@ -5588,7 +5671,7 @@ index 9a7f657..00114fc 100644
      }
      let mut last_press = LAST_PAUSE_PRESS.lock();
      if let Some((last_paused, at)) = *last_press
-@@ -288,20 +294,22 @@ pub fn set_paused(first_dialog: Option<Dialog>, paused: bool, offered: Option<Pa
+@@ -288,20 +298,22 @@ pub fn set_paused(first_dialog: Option<Dialog>, paused: bool, offered: Option<Pa
          && at.elapsed() < PAUSE_PRESS_SETTLE
      {
          debug!("Not pressing the game menu's pause button: the last press has yet to land");
@@ -5614,7 +5697,29 @@ index 9a7f657..00114fc 100644
  }
  
  /// Opens the game's menu the way its own key does, by pressing the console's menu button: the menu
-@@ -846,9 +854,7 @@ unsafe extern "C" fn minimap_event_handler(
+@@ -507,7 +519,9 @@ pub unsafe fn spawn_dialog_hook(
+             inited.set_orig(event_handler);
+             inited.func() as usize
+         } else if name == native_dialogs::VICTORY_DIALOG_NAME {
+-            send_game_results();
++            if !crate::lan::is_on() {
++                send_game_results();
++            }
+             // Victory decides the game for everyone, so the session can end and any further play is
+             // local-only. Defeat is deliberately not handled the same way: a loss doesn't end the
+             // game for the other players, so the defeated client stays a normal networked
+@@ -518,7 +532,9 @@ pub unsafe fn spawn_dialog_hook(
+                 None => event_handler,
+             }
+         } else if name == native_dialogs::DEFEAT_DIALOG_NAME {
+-            send_game_results();
++            if !crate::lan::is_on() {
++                send_game_results();
++            }
+             match replacement_at_spawn(name) {
+                 Some(replaced) => replace_at_spawn(raw, replaced, event_handler),
+                 None => event_handler,
+@@ -846,9 +862,7 @@ unsafe extern "C" fn minimap_event_handler(
              // game's own init does.
              bw.restore_minimap_settings();
              bw.hide_new_minimap_if_hidden(Control::new(ctrl).dialog());
@@ -5625,7 +5730,7 @@ index 9a7f657..00114fc 100644
              // A watcher's minimap gets the overlay's own header in place of the two buttons SC:R
              // keeps above it, so those stay hidden for a watcher. The game shows and hides them on
              // timers of its own, so hiding them once is not enough: their handlers are hooked to
-@@ -876,47 +882,45 @@ unsafe extern "C" fn minimap_event_handler(
+@@ -876,47 +890,45 @@ unsafe extern "C" fn minimap_event_handler(
      }
  }
  
@@ -5691,7 +5796,7 @@ index 9a7f657..00114fc 100644
      ctrl: *mut bw::Control,
      x: i32,
      y: i32,
-@@ -924,16 +928,21 @@ unsafe extern "C" fn draw_minimap_without_camera_outlines(
+@@ -924,16 +936,21 @@ unsafe extern "C" fn draw_minimap_without_camera_outlines(
      area: *const bw::Rect,
  ) {
      unsafe {
@@ -98877,10 +98982,10 @@ index 0000000..942766b
 +}
 diff --git a/game/src/bw_scr/offline_tweaks.rs b/game/src/bw_scr/offline_tweaks.rs
 new file mode 100644
-index 0000000..21a4e62
+index 0000000..0cb6af2
 --- /dev/null
 +++ b/game/src/bw_scr/offline_tweaks.rs
-@@ -0,0 +1,2333 @@
+@@ -0,0 +1,2360 @@
 +//! Changes to how StarCraft plays, for matches against the computer on this PC alone: selections
 +//! and control groups of any size, keys that select every idle worker or the whole army, and a
 +//! Consume that gives a Defiler energy by what the eaten unit is worth. Several buildings can be
@@ -99058,6 +99163,9 @@ index 0000000..21a4e62
 +    /// The selection is being changed by this module.
 +    selecting: AtomicBool,
 +    in_step: AtomicBool,
++    /// The same for a step of the game proper in a match with others.
++    in_shared_step: AtomicBool,
++    kept_movement: Mutex<movement::Kept>,
 +    /// Whether this step has yet to show the flyers over high ground, which the game hides again in
 +    /// every one before its units act.
 +    flyers_unseen: AtomicBool,
@@ -99244,6 +99352,8 @@ index 0000000..21a4e62
 +            sending: AtomicBool::new(false),
 +            selecting: AtomicBool::new(false),
 +            in_step: AtomicBool::new(false),
++            in_shared_step: AtomicBool::new(false),
++            kept_movement: Mutex::default(),
 +            flyers_unseen: AtomicBool::new(false),
 +            keys: Mutex::new(Vec::new()),
 +            added_texts: AtomicU16::new(0),
@@ -99272,6 +99382,14 @@ index 0000000..21a4e62
 +
 +    pub fn is_wanted(&self) -> bool {
 +        self.wanted
++    }
++
++    /// Lets go of the units and orders of a match that is over.
++    pub fn forget_match(&self) {
++        *self.state.lock() = State {
++            debug: debug_tools::from_env(),
++            ..State::default()
++        };
 +    }
 +
 +    /// Where the view goes instead when the game scrolls it from one place to another, if the player
@@ -99598,7 +99716,8 @@ index 0000000..21a4e62
 +    /// Whether what the tweaks do may change the match itself, and not just what the player tells
 +    /// their units. In a match with others every PC has to work out the very same thing.
 +    pub(super) fn has_own_rules(&self) -> bool {
-+        crate::netcode_v2::with_turn_state(|x| x.is_local_only()).unwrap_or(true)
++        !crate::lan::is_on()
++            && crate::netcode_v2::with_turn_state(|x| x.is_local_only()).unwrap_or(true)
 +    }
 +
 +    /// The local player, if they play in a match the tweaks are wanted in.
@@ -100888,9 +101007,18 @@ index 0000000..21a4e62
 +                return result;
 +            }
 +            self.note_consuming_defilers();
-+            self.guide_units(self.tweaked_player());
++            // Alone in what was a match with others, that goes on in the steps themselves.
++            let shared = self.shares_movement();
++            if !shared {
++                self.guide_units(movement::Guided {
++                    players: self.tweaked_player().map_or(0, |x| 1 << x),
++                    shared: false,
++                });
++            }
 +            self.hold_firmly();
-+            self.attack_sooner();
++            if !shared {
++                self.attack_sooner();
++            }
 +            let tweaks = &self.offline_tweaks;
 +            tweaks.in_step.store(true, Ordering::Relaxed);
 +            tweaks.flyers_unseen.store(true, Ordering::Relaxed);
@@ -100901,7 +101029,9 @@ index 0000000..21a4e62
 +                self.resume_training(player, paused);
 +            }
 +            tweaks.in_step.store(false, Ordering::Relaxed);
-+            self.face_the_way();
++            if !shared {
++                self.face_the_way();
++            }
 +            self.see_flyers();
 +            self.scale_consume();
 +            if self.tweaked_player().is_some() {
@@ -100923,7 +101053,9 @@ index 0000000..21a4e62
 +                    self.run_mission_test();
 +                }
 +            }
-+            self.quicken_units();
++            if !shared {
++                self.quicken_units();
++            }
 +            result
 +        }
 +    }
@@ -103505,10 +103637,10 @@ index 0000000..77cd4c1
 +}
 diff --git a/game/src/bw_scr/offline_tweaks/gaps.rs b/game/src/bw_scr/offline_tweaks/gaps.rs
 new file mode 100644
-index 0000000..ce1e3e0
+index 0000000..2563782
 --- /dev/null
 +++ b/game/src/bw_scr/offline_tweaks/gaps.rs
-@@ -0,0 +1,176 @@
+@@ -0,0 +1,180 @@
 +//! Gaps between a player's own buildings that are there to be seen, but that the game finds too
 +//! narrow for a worker by a few pixels, as between Sunken Colonies whose corners touch. A worker gets
 +//! through them, and what is not on the side of whoever put them up doesn't.
@@ -103536,7 +103668,7 @@ index 0000000..ce1e3e0
 +const NARROWEST: i32 = 14;
 +const WIDE: i32 = 25;
 +/// How far around a gap a worker is as good as in it: half of one, and a little.
-+const AROUND: i32 = 14;
++pub(super) const AROUND: i32 = 14;
 +/// How much further away it already is smaller, so that it always is by the time it gets there.
 +const EARLY: i32 = 4;
 +
@@ -103647,8 +103779,12 @@ index 0000000..ce1e3e0
 +            if found.is_null() || (*found).is_null() {
 +                return found;
 +            }
-+            let is_in_gap = self.offline_tweaks.in_step.load(Ordering::Relaxed)
-+                && self.has_own_rules()
++            let tweaks = &self.offline_tweaks;
++            let guided = match self.shares_movement() {
++                true => tweaks.in_shared_step.load(Ordering::Relaxed),
++                false => tweaks.in_step.load(Ordering::Relaxed) && self.has_own_rules(),
++            };
++            let is_in_gap = guided
 +                && Unit::from_ptr(unit).is_some_and(|x| {
 +                    let state = &mut self.offline_tweaks.state.lock();
 +                    x.id().is_worker() && state.movement.is_in_gap(x, AROUND + EARLY)
@@ -104597,10 +104733,10 @@ index 0000000..03a0cca
 +}
 diff --git a/game/src/bw_scr/offline_tweaks/movement.rs b/game/src/bw_scr/offline_tweaks/movement.rs
 new file mode 100644
-index 0000000..44d381b
+index 0000000..c9800e4
 --- /dev/null
 +++ b/game/src/bw_scr/offline_tweaks/movement.rs
-@@ -0,0 +1,1279 @@
+@@ -0,0 +1,1611 @@
 +//! Ground units that go straight where nothing is in the way, and make room for each other.
 +//!
 +//! The game finds its way from region to region of the map, through a point of each, so a unit turns
@@ -104609,12 +104745,13 @@ index 0000000..44d381b
 +//! aside, where the game has the other one walk around it or stop.
 +
 +use std::sync::Arc;
++use std::sync::atomic::Ordering;
 +
 +use bw_dat::{OrderId, Unit, UnitId, order, unit};
 +
 +use super::gaps::{Gaps, NOBODY, Owned, Walker, find_gaps, is_near, steps};
 +use super::plans::is_gathering;
-+use super::routes::{Finder, Request, Route};
++use super::routes::{Finder, Job, Request, Route};
 +use crate::bw::{self, Bw};
 +use crate::bw_scr::selection::SelectedUnit;
 +use crate::bw_scr::{BwScr, game};
@@ -104639,7 +104776,7 @@ index 0000000..44d381b
 +pub(super) type Point = (i32, i32);
 +
 +/// How far something reaches from its middle, as units.dat has it.
-+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 +pub(super) struct Size {
 +    pub left: i32,
 +    pub top: i32,
@@ -104698,7 +104835,9 @@ index 0000000..44d381b
 +}
 +
 +pub(super) fn distance(a: Point, b: Point) -> f32 {
-+    ((a.0 - b.0) as f32).hypot((a.1 - b.1) as f32)
++    // Not with `hypot`, which everyone's computer would have to work out the same way.
++    let (x, y) = ((a.0 - b.0) as f32, (a.1 - b.1) as f32);
++    (x * x + y * y).sqrt()
 +}
 +
 +/// How large the parts of a map are for each of which is known what stands on it.
@@ -104822,6 +104961,7 @@ index 0000000..44d381b
 +}
 +
 +/// A unit that is left to the game for a while, or the last place it was seen to go straight from.
++#[derive(Clone)]
 +struct Straight {
 +    unit: *mut bw::Unit,
 +    at: Point,
@@ -104839,22 +104979,58 @@ index 0000000..44d381b
 +    /// Whose those are, and which players are allied with which, to know who gets through where.
 +    owners: (Vec<u8>, [u8; PLAYERS]),
 +    gaps: [Gaps; PLAYERS],
++    finder: Option<Finder>,
++    frame: u32,
++    /// What is remembered from one step to the next.
++    memory: Memory,
++}
++
++/// What a step depends on besides what is in the game itself. In a match with others it goes back
++/// along with the game when steps are simulated again.
++#[derive(Clone, Default)]
++pub(super) struct Memory {
++    /// Whose units step aside in a match with others. Those who leave it stay among them, as that may
++    /// not be known everywhere on the same step.
++    players: Option<u8>,
 +    /// The workers that were made small for a gap in the last step.
 +    squeezed: Vec<*mut bw::Unit>,
-+    finder: Option<Finder>,
 +    routes: Vec<Followed>,
 +    /// The units that wait for others to be out of their way, and since when.
 +    waiting: Vec<(*mut bw::Unit, u32)>,
-+    frame: u32,
 +    straight: Vec<Straight>,
 +    /// The units that were told to step aside.
 +    aside: Vec<Aside>,
 +    /// Where the player's units went last, for those that are still there.
 +    sent: Vec<(SelectedUnit, Point)>,
++    /// What ways are looked for around in a match with others, and since when.
++    known_buildings: Arc<Vec<[i32; 4]>>,
++    known_gaps: [Gaps; PLAYERS],
++    known_since: Option<u32>,
++    /// The kinds of ways that were asked for since then: for what size of unit, and to where.
++    asked_for: Vec<(Size, Point)>,
++}
++
++// Only ever used by the game's thread.
++unsafe impl Send for Memory {}
++
++/// For whom ways are worked out.
++#[derive(Clone, Copy)]
++pub(super) struct Guided {
++    /// The players whose units step aside for each other, a bit for each.
++    pub players: u8,
++    /// Whether every PC in the match does the same. Then nothing may depend on how fast one is.
++    pub shared: bool,
++}
++
++impl Guided {
++    fn has(&self, player: u8) -> bool {
++        player < PLAYERS as u8 && self.players & (1 << player) != 0
++    }
 +}
 +
 +/// A unit that steps aside. It goes through others and they through it till it stands on its own
 +/// again, as workers that gather do.
++#[derive(Clone)]
 +struct Aside {
 +    unit: SelectedUnit,
 +    to: Point,
@@ -104862,6 +105038,7 @@ index 0000000..44d381b
 +}
 +
 +/// The way of a unit, once it has one.
++#[derive(Clone)]
 +struct Followed {
 +    unit: usize,
 +    to: Point,
@@ -104869,6 +105046,8 @@ index 0000000..44d381b
 +    asked: u32,
 +    /// Whether an answer has come.
 +    known: bool,
++    /// The way that is looked for, and the frame it is taken on in a match with others.
++    job: Option<(Arc<Job>, u32)>,
 +    points: Vec<Point>,
 +    /// Which of them it goes to, or went past last.
 +    aim: usize,
@@ -104918,6 +105097,19 @@ index 0000000..44d381b
 +
 +fn point(at: bw::Point) -> Point {
 +    (at.x.into(), at.y.into())
++}
++
++/// The sizes of everything that walks.
++fn sizes_on_foot() -> Vec<Size> {
++    let mut sizes: Vec<Size> = Vec::new();
++    for id in (0..unit::NONE.0).map(UnitId) {
++        let size = Size::of(id);
++        let walks = !id.is_building() && !id.is_subunit() && !id.is_air();
++        if walks && size.left + size.right > 0 && !sizes.contains(&size) {
++            sizes.push(size);
++        }
++    }
++    sizes
 +}
 +
 +fn is_idle(order: OrderId) -> bool {
@@ -104975,7 +105167,7 @@ index 0000000..44d381b
 +        /// Of the states units move in: waiting for the way to be free.
 +        const WAITS: u8 = 29;
 +        const LONGEST: u32 = 8;
-+        let before = std::mem::take(&mut self.waiting);
++        let before = std::mem::take(&mut self.memory.waiting);
 +        for unit in units {
 +            unsafe {
 +                if (**unit).movement_state != WAITS || (**unit).path.is_null() {
@@ -104985,40 +105177,60 @@ index 0000000..44d381b
 +                if frame >= since + LONGEST {
 +                    (**unit).movement_state = LOOKS;
 +                } else {
-+                    self.waiting.push((*unit, since));
++                    self.memory.waiting.push((*unit, since));
 +                }
 +            }
 +        }
 +    }
 +
 +    /// Takes in the ways that were found, and drops those of units that don't walk anymore.
-+    fn take_routes(&mut self, walking: &[Unit], frame: u32) {
++    fn take_routes(&mut self, walking: &[Unit], frame: u32, shared: bool) {
 +        const FORGOTTEN: u32 = 240;
-+        while let Some(Route {
-+            unit,
-+            to,
-+            points,
-+            short_of,
-+        }) = self.finder.as_ref().and_then(|x| x.routes.try_recv().ok())
-+        {
-+            if let Some(known) = self.routes.iter_mut().find(|x| x.unit == unit) {
-+                known.to = to;
-+                known.points = points;
-+                known.aim = 0;
-+                known.short_of = short_of;
-+                known.known = true;
-+                #[cfg(debug_assertions)]
-+                debug!(
-+                    "Route to {to:?}: {:?}, short of it {short_of:?}",
-+                    known.points
-+                );
-+            }
++        for known in &mut self.memory.routes {
++            let Some((job, due)) = &known.job else {
++                continue;
++            };
++            let found = match shared {
++                true if frame < *due => None,
++                true => Some(job.wait()),
++                false => job.found(),
++            };
++            let Some(Route { points, short_of }) = found else {
++                continue;
++            };
++            known.to = job.to();
++            known.points = points;
++            known.aim = 0;
++            known.short_of = short_of;
++            known.known = true;
++            known.job = None;
++            #[cfg(debug_assertions)]
++            debug!(
++                "Route to {:?}: {:?}, short of it {short_of:?}",
++                known.to, known.points
++            );
 +        }
 +        if frame.is_multiple_of(24) {
-+            self.routes.retain(|x| {
++            self.memory.routes.retain(|x| {
 +                frame < x.asked + FORGOTTEN || walking.iter().any(|y| **y as usize == x.unit)
 +            });
 +        }
++    }
++
++    /// Takes in what stands on the map for the ways that are looked for. With others only every
++    /// second, as each change has everything worked out again, by a time that nobody may miss.
++    fn note_for_ways(&mut self, frame: u32, shared: bool) {
++        const EVERY: u32 = 24;
++        let memory = &mut self.memory;
++        if shared && memory.known_since.is_some() && !frame.is_multiple_of(EVERY) {
++            return;
++        }
++        if memory.known_since.is_none() || memory.known_buildings != self.buildings {
++            memory.known_buildings = self.buildings.clone();
++        }
++        memory.known_gaps = self.gaps.clone();
++        memory.known_since = Some(frame);
++        memory.asked_for.clear();
 +    }
 +
 +    /// How long the shortest way is there is.
@@ -105055,7 +105267,7 @@ index 0000000..44d381b
 +    /// made small for that stays so until it has room.
 +    pub fn is_in_gap(&mut self, unit: Unit, by: i32) -> bool {
 +        let at = point(unit.position());
-+        let known = self.squeezed.iter().position(|x| *x == *unit);
++        let known = self.memory.squeezed.iter().position(|x| *x == *unit);
 +        let in_gap = is_near(&self.gaps_of(unit), at, by)
 +            || known.is_some() && {
 +                let area = |x: &[i32; 4]| {
@@ -105070,9 +105282,9 @@ index 0000000..44d381b
 +                self.buildings.iter().any(|x| is_inside(&area(x), at))
 +            };
 +        match (known, in_gap) {
-+            (None, true) => self.squeezed.push(*unit),
++            (None, true) => self.memory.squeezed.push(*unit),
 +            (Some(i), false) => {
-+                self.squeezed.swap_remove(i);
++                self.memory.squeezed.swap_remove(i);
 +            }
 +            _ => (),
 +        }
@@ -105106,12 +105318,12 @@ index 0000000..44d381b
 +        &mut self,
 +        unit: Unit,
 +        size: Size,
-+        gaps: &Gaps,
 +        from: Point,
 +        to: Point,
 +        ground: &Arc<Ground>,
 +        frame: u32,
 +        lost: bool,
++        shared: bool,
 +    ) -> Option<&mut Followed> {
 +        /// What a unit goes after can move this far before the way there is another.
 +        const CLOSE: f32 = 40.0;
@@ -105119,45 +105331,172 @@ index 0000000..44d381b
 +        /// least between two.
 +        const KEPT: u32 = 120;
 +        const BETWEEN: u32 = 16;
++        /// How many steps there are for a way to be found in a match with others, and how many kinds
++        /// of ways may be asked for in a second, for that to be enough.
++        const TAKES: u32 = 8;
++        const KINDS: i32 = 12;
++        /// The squares of a map that is 128 tiles wide and high. Others take as much longer as they
++        /// are larger.
++        const USUAL: i32 = 512 * 512;
++        let kinds = (KINDS * USUAL / (ground.width * ground.height)).clamp(4, KINDS);
 +        let key = *unit as usize;
-+        let at = self.routes.iter().position(|x| x.unit == key);
-+        let known = at.map(|x| &self.routes[x]);
++        let at = self.memory.routes.iter().position(|x| x.unit == key);
++        let known = at.map(|x| &self.memory.routes[x]);
 +        let good = known.is_some_and(|x| x.known && distance(x.to, to) < CLOSE);
-+        let asks = known.is_none_or(|x| {
++        let mut asks = known.is_none_or(|x| {
 +            frame >= x.asked + if good && !lost { KEPT } else { BETWEEN } || frame < x.asked
 +        });
-+        if asks && let Some(finder) = &self.finder {
-+            finder.ask(Request {
-+                unit: key,
-+                size,
-+                gaps: gaps.clone(),
-+                from,
-+                to,
-+                ground: ground.clone(),
-+                buildings: self.buildings.clone(),
-+            });
++        let mut job = None;
++        if asks && let Some(finder) = &mut self.finder {
++            let memory = &mut self.memory;
++            let kind = (size, (to.0.div_euclid(128), to.1.div_euclid(128)));
++            let is_new = shared && !memory.asked_for.contains(&kind);
++            if is_new && memory.asked_for.len() >= kinds as usize {
++                // It goes the game's way till it is its turn.
++                asks = false;
++            } else {
++                if is_new {
++                    memory.asked_for.push(kind);
++                }
++                let gaps = match unit.id().is_worker() {
++                    true => memory.known_gaps.get(usize::from(unit.player())),
++                    false => None,
++                };
++                let request = Request {
++                    size,
++                    gaps: gaps.cloned().unwrap_or_default(),
++                    from,
++                    to,
++                    ground: ground.clone(),
++                    buildings: memory.known_buildings.clone(),
++                };
++                job = Some((finder.ask(request), frame + TAKES));
++            }
 +        }
 +        let at = at.unwrap_or_else(|| {
-+            self.routes.push(Followed {
++            self.memory.routes.push(Followed {
 +                unit: key,
 +                to: (i32::MIN / 4, 0),
 +                asked: frame,
 +                known: false,
++                job: None,
 +                points: Vec::new(),
 +                aim: 0,
 +                short_of: None,
 +                around: None,
 +            });
-+            self.routes.len() - 1
++            self.memory.routes.len() - 1
 +        });
 +        if asks {
-+            self.routes[at].asked = frame;
++            self.memory.routes[at].asked = frame;
++            self.memory.routes[at].job = job;
 +        }
-+        good.then(|| &mut self.routes[at])
++        good.then(|| &mut self.memory.routes[at])
++    }
++}
++
++/// The memory as it was at each of the snapshots of the game, the oldest first.
++#[derive(Default)]
++pub(super) struct Kept(std::collections::VecDeque<(u32, Memory)>);
++
++impl Kept {
++    /// Keeps it for the snapshot of `at`, which takes the place of an earlier one.
++    fn keep(&mut self, at: u32, memory: &Memory) {
++        self.0.retain(|x| x.0 != at);
++        let i = self.0.partition_point(|x| x.0 < at);
++        self.0.insert(i, (at, memory.clone()));
++    }
++
++    /// What it was at the snapshot of `at`. Those after it are gone with it.
++    fn restore(&mut self, at: u32) -> Option<Memory> {
++        self.0.retain(|x| x.0 <= at);
++        self.0.back().filter(|x| x.0 == at).map(|x| x.1.clone())
++    }
++
++    fn forget_before(&mut self, at: u32) {
++        self.0.retain(|x| x.0 >= at);
 +    }
 +}
 +
 +impl BwScr {
++    /// Whether the units of a match with others turn and find their ways as they do here. Everyone
++    /// has to work out the very same, so it is done in the steps of the game themselves, as often as
++    /// those are simulated.
++    pub(in crate::bw_scr) fn shares_movement(&self) -> bool {
++        self.offline_tweaks.wanted_online
++            && !crate::lan::is_on()
++            && !crate::game_thread::is_replay()
++            && unsafe { self.is_replay.resolve() } == 0
++    }
++
++    /// Runs a step of the game proper: no waiting for others, and none while the game is paused.
++    pub(in crate::bw_scr) unsafe fn step_with_shared_movement(&self, step: impl FnOnce()) {
++        /// Of what a player is: a human.
++        const HUMAN: u8 = 2;
++        #[cfg(debug_assertions)]
++        let all = super::self_test_online::guides_all();
++        #[cfg(not(debug_assertions))]
++        let all = false;
++        unsafe {
++            if !self.shares_movement() {
++                return step();
++            }
++            let players = self.players();
++            let guided = Guided {
++                players: (0..PLAYERS)
++                    .filter(|&i| (*players.add(i)).player_type == HUMAN || all)
++                    .fold(0, |all, i| all | 1 << i),
++                shared: true,
++            };
++            #[cfg(debug_assertions)]
++            let start = std::time::Instant::now();
++            #[cfg(debug_assertions)]
++            if std::env::var_os("SB_TEST_NO_WAYS").is_none() {
++                self.guide_units(guided);
++            }
++            #[cfg(not(debug_assertions))]
++            self.guide_units(guided);
++            #[cfg(debug_assertions)]
++            let guided = start.elapsed();
++            self.attack_sooner();
++            let in_step = &self.offline_tweaks.in_shared_step;
++            in_step.store(true, Ordering::Relaxed);
++            step();
++            in_step.store(false, Ordering::Relaxed);
++            self.face_the_way();
++            self.quicken_units();
++            #[cfg(debug_assertions)]
++            self.end_shared_test_step(guided, start.elapsed());
++        }
++    }
++
++    /// Along with the snapshot of `at`, which holds what the game knows.
++    pub(crate) fn keep_movement(&self, at: u32) {
++        if self.shares_movement() {
++            let memory = &self.offline_tweaks.state.lock().movement.memory;
++            self.offline_tweaks.kept_movement.lock().keep(at, memory);
++        }
++    }
++
++    pub(crate) fn restore_movement(&self, at: u32) {
++        if !self.shares_movement() {
++            return;
++        }
++        // To see that the tests of matches with others notice it.
++        #[cfg(debug_assertions)]
++        if std::env::var_os("SB_TEST_FORGETFUL").is_some() {
++            return;
++        }
++        match self.offline_tweaks.kept_movement.lock().restore(at) {
++            Some(memory) => self.offline_tweaks.state.lock().movement.memory = memory,
++            None => error!("Nothing is kept of how units moved at {at}; this client will diverge"),
++        }
++    }
++
++    pub(crate) fn forget_movement_before(&self, at: u32) {
++        self.offline_tweaks.kept_movement.lock().forget_before(at);
++    }
++
 +    /// Orders a unit straight away, for steps of the simulation that everyone in the match has.
 +    pub(super) unsafe fn order_now(&self, unit: Unit, order: OrderId, at: Point) {
 +        /// Of a unit's order flags: whatever it does may be cut short for the next order.
@@ -105199,21 +105538,32 @@ index 0000000..44d381b
 +    }
 +
 +    /// Makes units go straight and step aside, before a step.
-+    pub(super) unsafe fn guide_units(&self, player: Option<u8>) {
++    pub(super) unsafe fn guide_units(&self, guided: Guided) {
 +        unsafe {
-+            if !self.offline_tweaks.quick_response {
++            if !self.responds_quickly() {
 +                return;
 +            }
 +            let frame = (*self.game()).frame_count;
 +            let movement = &mut self.offline_tweaks.state.lock().movement;
-+            if movement.ground.is_none() || frame < movement.frame {
++            // With others its memory goes back along with the game.
++            if movement.ground.is_none() || !guided.shared && frame < movement.frame {
++                let ground = Arc::new(self.ground_of_map());
 +                *movement = Movement {
-+                    ground: Some(Arc::new(self.ground_of_map())),
-+                    finder: Some(Finder::new()),
++                    finder: Some(Finder::new(ground.clone(), sizes_on_foot())),
++                    ground: Some(ground),
++                    memory: match guided.shared {
++                        true => std::mem::take(&mut movement.memory),
++                        false => Memory::default(),
++                    },
 +                    ..Default::default()
 +                };
 +            }
 +            movement.frame = frame;
++            let mut guided = guided;
++            if guided.shared {
++                let players = &mut movement.memory.players;
++                guided.players = *players.get_or_insert(guided.players);
++            }
 +            let Some(ground) = movement.ground.take() else {
 +                return;
 +            };
@@ -105236,7 +105586,7 @@ index 0000000..44d381b
 +                        unit,
 +                        size: Size::of(unit.id()),
 +                        at: point(unit.position()),
-+                        yields: Some(unit.player()) == player && can_step_aside(unit),
++                        yields: guided.has(unit.player()) && can_step_aside(unit),
 +                    });
 +                }
 +            }
@@ -105262,14 +105612,15 @@ index 0000000..44d381b
 +            });
 +            movement.note_buildings(buildings, allies);
 +            let on_foot: Vec<Unit> = walking.iter().chain(&gathering).copied().collect();
-+            movement.take_routes(&on_foot, frame);
++            movement.note_for_ways(frame, guided.shared);
++            movement.take_routes(&on_foot, frame, guided.shared);
 +            movement.end_waits(self.active_units(), frame);
 +            for &unit in &on_foot {
-+                self.straighten(unit, &ground, &standing, movement, frame, player);
++                self.straighten(unit, &ground, &standing, movement, frame, guided);
 +            }
-+            if let Some(player) = player {
-+                self.settle_aside(player, &ground, movement, frame);
-+                self.make_room(player, &walking, &ground, &standing, movement);
++            if guided.players != 0 {
++                self.settle_aside(guided, &ground, movement, frame);
++                self.make_room(guided, &walking, &ground, &standing, movement);
 +            }
 +            movement.ground = Some(ground);
 +        }
@@ -105298,7 +105649,7 @@ index 0000000..44d381b
 +        standing: &[Standing],
 +        movement: &mut Movement,
 +        frame: u32,
-+        player: Option<u8>,
++        guided: Guided,
 +    ) {
 +        /// How many steps a unit goes around others before it looks again.
 +        const AROUND_FOR: u32 = 16;
@@ -105311,24 +105662,24 @@ index 0000000..44d381b
 +                return;
 +            }
 +            let at = point(unit.position());
-+            let known = movement.straight.iter().position(|x| x.unit == bw);
++            let known = movement.memory.straight.iter().position(|x| x.unit == bw);
 +            if let Some(i) = known {
-+                let straight = &mut movement.straight[i];
++                let straight = &mut movement.memory.straight[i];
 +                if frame < straight.left_alone_till {
 +                    return;
 +                }
 +                if frame > straight.since + 4 * LEFT_ALONE {
-+                    movement.straight.swap_remove(i);
++                    movement.memory.straight.swap_remove(i);
 +                } else if frame >= straight.since + 6 {
 +                    if distance(straight.at, at) < 6.0 {
-+                        if Some(unit.player()) == player
++                        if guided.has(unit.player())
 +                            && !is_gathering(unit.order())
-+                            && !movement.aside.iter().any(|x| x.unit.unit() == bw)
++                            && !movement.memory.aside.iter().any(|x| x.unit.unit() == bw)
 +                            && self.is_beside_walking(unit)
 +                        {
 +                            // They'd wait for each other, or turn back.
 +                            (*bw).flags |= PASSES;
-+                            movement.aside.push(Aside {
++                            movement.memory.aside.push(Aside {
 +                                unit: SelectedUnit::of(bw),
 +                                to: point((*bw).order_target.pos),
 +                                since: frame,
@@ -105378,19 +105729,35 @@ index 0000000..44d381b
 +                    && crosses(&size.around(&x.size, x.at), at, to)
 +            };
 +            let is_free_of = |to: Point, all: bool| {
-+                let in_the_way: Vec<&Standing> = standing
-+                    .iter()
-+                    .filter(|x| (all || x.is_wall()) && is_in_the_way(x, to))
-+                    .collect();
-+                ground.is_line_free(&size, at, to)
-+                    && (in_the_way.is_empty()
-+                        || !gaps.is_empty()
-+                            && steps(at, to, 4).all(|(a, b)| {
-+                                let size = walker.size_at(b);
-+                                in_the_way
-+                                    .iter()
-+                                    .all(|x| !crosses(&size.around(&x.size, x.at), a, b))
-+                            }))
++                // The ground first, as there may be hundreds of units.
++                if !ground.is_line_free(&size, at, to) {
++                    return false;
++                }
++                let near = [
++                    at.0.min(to.0) - size.left - 1,
++                    at.1.min(to.1) - size.top - 1,
++                    at.0.max(to.0) + size.right + 1,
++                    at.1.max(to.1) + size.bottom + 1,
++                ];
++                let mut in_the_way = standing.iter().filter(|x| {
++                    x.at.0 + x.size.right >= near[0]
++                        && x.at.1 + x.size.bottom >= near[1]
++                        && x.at.0 - x.size.left <= near[2]
++                        && x.at.1 - x.size.top <= near[3]
++                        && (all || x.is_wall())
++                        && is_in_the_way(x, to)
++                });
++                if gaps.is_empty() {
++                    return in_the_way.next().is_none();
++                }
++                let in_the_way: Vec<&Standing> = in_the_way.collect();
++                in_the_way.is_empty()
++                    || steps(at, to, 4).all(|(a, b)| {
++                        let size = walker.size_at(b);
++                        in_the_way
++                            .iter()
++                            .all(|x| !crosses(&size.around(&x.size, x.at), a, b))
++                    })
 +            };
 +            let is_free = |to: Point| is_free_of(to, true);
 +            let goes_there = game_end == sent && point((*bw).flingy.move_target.pos) == sent;
@@ -105408,7 +105775,7 @@ index 0000000..44d381b
 +            } else {
 +                let mut lost = false;
 +                if let Some(route) =
-+                    movement.route(unit, size, &gaps, at, sent, ground, frame, false)
++                    movement.route(unit, size, at, sent, ground, frame, false, guided.shared)
 +                {
 +                    if let Some(short) = route.short_of
 +                        && is_order
@@ -105495,12 +105862,16 @@ index 0000000..44d381b
 +                }
 +                if lost {
 +                    // It was pushed off its way, or something new is on it.
-+                    movement.route(unit, size, &gaps, at, sent, ground, frame, true);
++                    movement.route(unit, size, at, sent, ground, frame, true, guided.shared);
 +                }
 +            }
 +            #[cfg(debug_assertions)]
 +            if super::self_test_ways::is_traced(unit.id()) {
-+                let route = movement.routes.iter().find(|x| x.unit == bw as usize);
++                let route = movement
++                    .memory
++                    .routes
++                    .iter()
++                    .find(|x| x.unit == bw as usize);
 +                debug!(
 +                    "Steer {:x} at {at:?} to {to:?}, was {:?}, state {}, {:?}",
 +                    bw as usize & 0xffff,
@@ -105524,8 +105895,8 @@ index 0000000..44d381b
 +            ways.next_pos = to;
 +            (*path).unk1c[3] = index;
 +            (*bw).flingy.next_move_waypoint = to;
-+            if !movement.straight.iter().any(|x| x.unit == bw) {
-+                movement.straight.push(Straight {
++            if !movement.memory.straight.iter().any(|x| x.unit == bw) {
++                movement.memory.straight.push(Straight {
 +                    unit: bw,
 +                    at,
 +                    since: frame,
@@ -105539,7 +105910,7 @@ index 0000000..44d381b
 +    /// Makes units that are done stepping aside solid again, once nothing is where they are.
 +    unsafe fn settle_aside(
 +        &self,
-+        player: u8,
++        guided: Guided,
 +        ground: &Ground,
 +        movement: &mut Movement,
 +        frame: u32,
@@ -105547,7 +105918,7 @@ index 0000000..44d381b
 +        /// How many steps one takes at most.
 +        const LONGEST: u32 = 40;
 +        unsafe {
-+            if movement.aside.is_empty() {
++            if movement.memory.aside.is_empty() {
 +                return;
 +            }
 +            let others: Vec<(Unit, Size, Point)> = self
@@ -105563,12 +105934,12 @@ index 0000000..44d381b
 +                    .all(|x| !is_inside(&size.around(&x.1, x.2), at))
 +            };
 +            let mut again = Vec::new();
-+            movement.aside.retain_mut(|x| {
++            movement.memory.aside.retain_mut(|x| {
 +                let Some(unit) = Unit::from_ptr(x.unit.unit()).filter(|_| x.unit.is_current())
 +                else {
 +                    return false;
 +                };
-+                if unit.player() != player || is_gathering(unit.order()) {
++                if !guided.has(unit.player()) || is_gathering(unit.order()) {
 +                    // The game sees to those that gather itself.
 +                    return false;
 +                }
@@ -105609,7 +105980,7 @@ index 0000000..44d381b
 +    /// Has the player's idle units step out of the way of those that walk.
 +    unsafe fn make_room(
 +        &self,
-+        player: u8,
++        guided: Guided,
 +        walking: &[Unit],
 +        ground: &Ground,
 +        standing: &[Standing],
@@ -105621,22 +105992,23 @@ index 0000000..44d381b
 +        /// never come to rest.
 +        const TOGETHER: f32 = 40.0;
 +        unsafe {
-+            movement.sent.retain(|x| x.0.is_current());
++            movement.memory.sent.retain(|x| x.0.is_current());
 +            let frame = movement.frame;
 +            let mut taken: Vec<(Size, Point)> = movement
++                .memory
 +                .aside
 +                .iter()
 +                .filter_map(|x| Some((Size::of(Unit::from_ptr(x.unit.unit())?.id()), x.to)))
 +                .collect();
-+            for &walker in walking.iter().filter(|x| x.player() == player) {
++            for &walker in walking.iter().filter(|x| guided.has(x.player())) {
 +                let bw = *walker;
-+                if movement.aside.iter().any(|x| x.unit.unit() == bw) {
++                if movement.memory.aside.iter().any(|x| x.unit.unit() == bw) {
 +                    continue;
 +                }
 +                let end = point((*bw).flingy.move_target.pos);
-+                match movement.sent.iter_mut().find(|x| x.0.unit() == bw) {
++                match movement.memory.sent.iter_mut().find(|x| x.0.unit() == bw) {
 +                    Some(sent) => sent.1 = end,
-+                    None => movement.sent.push((SelectedUnit::of(bw), end)),
++                    None => movement.memory.sent.push((SelectedUnit::of(bw), end)),
 +                }
 +                let at = point(walker.position());
 +                let to = point((*bw).flingy.next_move_waypoint);
@@ -105650,16 +106022,20 @@ index 0000000..44d381b
 +                let (dx, dy) = ((to.0 - at.0) as f32, (to.1 - at.1) as f32);
 +                let front = (at.0 + (dx * ahead) as i32, at.1 + (dy * ahead) as i32);
 +                let target = [(*bw).order_target.unit, (*bw).flingy.move_target.unit];
-+                for other in standing.iter().filter(|x| x.yields) {
++                for other in standing
++                    .iter()
++                    .filter(|x| x.yields && x.unit.player() == walker.player())
++                {
 +                    let unit = *other.unit;
 +                    let sent_there = movement
++                        .memory
 +                        .sent
 +                        .iter()
 +                        .any(|x| x.0.unit() == unit && distance(x.1, end) < TOGETHER);
 +                    if target.contains(&unit)
 +                        || sent_there
 +                        || !crosses(&size.around(&other.size, other.at), at, front)
-+                        || movement.aside.iter().any(|x| x.unit.unit() == unit)
++                        || movement.memory.aside.iter().any(|x| x.unit.unit() == unit)
 +                    {
 +                        continue;
 +                    }
@@ -105670,7 +106046,7 @@ index 0000000..44d381b
 +                        continue;
 +                    };
 +                    taken.push((other.size, place));
-+                    movement.aside.push(Aside {
++                    movement.memory.aside.push(Aside {
 +                        unit: SelectedUnit::of(unit),
 +                        to: place,
 +                        since: frame,
@@ -105716,7 +106092,20 @@ index 0000000..44d381b
 +            from.1 + (i / SIDE - REACH) * SQUARE,
 +        )
 +    };
-+    let is_free = |at: Point| ground.is_free(size, at) && !near.iter().any(|x| is_inside(x, at));
++    // The squares they take, each marked once as there may be many of them.
++    let mut taken = vec![false; (SIDE * SIDE) as usize];
++    for area in &near {
++        let range = |low: i32, high: i32, from: i32| {
++            let first = (low - from).div_euclid(SQUARE) + 1 + REACH;
++            let end = (high - from + SQUARE - 1).div_euclid(SQUARE) + REACH;
++            first.clamp(0, SIDE)..end.clamp(0, SIDE)
++        };
++        for y in range(area[1], area[3], from.1) {
++            for x in range(area[0], area[2], from.0) {
++                taken[(y * SIDE + x) as usize] = true;
++            }
++        }
++    }
 +    let share = (PAST / far).min(1.0);
 +    let past = (
 +        from.0 + ((to.0 - from.0) as f32 * share) as i32,
@@ -105739,9 +106128,13 @@ index 0000000..44d381b
 +                continue;
 +            }
 +            let j = y * SIDE + x;
-+            if before[j as usize] < 0 && is_free(place(j)) {
-+                before[j as usize] = i;
-+                next.push_back(j);
++            if before[j as usize] < 0 && !taken[j as usize] {
++                if ground.is_free(size, place(j)) {
++                    before[j as usize] = i;
++                    next.push_back(j);
++                } else {
++                    taken[j as usize] = true;
++                }
 +            }
 +        }
 +    }
@@ -105852,6 +106245,81 @@ index 0000000..44d381b
 +        assert!(crosses(&area, (15, 15), (40, 15)));
 +    }
 +
++    /// Going back to a snapshot and on from there again comes to the same as the first time.
++    #[test]
++    fn memory_goes_back_along_with_the_game() {
++        let step = |memory: &mut Memory, frame: u32| {
++            memory.known_since.get_or_insert(frame);
++            memory
++                .asked_for
++                .push((UNIT.grown(frame as i32 % 3), (frame as i32, 0)));
++            if memory.asked_for.len() > 7 {
++                memory.asked_for.remove(0);
++                memory.known_since = Some(frame);
++            }
++            memory.straight.push(Straight {
++                unit: std::ptr::null_mut(),
++                at: (frame as i32, 1),
++                since: frame,
++                left_alone_till: 0,
++                times: 0,
++            });
++            memory.straight.retain(|x| x.since + 5 > frame);
++        };
++        let told = |x: &Memory| {
++            let straight: Vec<_> = x.straight.iter().map(|x| (x.at, x.since)).collect();
++            (x.known_since, x.asked_for.clone(), straight)
++        };
++        let mut kept = Kept::default();
++        let mut memory = Memory::default();
++        let mut first = Vec::new();
++        for frame in 0..30 {
++            if frame % 3 == 0 {
++                kept.keep(frame, &memory);
++            }
++            step(&mut memory, frame);
++            first.push(told(&memory));
++        }
++        for (from, to) in [(27, 30), (18, 25), (9, 30)] {
++            memory = kept.restore(from).unwrap();
++            // What came after it belongs to steps that are to be done again.
++            assert!(kept.0.iter().all(|x| x.0 <= from));
++            for frame in from..to {
++                if frame % 3 == 0 {
++                    kept.keep(frame, &memory);
++                }
++                step(&mut memory, frame);
++                assert_eq!(told(&memory), first[frame as usize]);
++            }
++        }
++        kept.forget_before(15);
++        assert!(kept.restore(12).is_none());
++    }
++
++    /// Those marked are the ones whose middle is inside of an area.
++    #[test]
++    fn a_way_around_keeps_out_of_every_area() {
++        let ground = Ground::new(128, 128, |_, _| true);
++        for i in 0..200 {
++            let (x, y) = (480 + i * 37 % 61, 470 + i * 53 % 83);
++            let units = [
++                [x, y, x + 25 + i % 7, y + 40 + i % 5],
++                [x - 60, y - 30, x - 20, y],
++            ];
++            let (from, to) = ((430, 500), (700, 500));
++            if units.iter().any(|a| is_inside(a, from)) {
++                continue;
++            }
++            if let Some(at) = way_around(&ground, &UNIT, &units, from, to) {
++                assert!(
++                    !units
++                        .iter()
++                        .any(|a| is_inside(a, at) || crosses(a, from, at))
++                );
++            }
++        }
++    }
++
 +    #[test]
 +    fn a_unit_gets_around_others() {
 +        let ground = Ground::new(100, 100, |_, _| true);
@@ -105882,16 +106350,13 @@ index 0000000..44d381b
 +}
 diff --git a/game/src/bw_scr/offline_tweaks/nav.rs b/game/src/bw_scr/offline_tweaks/nav.rs
 new file mode 100644
-index 0000000..289a3ed
+index 0000000..68ade67
 --- /dev/null
 +++ b/game/src/bw_scr/offline_tweaks/nav.rs
-@@ -0,0 +1,423 @@
+@@ -0,0 +1,551 @@
 +//! How far it is to a place from everywhere on a map, for units of one size. All units that go to a
 +//! place use the same distances, and each step of a way leads to where less is left. So a way can't
 +//! lead in circles, and it never changes its mind when it is looked for again on the way.
-+
-+use std::cmp::Reverse;
-+use std::collections::BinaryHeap;
 +
 +use super::gaps::Walker;
 +use super::movement::{Ground, Point, SQUARE, distance};
@@ -105916,6 +106381,7 @@ index 0000000..289a3ed
 +];
 +
 +/// Where units of one size can be.
++#[derive(Clone, PartialEq)]
 +pub(super) struct Nav {
 +    width: i32,
 +    height: i32,
@@ -105952,59 +106418,136 @@ index 0000000..289a3ed
 +}
 +
 +impl Nav {
++    #[cfg(any(test, debug_assertions))]
 +    pub fn new(ground: &Ground, walker: &Walker<'_>) -> Nav {
++        let mut nav = Nav::without_parts(ground, walker);
++        nav.find_parts();
++        nav
++    }
++
++    /// One that is only good for making others from it.
++    pub fn without_parts(ground: &Ground, walker: &Walker<'_>) -> Nav {
 +        let (width, height) = (ground.width, ground.height);
++        let count = (width * height) as usize;
++        let mut nav = Nav {
++            width,
++            height,
++            part: Vec::new(),
++            steps: vec![0; count],
++            open: vec![0; count],
++            place: vec![0; count],
++        };
++        nav.look_at(ground, walker, &[[0, 0, width - 1, height - 1]]);
++        nav
++    }
++
++    /// The same as a new one for `ground` and `walker`, where all that is different from what this
++    /// one was made for is inside of `changed`: left, top, right and bottom, in pixels.
++    pub fn updated(&self, ground: &Ground, walker: &Walker<'_>, changed: &[[i32; 4]]) -> Nav {
++        let mut nav = self.clone();
++        // What is further away than a unit with room to spare reaches from anywhere in its square
++        // doesn't matter to it.
++        let size = walker.size.grown(ROOM + 2 * SQUARE);
++        let areas: Vec<[i32; 4]> = changed
++            .iter()
++            .map(|x| {
++                [
++                    (x[0] - size.right).div_euclid(SQUARE).max(0),
++                    (x[1] - size.bottom).div_euclid(SQUARE).max(0),
++                    (x[2] + size.left).div_euclid(SQUARE).min(nav.width - 1),
++                    (x[3] + size.top).div_euclid(SQUARE).min(nav.height - 1),
++                ]
++            })
++            .collect();
++        nav.look_at(ground, walker, &areas);
++        nav.find_parts();
++        nav
++    }
++
++    /// Works out what the squares of `areas` are like, and where one can step from them and from
++    /// those beside them.
++    fn look_at(&mut self, ground: &Ground, walker: &Walker<'_>, areas: &[[i32; 4]]) {
++        let nav = self;
++        let (width, height) = (nav.width, nav.height);
 +        let roomy = Walker {
 +            size: walker.size.grown(ROOM),
 +            gaps: walker.gaps,
 +        };
-+        let mut open = Vec::with_capacity((width * height) as usize);
-+        let mut place = Vec::with_capacity(open.capacity());
-+        for y in 0..height {
-+            for x in 0..width {
-+                let at = |i: usize| (x * SQUARE + PLACES[i].0, y * SQUARE + PLACES[i].1);
-+                let fits = (0..PLACES.len()).find(|i| walker.is_free(ground, at(*i)));
-+                open.push(match fits {
-+                    Some(0) => 1 + u8::from(roomy.is_free(ground, at(0))),
-+                    Some(_) => 1,
-+                    None => 0,
-+                });
-+                place.push(fits.unwrap_or(0) as u8);
++        for area in areas {
++            for y in area[1]..=area[3] {
++                for x in area[0]..=area[2] {
++                    let at = |i: usize| (x * SQUARE + PLACES[i].0, y * SQUARE + PLACES[i].1);
++                    let i = (y * width + x) as usize;
++                    if roomy.is_free(ground, at(0)) {
++                        (nav.open[i], nav.place[i]) = (2, 0);
++                        continue;
++                    }
++                    let fits = (0..PLACES.len()).find(|i| walker.is_free(ground, at(*i)));
++                    nav.open[i] = u8::from(fits.is_some());
++                    nav.place[i] = fits.unwrap_or(0) as u8;
++                }
 +            }
 +        }
-+        let mut nav = Nav {
-+            width,
-+            height,
-+            part: vec![0; open.len()],
-+            steps: vec![0; open.len()],
-+            open,
-+            place,
-+        };
-+        for i in 0..nav.open.len() {
-+            if nav.open[i] != 0 {
-+                nav.steps[i] = nav.steps_of(ground, walker, i);
++        for area in areas {
++            for y in (area[1] - 1).max(0)..=(area[3] + 1).min(height - 1) {
++                for x in (area[0] - 1).max(0)..=(area[2] + 1).min(width - 1) {
++                    let i = (y * width + x) as usize;
++                    nav.steps[i] = match nav.open[i] {
++                        0 => 0,
++                        _ => nav.steps_of(ground, walker, i),
++                    };
++                }
 +            }
 +        }
++    }
++
++    /// Tells the parts of the map from each other.
++    fn find_parts(&mut self) {
++        let Nav {
++            width, steps, part, ..
++        } = self;
++        let beside = AROUND.map(|(dx, dy)| dy as isize * *width as isize + dx as isize);
++        part.clear();
++        part.resize(steps.len(), 0);
 +        let mut parts = 0;
 +        let mut next = Vec::new();
-+        for first in 0..nav.open.len() {
-+            if nav.open[first] == 0 || nav.part[first] != 0 {
++        for first in 0..part.len() {
++            if self.open[first] == 0 || part[first] != 0 {
 +                continue;
 +            }
 +            parts += 1;
-+            nav.part[first] = parts;
++            part[first] = parts;
 +            next.push(first);
 +            while let Some(i) = next.pop() {
-+                let beside: Vec<usize> = steps_from(&nav, i).map(|x| x.0).collect();
-+                for i in beside {
-+                    if nav.part[i] == 0 {
-+                        nav.part[i] = parts;
-+                        next.push(i);
++                let mut to = steps[i];
++                while to != 0 {
++                    let x = i.wrapping_add_signed(beside[to.trailing_zeros() as usize]);
++                    to &= to - 1;
++                    if part[x] == 0 {
++                        part[x] = parts;
++                        next.push(x);
 +                    }
 +                }
 +            }
 +        }
-+        nav
++    }
++
++    /// The place whose field a way to `to` uses. Units of a group are sent to places beside each
++    /// other, and have one in common this way. It depends on nothing but `to` and the map, so that
++    /// everyone in a match comes to the same way whatever they asked for before.
++    pub fn shared(&self, ground: &Ground, walker: &Walker<'_>, to: Point) -> Point {
++        [128, 32]
++            .into_iter()
++            .map(|size| {
++                let middle = |x: i32| x.div_euclid(size) * size + size / 2;
++                (middle(to.0), middle(to.1))
++            })
++            .find(|&at| {
++                self.index(square(at)).is_some_and(|i| self.open[i] != 0)
++                    && walker.is_free(ground, at)
++                    && walker.is_line_free(ground, at, to)
++            })
++            .unwrap_or(to)
 +    }
 +
 +    /// Where one can step to from an open square.
@@ -106065,8 +106608,18 @@ index 0000000..289a3ed
 +    }
 +
 +    /// Where a unit at `from` that is sent to `to` ends: there, or as near as it can get.
++    #[cfg(any(test, debug_assertions))]
 +    pub fn end_for(&self, from: Point, to: Point) -> Option<Point> {
-+        let part = self.part[self.stands_on(from)?];
++        self.end_in(self.part_at(from)?, to)
++    }
++
++    /// The part of the map that a unit at `from` is on.
++    pub fn part_at(&self, from: Point) -> Option<u32> {
++        self.stands_on(from).map(|i| self.part[i])
++    }
++
++    /// Where a unit on a part of the map that is sent to `to` ends.
++    pub fn end_in(&self, part: u32, to: Point) -> Option<Point> {
 +        let is_there = |i: usize| self.part[i] == part;
 +        if let Some(i) = self.index(square(to)).filter(|i| is_there(*i)) {
 +            // Right there, or a few pixels beside it.
@@ -106092,44 +106645,59 @@ index 0000000..289a3ed
 +pub(super) struct Field {
 +    pub to: Point,
 +    left: Vec<u32>,
-+    /// What is still to be looked at, nearest first.
-+    open: BinaryHeap<Reverse<(u32, u32)>>,
++    /// What is still to be looked at, by how far it is. No step costs as much as there are of
++    /// these, so each is only ever about one distance at a time.
++    open: [Vec<u32>; DISTANCES],
++    waiting: usize,
 +    /// Everything nearer than this is known.
 +    known: u32,
 +}
++
++const DISTANCES: usize = 32;
++const _: () = assert!(((DIAGONAL + TIGHT) as usize) < DISTANCES);
 +
 +impl Field {
 +    pub fn new(nav: &Nav, to: Point) -> Option<Field> {
 +        let first = nav.index(square(to)).filter(|i| nav.open[*i] != 0)?;
 +        let mut left = vec![FAR; nav.open.len()];
 +        left[first] = 0;
++        let mut open = std::array::from_fn(|_| Vec::new());
++        open[0].push(first as u32);
 +        Some(Field {
 +            to,
 +            left,
-+            open: BinaryHeap::from([Reverse((0, first as u32))]),
++            open,
++            waiting: 1,
 +            known: 0,
 +        })
 +    }
 +
 +    /// How far it is from a square, if there is a way at all.
 +    fn from(&mut self, nav: &Nav, start: usize) -> Option<u32> {
-+        while self.left[start] == FAR || self.left[start] > self.known {
-+            let Some(Reverse((left, i))) = self.open.pop() else {
-+                break;
-+            };
-+            let i = i as usize;
-+            if left > self.left[i] {
-+                continue;
-+            }
-+            self.known = left;
-+            for (next, cost) in steps_from(nav, i) {
++        while (self.left[start] == FAR || self.left[start] >= self.known) && self.waiting != 0 {
++            let at = self.known as usize % DISTANCES;
++            let mut now = std::mem::take(&mut self.open[at]);
++            self.waiting -= now.len();
++            for i in now.drain(..) {
++                let i = i as usize;
++                // It was nearer than that.
++                if self.left[i] != self.known {
++                    continue;
++                }
 +                // The way is walked from there to here.
-+                let cost = left + cost + if nav.open[i] == 1 { TIGHT } else { 0 };
-+                if cost < self.left[next] {
-+                    self.left[next] = cost;
-+                    self.open.push(Reverse((cost, next as u32)));
++                let tight = if nav.open[i] == 1 { TIGHT } else { 0 };
++                for (next, cost) in steps_from(nav, i) {
++                    let cost = self.known + cost + tight;
++                    if cost < self.left[next] {
++                        self.left[next] = cost;
++                        self.open[cost as usize % DISTANCES].push(next as u32);
++                        self.waiting += 1;
++                    }
 +                }
 +            }
++            // Nothing was added to it, but it needn't be made anew.
++            self.open[at] = now;
++            self.known += 1;
 +        }
 +        Some(self.left[start]).filter(|x| *x != FAR)
 +    }
@@ -106276,6 +106844,34 @@ index 0000000..289a3ed
 +                assert!(then < left, "{then} after {left} at {next:?} from {from:?}");
 +                (left, at) = (then, next);
 +            }
++        }
++    }
++
++    #[test]
++    fn a_map_brought_up_to_date_is_like_a_new_one() {
++        let open = rooms();
++        let mut buildings: Vec<[i32; 4]> = Vec::new();
++        let mut nav = Nav::new(&open.with(&buildings), &UNIT);
++        let mut random = 12345u32;
++        let mut next = |most: u32| {
++            random = random.wrapping_mul(1_103_515_245).wrapping_add(12345);
++            ((random >> 16) % most) as i32
++        };
++        for _ in 0..40 {
++            let mut changed = Vec::new();
++            for _ in 0..1 + next(3) {
++                if buildings.len() > 6 && next(2) == 0 {
++                    changed.push(buildings.remove(next(6) as usize));
++                } else {
++                    let (x, y) = (next(960), next(960));
++                    let new = [x, y, x + 20 + next(100), y + 20 + next(80)];
++                    buildings.push(new);
++                    changed.push(new);
++                }
++            }
++            let ground = open.with(&buildings);
++            nav = nav.updated(&ground, &UNIT, &changed);
++            assert!(nav == Nav::new(&ground, &UNIT));
 +        }
 +    }
 +
@@ -108510,10 +109106,10 @@ index 0000000..58d2138
 +}
 diff --git a/game/src/bw_scr/offline_tweaks/response.rs b/game/src/bw_scr/offline_tweaks/response.rs
 new file mode 100644
-index 0000000..c5d6585
+index 0000000..405f26a
 --- /dev/null
 +++ b/game/src/bw_scr/offline_tweaks/response.rs
-@@ -0,0 +1,161 @@
+@@ -0,0 +1,167 @@
 +//! Units that turn to where they are sent faster than StarCraft's do. Every player's, so that it
 +//! helps nobody more than the others.
 +
@@ -108578,6 +109174,12 @@ index 0000000..c5d6585
 +}
 +
 +impl BwScr {
++    /// Whether units turn fast and find their ways as they do here, for everybody in the match.
++    /// With others that isn't for one player to choose.
++    pub(super) fn responds_quickly(&self) -> bool {
++        self.offline_tweaks.quick_response || self.shares_movement()
++    }
++
 +    /// Has units that walk face where they go. The game turns a unit when it sets off for the next
 +    /// point of its way, but not when that is changed while it is walking there, and it would go
 +    /// there sideways.
@@ -108585,7 +109187,7 @@ index 0000000..c5d6585
 +        /// Of the flags of a flingy: it moves.
 +        const MOVING: u8 = 0x2;
 +        unsafe {
-+            if !self.offline_tweaks.quick_response {
++            if !self.responds_quickly() {
 +                return;
 +            }
 +            for unit in self.active_units().filter(|x| turns(*x)) {
@@ -108616,7 +109218,7 @@ index 0000000..c5d6585
 +        /// How many logic steps go by between two looks for a target.
 +        const LOOK_EVERY: u8 = 3;
 +        unsafe {
-+            if !self.offline_tweaks.quick_response {
++            if !self.responds_quickly() {
 +                return;
 +            }
 +            for unit in self.active_units().filter(|x| turns(*x)) {
@@ -108639,7 +109241,7 @@ index 0000000..c5d6585
 +
 +    pub(super) unsafe fn quicken_units(&self) {
 +        unsafe {
-+            if !self.offline_tweaks.quick_response {
++            if !self.responds_quickly() {
 +                return;
 +            }
 +            for unit in self.active_units().filter(|x| turns(*x)) {
@@ -108677,27 +109279,31 @@ index 0000000..c5d6585
 +}
 diff --git a/game/src/bw_scr/offline_tweaks/routes.rs b/game/src/bw_scr/offline_tweaks/routes.rs
 new file mode 100644
-index 0000000..3d8117b
+index 0000000..db8451e
 --- /dev/null
 +++ b/game/src/bw_scr/offline_tweaks/routes.rs
-@@ -0,0 +1,299 @@
+@@ -0,0 +1,699 @@
 +//! The shortest way around what stands on a map, for units that can't go straight to where they are
 +//! sent. The game's own ways go through a few points of each region of the map, and are now and then
 +//! more than twice as long.
 +//!
-+//! They are looked for on a thread of their own, so that no frame has to wait for one: until a unit
-+//! has its way it goes the game's.
++//! They are looked for on threads of their own, so that no frame has to wait for one: until a unit
++//! has its way it goes the game's. In a match with others it takes it on the same step everywhere,
++//! which waits for the way if need be.
 +
-+use std::sync::Arc;
-+use std::sync::mpsc::{Receiver, Sender, channel};
++use std::collections::{HashMap, VecDeque};
++use std::sync::mpsc::{Sender, channel};
++use std::sync::{Arc, OnceLock};
 +
-+use super::gaps::{Gaps, Walker};
++use parking_lot::{Condvar, Mutex};
++
++use super::gaps::{AROUND, Gaps, Walker};
 +use super::movement::{Ground, Point, SQUARE, Size, distance};
 +use super::nav::{Field, Nav};
 +
++/// What a way depends on, and nothing else: everyone in a match has to come to the same one.
++#[derive(Clone)]
 +pub(super) struct Request {
-+    /// Which unit it is for.
-+    pub unit: usize,
 +    pub size: Size,
 +    /// What it gets through though it is larger.
 +    pub gaps: Gaps,
@@ -108708,53 +109314,219 @@ index 0000000..3d8117b
 +    pub buildings: Arc<Vec<[i32; 4]>>,
 +}
 +
++impl Request {
++    fn is_like(&self, other: &Request) -> bool {
++        self.from == other.from
++            && self.to == other.to
++            && self.size == other.size
++            && Arc::ptr_eq(&self.ground, &other.ground)
++            && self.gaps == other.gaps
++            && self.buildings == other.buildings
++    }
++}
++
++#[derive(Clone, Default)]
 +pub(super) struct Route {
-+    pub unit: usize,
-+    pub to: Point,
 +    /// Where it turns, without where it starts. None if it is left to the game.
 +    pub points: Vec<Point>,
 +    /// Where it ends, if nothing can stand where the unit is sent or there is no way there.
 +    pub short_of: Option<Point>,
 +}
 +
-+/// The thread that looks for ways.
++/// A way that is looked for.
++pub(super) struct Job {
++    request: Request,
++    found: Mutex<Option<Route>>,
++    done: Condvar,
++}
++
++impl Job {
++    pub fn to(&self) -> Point {
++        self.request.to
++    }
++
++    /// The way, if it was found already.
++    pub fn found(&self) -> Option<Route> {
++        self.found.lock().clone()
++    }
++
++    /// The way, as soon as it is found.
++    pub fn wait(&self) -> Route {
++        let mut found = self.found.lock();
++        #[cfg(debug_assertions)]
++        let (started, waits) = (std::time::Instant::now(), found.is_none());
++        while found.is_none() {
++            self.done.wait(&mut found);
++        }
++        #[cfg(debug_assertions)]
++        if waits {
++            debug!("A step waited {:?} for a way", started.elapsed());
++        }
++        found.clone().unwrap_or_default()
++    }
++
++    fn finish(&self, route: Route) {
++        *self.found.lock() = Some(route);
++        self.done.notify_all();
++    }
++}
++
++/// The threads that look for ways, or what does without one.
 +pub(super) struct Finder {
-+    requests: Sender<Request>,
-+    pub routes: Receiver<Route>,
++    requests: Vec<Sender<Arc<Job>>>,
++    here: Worker,
++    /// The last ones asked for. Steps that are simulated again ask the same again.
++    recent: VecDeque<Arc<Job>>,
 +}
 +
 +/// What a map is like for units of one size.
 +struct Known {
 +    size: Size,
 +    gaps: Gaps,
-+    nav: Nav,
++    nav: Arc<Nav>,
 +    /// The last places that units were sent to, the latest last.
 +    fields: Vec<Field>,
++    /// Where those end that are on a part of the map and sent to a place. To find the nearest place
++    /// that can be reached takes long, and a whole group may be sent to the same.
++    ends: Vec<(u32, Point, Option<Point>)>,
 +}
 +
-+/// What was worked out for the map as it is now.
++/// What every thread knows about a map.
++struct Bare {
++    ground: Arc<Ground>,
++    /// What it is like without any buildings, for units of each size. To work that out takes
++    /// longest, so it is done once, and ahead of the first way that needs it.
++    navs: Mutex<HashMap<Size, Arc<OnceLock<Nav>>>>,
++    /// What it was like last, the latest last. The next building makes little difference.
++    latest: Mutex<Vec<Latest>>,
++}
++
++#[derive(Clone)]
++struct Latest {
++    size: Size,
++    gaps: Gaps,
++    buildings: Arc<Vec<[i32; 4]>>,
++    nav: Arc<Nav>,
++}
++
++impl Bare {
++    fn new(ground: Arc<Ground>) -> Bare {
++        Bare {
++            ground,
++            navs: Mutex::default(),
++            latest: Mutex::default(),
++        }
++    }
++
++    fn prepare(&self, size: Size) -> Arc<OnceLock<Nav>> {
++        let nav = self.navs.lock().entry(size).or_default().clone();
++        let walker = Walker { size, gaps: &[] };
++        nav.get_or_init(|| Nav::without_parts(&self.ground, &walker));
++        nav
++    }
++
++    /// What the map is like with `buildings`, which `both` has on it.
++    fn with(
++        &self,
++        both: &Ground,
++        buildings: &Arc<Vec<[i32; 4]>>,
++        size: Size,
++        gaps: &Gaps,
++    ) -> Arc<Nav> {
++        const MOST: usize = 16;
++        let latest: Vec<Latest> = {
++            let latest = self.latest.lock();
++            latest.iter().filter(|x| x.size == size).cloned().collect()
++        };
++        let nearest = latest
++            .iter()
++            .map(|x| {
++                let mut changed = differences(&x.buildings, buildings);
++                changed.extend(gap_areas(&x.gaps, gaps));
++                (x, changed)
++            })
++            .min_by_key(|x| x.1.len());
++        let walker = Walker { size, gaps };
++        let nav = match nearest {
++            Some((x, changed)) if changed.is_empty() => return x.nav.clone(),
++            Some((x, changed)) if changed.len() < buildings.len() + gaps.len() => {
++                x.nav.updated(both, &walker, &changed)
++            }
++            _ => {
++                let mut changed = gap_areas(&[], gaps);
++                changed.extend(buildings.iter());
++                let bare = self.prepare(size);
++                let bare = bare
++                    .get_or_init(|| Nav::without_parts(&self.ground, &Walker { size, gaps: &[] }));
++                bare.updated(both, &walker, &changed)
++            }
++        };
++        let nav = Arc::new(nav);
++        let mut latest = self.latest.lock();
++        if latest.len() >= MOST {
++            latest.remove(0);
++        }
++        latest.push(Latest {
++            size,
++            gaps: gaps.clone(),
++            buildings: buildings.clone(),
++            nav: nav.clone(),
++        });
++        nav
++    }
++}
++
++/// What was worked out for a map with some buildings on it.
 +struct Ways {
 +    ground: Arc<Ground>,
 +    buildings: Arc<Vec<[i32; 4]>>,
 +    /// The one with the other on it.
 +    both: Ground,
++    bare: Arc<Bare>,
 +    known: Vec<Known>,
 +}
 +
++/// What is in only one of the two.
++fn differences(a: &[[i32; 4]], b: &[[i32; 4]]) -> Vec<[i32; 4]> {
++    let (mut a, mut b) = (a.to_vec(), b.to_vec());
++    a.sort_unstable();
++    b.sort_unstable();
++    let (mut i, mut j) = (0, 0);
++    let mut found = Vec::new();
++    while i < a.len() || j < b.len() {
++        match (a.get(i), b.get(j)) {
++            (Some(x), Some(y)) if x == y => (i, j) = (i + 1, j + 1),
++            (Some(x), y) if y.is_none_or(|y| x < y) => {
++                found.push(*x);
++                i += 1;
++            }
++            (_, Some(y)) => {
++                found.push(*y);
++                j += 1;
++            }
++            (_, None) => break,
++        }
++    }
++    found
++}
++
 +impl Ways {
-+    fn new(ground: Arc<Ground>, buildings: Arc<Vec<[i32; 4]>>) -> Ways {
++    fn new(bare: Arc<Bare>, buildings: Arc<Vec<[i32; 4]>>) -> Ways {
++        let ground = bare.ground.clone();
 +        let both = ground.with(&buildings);
 +        Ways {
 +            ground,
 +            buildings,
 +            both,
++            bare,
 +            known: Vec::new(),
 +        }
 +    }
 +
 +    fn is_of(&self, request: &Request) -> bool {
 +        Arc::ptr_eq(&self.ground, &request.ground)
-+            && Arc::ptr_eq(&self.buildings, &request.buildings)
++            && (Arc::ptr_eq(&self.buildings, &request.buildings)
++                || self.buildings == request.buildings)
 +    }
 +
 +    /// The turns of the way, and where it ends if that isn't where it was to go.
@@ -108766,14 +109538,14 @@ index 0000000..3d8117b
 +        to: Point,
 +    ) -> Option<(Vec<Point>, Option<Point>)> {
 +        let known = self.known(size, gaps);
-+        let end = self.known[known].nav.end_for(from, to)?;
++        let end = self.known[known].end_for(from, to)?;
 +        let mut short_of = None;
 +        if distance(end, to) >= SQUARE as f32 {
 +            // A gap may be a few pixels wider than the squares have it. The game knows better, but
 +            // not where the unit has no room at the end of the way: it would go back and forth.
 +            if (Walker { size, gaps }).is_line_free(&self.both, to, to) {
 +                let thin = self.known(size.grown(-4), gaps);
-+                if self.known[thin].nav.end_for(from, to)? == to {
++                if self.known[thin].end_for(from, to)? == to {
 +                    debug!("The way to {to:?} is left to the game: it seems to end at {end:?}");
 +                    return None;
 +                }
@@ -108798,21 +109570,55 @@ index 0000000..3d8117b
 +        at.unwrap_or_else(|| {
 +            #[cfg(debug_assertions)]
 +            let started = std::time::Instant::now();
-+            let nav = Nav::new(&self.both, &Walker { size, gaps });
++            let nav = self.bare.with(&self.both, &self.buildings, size, gaps);
 +            #[cfg(debug_assertions)]
 +            debug!("Squares for {size:?} in {:?}", started.elapsed());
++            /// Gaps come and go with buildings.
++            const MOST: usize = 8;
++            if self.known.len() >= MOST {
++                self.known.remove(0);
++            }
 +            self.known.push(Known {
 +                size,
 +                gaps: gaps.clone(),
 +                nav,
 +                fields: Vec::new(),
++                ends: Vec::new(),
 +            });
 +            self.known.len() - 1
 +        })
 +    }
 +}
 +
++/// Where it makes a difference that there are other gaps.
++fn gap_areas(a: &[[i32; 4]], b: &[[i32; 4]]) -> Vec<[i32; 4]> {
++    let mut areas = differences(a, b);
++    for x in &mut areas {
++        *x = [
++            x[0] - AROUND - SQUARE,
++            x[1] - AROUND - SQUARE,
++            x[2] + AROUND + SQUARE,
++            x[3] + AROUND + SQUARE,
++        ];
++    }
++    areas
++}
++
 +impl Known {
++    fn end_for(&mut self, from: Point, to: Point) -> Option<Point> {
++        const MOST: usize = 32;
++        let part = self.nav.part_at(from)?;
++        if let Some(x) = self.ends.iter().find(|x| (x.0, x.1) == (part, to)) {
++            return x.2;
++        }
++        let end = self.nav.end_in(part, to);
++        if self.ends.len() >= MOST {
++            self.ends.remove(0);
++        }
++        self.ends.push((part, to, end));
++        end
++    }
++
 +    fn way(
 +        &mut self,
 +        ground: &Ground,
@@ -108820,20 +109626,16 @@ index 0000000..3d8117b
 +        from: Point,
 +        to: Point,
 +    ) -> Option<Vec<Point>> {
-+        /// Places this near each other share one, as those of a group's units are.
-+        const BESIDE: f32 = 128.0;
 +        /// How many there are at most, for each size of unit.
 +        const MOST: usize = 12;
-+        let at = self.fields.iter().position(|x| {
-+            x.to == to || distance(x.to, to) < BESIDE && walker.is_line_free(ground, x.to, to)
-+        });
-+        let field = match at {
++        let shared = self.nav.shared(ground, walker, to);
++        let field = match self.fields.iter().position(|x| x.to == shared) {
 +            Some(i) => self.fields.remove(i),
 +            None => {
 +                if self.fields.len() >= MOST {
 +                    self.fields.remove(0);
 +                }
-+                Field::new(&self.nav, to)?
++                Field::new(&self.nav, shared)?
 +            }
 +        };
 +        self.fields.push(field);
@@ -108842,50 +109644,135 @@ index 0000000..3d8117b
 +    }
 +}
 +
-+impl Finder {
-+    pub fn new() -> Finder {
-+        let (requests, asked) = channel::<Request>();
-+        let (found, routes) = channel();
-+        let work = move || {
-+            let mut ways: Option<Ways> = None;
-+            while let Ok(first) = asked.recv() {
-+                // Only the last thing that each unit asked for.
-+                let mut all = vec![first];
-+                for next in asked.try_iter() {
-+                    all.retain(|x| x.unit != next.unit);
-+                    all.push(next);
-+                }
-+                for x in all {
-+                    if !ways.as_ref().is_some_and(|y| y.is_of(&x)) {
-+                        ways = Some(Ways::new(x.ground.clone(), x.buildings.clone()));
-+                    }
-+                    let Some(ways) = &mut ways else {
-+                        continue;
-+                    };
-+                    let way = ways.find(x.size, &x.gaps, x.from, x.to);
-+                    let (points, short_of) = way.unwrap_or_default();
-+                    let route = Route {
-+                        unit: x.unit,
-+                        to: x.to,
-+                        points,
-+                        short_of,
-+                    };
-+                    if found.send(route).is_err() {
-+                        return;
-+                    }
-+                }
-+            }
-+        };
-+        let thread = std::thread::Builder::new().name("Unit routes".into());
-+        if let Err(e) = thread.spawn(work) {
-+            warn!("No thread for the ways of units: {e}");
++/// What looks for ways, with what it knows about the map from those before.
++struct Worker {
++    bare: Arc<Bare>,
++    /// The last ones, as steps that are simulated again go back to earlier buildings.
++    ways: Vec<Ways>,
++}
++
++impl Worker {
++    fn new(bare: Arc<Bare>) -> Worker {
++        Worker {
++            bare,
++            ways: Vec::new(),
 +        }
-+        Finder { requests, routes }
 +    }
 +
-+    pub fn ask(&self, request: Request) {
-+        // Without the thread everyone goes the game's way.
-+        let _ = self.requests.send(request);
++    fn find(&mut self, x: &Request) -> Route {
++        const MOST: usize = 2;
++        /// How many places all this knows the distances to, of a few megabytes each.
++        const FIELDS: usize = 16;
++        let all = || self.ways.iter().flat_map(|x| &x.known);
++        if all().map(|x| x.fields.len()).sum::<usize>() >= FIELDS
++            && let Some(known) = self
++                .ways
++                .iter_mut()
++                .flat_map(|x| &mut x.known)
++                .find(|x| !x.fields.is_empty())
++        {
++            known.fields.remove(0);
++        }
++        let at = self.ways.iter().position(|y| y.is_of(x));
++        let ways = match at {
++            Some(i) => self.ways.remove(i),
++            None => {
++                if self.ways.len() >= MOST {
++                    self.ways.remove(0);
++                }
++                Ways::new(self.bare.clone(), x.buildings.clone())
++            }
++        };
++        self.ways.push(ways);
++        let Some(ways) = self.ways.last_mut() else {
++            return Route::default();
++        };
++        let way = ways.find(x.size, &x.gaps, x.from, x.to);
++        way.map_or_else(Route::default, |(points, short_of)| Route {
++            points,
++            short_of,
++        })
++    }
++}
++
++impl Finder {
++    /// `sizes`: those of the units there may be, for each of which the map is looked at right away.
++    pub fn new(ground: Arc<Ground>, sizes: Vec<Size>) -> Finder {
++        /// How many threads look for ways, where the computer has some to spare.
++        const MOST: usize = 4;
++        let bare = Arc::new(Bare::new(ground));
++        let spare = std::thread::available_parallelism().map_or(1, |x| x.get() / 2);
++        let mut requests = Vec::new();
++        for i in 0..spare.clamp(1, MOST) {
++            let (request, asked) = channel::<Arc<Job>>();
++            let mut worker = Worker::new(bare.clone());
++            let work = move || {
++                while let Ok(job) = asked.recv() {
++                    let route = worker.find(&job.request);
++                    job.finish(route);
++                }
++            };
++            let thread = std::thread::Builder::new().name(format!("Unit routes {i}"));
++            match thread.spawn(work) {
++                Ok(_) => requests.push(request),
++                Err(e) => warn!("No thread for the ways of units: {e}"),
++            }
++        }
++        let sizes = Arc::new(Mutex::new(sizes));
++        for i in 0..spare.clamp(1, MOST) {
++            let (bare, sizes) = (bare.clone(), sizes.clone());
++            let work = move || {
++                loop {
++                    let Some(size) = sizes.lock().pop() else {
++                        break;
++                    };
++                    bare.prepare(size);
++                }
++            };
++            let thread = std::thread::Builder::new().name(format!("Map for units {i}"));
++            if let Err(e) = thread.spawn(work) {
++                warn!("The map isn't looked at ahead of time: {e}");
++            }
++        }
++        Finder {
++            requests,
++            here: Worker::new(bare),
++            recent: VecDeque::new(),
++        }
++    }
++
++    pub fn ask(&mut self, request: Request) -> Arc<Job> {
++        const KEPT: usize = 256;
++        if let Some(known) = self
++            .recent
++            .iter()
++            .rev()
++            .find(|x| x.request.is_like(&request))
++        {
++            return known.clone();
++        }
++        let job = Arc::new(Job {
++            request,
++            found: Mutex::new(None),
++            done: Condvar::new(),
++        });
++        // Those for the same size and to the same place have most of the work in common.
++        let x = &job.request;
++        let kind = (x.to.0.div_euclid(128) * 7 + x.to.1.div_euclid(128) * 13)
++            .wrapping_add(x.size.left + 3 * x.size.top + 5 * x.size.right);
++        let count = self.requests.len().max(1);
++        let sent = self
++            .requests
++            .get(kind.rem_euclid(count as i32) as usize)
++            .is_some_and(|x| x.send(job.clone()).is_ok());
++        if !sent {
++            job.finish(self.here.find(&job.request));
++        }
++        if self.recent.len() >= KEPT {
++            self.recent.pop_front();
++        }
++        self.recent.push_back(job.clone());
++        job
 +    }
 +}
 +
@@ -108919,6 +109806,60 @@ index 0000000..3d8117b
 +        size: SIZE,
 +        gaps: &[],
 +    };
++
++    /// Whoever asks for a way gets the same one, whatever they asked for before and in what order.
++    #[test]
++    fn a_way_depends_on_nothing_but_what_was_asked() {
++        let ground = Arc::new(Ground::new(120, 120, |x, y| {
++            x != 60 || (6..12).contains(&y) || (100..110).contains(&y)
++        }));
++        let mut buildings: Vec<Arc<Vec<[i32; 4]>>> = vec![Arc::default()];
++        for i in 0..6 {
++            let mut next = (*buildings[i]).clone();
++            let at = (120 + 130 * i as i32, 200 + 90 * i as i32);
++            next.push([at.0, at.1, at.0 + 96, at.1 + 64]);
++            if i == 4 {
++                next.remove(1);
++            }
++            buildings.push(Arc::new(next));
++        }
++        let gaps: Gaps = Arc::new(vec![[300, 300, 316, 340]]);
++        let mut requests = Vec::new();
++        for i in 0..60 {
++            requests.push(Request {
++                size: SIZE.grown(i % 3 - 1),
++                gaps: if i % 4 == 0 {
++                    gaps.clone()
++                } else {
++                    Gaps::default()
++                },
++                from: (40 + (i * 137) % 400, 60 + (i * 89) % 800),
++                to: (540 + (i * 53) % 380, 60 + (i * 211) % 840),
++                ground: ground.clone(),
++                buildings: buildings[(i * 5) as usize % 7].clone(),
++            });
++        }
++        let bare = Arc::new(Bare::new(ground.clone()));
++        let alone: Vec<Route> = requests
++            .iter()
++            .map(|x| Worker::new(bare.clone()).find(x))
++            .collect();
++        assert!(alone.iter().filter(|x| x.points.len() > 1).count() > 30);
++        for order in [1, 7, 13, 59] {
++            let mut worker = Worker::new(Arc::new(Bare::new(ground.clone())));
++            for i in 0..2 * requests.len() {
++                let i = i * order % requests.len();
++                let found = worker.find(&requests[i]);
++                assert_eq!(found.points, alone[i].points, "{i}");
++                assert_eq!(found.short_of, alone[i].short_of, "{i}");
++            }
++        }
++        let mut finder = Finder::new(ground.clone(), vec![SIZE]);
++        let jobs: Vec<_> = requests.iter().map(|x| finder.ask(x.clone())).collect();
++        for (job, alone) in jobs.iter().zip(&alone) {
++            assert_eq!(job.wait().points, alone.points);
++        }
++    }
 +
 +    /// Sunken Colonies in a row across a corridor, each a tile further down than the one before.
 +    #[test]
@@ -108978,6 +109919,67 @@ index 0000000..3d8117b
 +        // Walled in.
 +        let ground = open.with(&[[200, 0, 260, 480]]);
 +        assert!(find(&ground, &UNIT, (100, 100), (400, 100)).is_none());
++    }
++}
++
++#[cfg(test)]
++mod bench {
++    use super::*;
++    use std::time::Instant;
++
++    /// `cargo test --release -- --ignored --nocapture time_of_ways`
++    #[test]
++    #[ignore]
++    fn time_of_ways() {
++        for tiles in [128, 192, 256] {
++            let n = tiles * 4;
++            // Rooms of 32 tiles with doors, as a map with narrow passages.
++            let open = Ground::new(n, n, |x, y| {
++                let door = |v: i32| (56..66).contains(&(v % 128));
++                (x % 128 > 3 || door(y)) && (y % 128 > 3 || door(x))
++            });
++            let buildings: Vec<[i32; 4]> = (0..200)
++                .map(|i| {
++                    (
++                        200 + (i * 397) % (n * 8 - 400),
++                        200 + (i * 761) % (n * 8 - 400),
++                    )
++                })
++                .map(|(x, y)| [x - 48, y - 40, x + 48, y + 40])
++                .collect();
++            let t = Instant::now();
++            let ground = open.with(&buildings);
++            let with = t.elapsed();
++            let size = Size {
++                left: 11,
++                top: 11,
++                right: 11,
++                bottom: 11,
++            };
++            let walker = Walker { size, gaps: &[] };
++            let t = Instant::now();
++            let nav = Nav::new(&ground, &walker);
++            let made = t.elapsed();
++            let end = n * 8 - 300;
++            let from = (300, 300);
++            let to = nav.end_for(from, (end, end)).unwrap();
++            let t = Instant::now();
++            let mut field = Field::new(&nav, to).unwrap();
++            let way = field.way(&nav, &ground, &walker, from, to);
++            let first = t.elapsed();
++            let t = Instant::now();
++            field.way(&nav, &ground, &walker, (340, 300), to);
++            let second = t.elapsed();
++            let more = [&buildings[..], &[[900, 900, 996, 980]]].concat();
++            let both = open.with(&more);
++            let t = Instant::now();
++            nav.updated(&both, &walker, &more[200..]);
++            println!("one more building: {:?}", t.elapsed());
++            println!(
++                "{tiles}: with {with:?}, nav {made:?}, field and way {first:?}, next way {second:?}, {:?} turns",
++                way.map(|x| x.len())
++            );
++        }
 +    }
 +}
 diff --git a/game/src/bw_scr/offline_tweaks/self_test.rs b/game/src/bw_scr/offline_tweaks/self_test.rs
@@ -112237,16 +113239,19 @@ index 0000000..bd90471
 +}
 diff --git a/game/src/bw_scr/offline_tweaks/self_test_online.rs b/game/src/bw_scr/offline_tweaks/self_test_online.rs
 new file mode 100644
-index 0000000..aaff1a5
+index 0000000..7cbbbce
 --- /dev/null
 +++ b/game/src/bw_scr/offline_tweaks/self_test_online.rs
-@@ -0,0 +1,204 @@
+@@ -0,0 +1,361 @@
 +//! A match between two copies of the game, each of which logs what it has worked out, so that the
 +//! two can be compared.
 +
-+use std::sync::atomic::{AtomicBool, Ordering};
++use std::sync::LazyLock;
++use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
++use std::time::Duration;
 +
 +use bw_dat::unit;
++use parking_lot::Mutex;
 +
 +use super::TRAIN;
 +use super::plans::TileArea;
@@ -112256,11 +113261,165 @@ index 0000000..aaff1a5
 +use crate::bw_scr::BwScr;
 +use crate::bw_scr::selection::SelectedUnit;
 +
++/// Of the steps since they were last told of: how many, and for the ways of units and for the whole
++/// of a step how long all of them took and how long the longest.
++static TIMES: Mutex<(u32, [Duration; 2], [Duration; 2])> =
++    Mutex::new((0, [Duration::ZERO; 2], [Duration::ZERO; 2]));
++
++/// Whether the units of computer players step aside too, to have more that do.
++pub(super) fn guides_all() -> bool {
++    static ALL: LazyLock<bool> = LazyLock::new(|| std::env::var_os("SB_TEST_GUIDE_ALL").is_some());
++    *ALL
++}
++
++/// The scene with an army on each side.
++fn has_armies() -> bool {
++    static WHICH: LazyLock<bool> =
++        LazyLock::new(|| std::env::var("SB_TWEAKS_TEST").is_ok_and(|x| x == "online-army"));
++    *WHICH
++}
++
 +impl BwScr {
++    /// What a match with others is tested with at the end of each step of the game proper, the same
++    /// on both sides: how long it took, and armies.
++    pub(super) unsafe fn end_shared_test_step(&self, ways: Duration, all: Duration) {
++        unsafe {
++            let frame = (*self.game()).frame_count;
++            {
++                let (count, sum, most) = &mut *TIMES.lock();
++                *count += 1;
++                for (i, x) in [ways, all].into_iter().enumerate() {
++                    sum[i] += x;
++                    most[i] = most[i].max(x);
++                }
++                if *count >= 480 {
++                    let mean = sum.map(|x| x / *count);
++                    let units = self.active_units().count();
++                    debug!(
++                        "Step times at {frame}: {units} units, ways {:?} (most {:?}), all {:?} \
++                         (most {:?})",
++                        mean[0], most[0], mean[1], most[1]
++                    );
++                    (*count, *sum, *most) = Default::default();
++                }
++            }
++            if !has_armies() {
++                return;
++            }
++            // Everyone has plenty of everything, and it is made quickly.
++            let game = &mut *self.game();
++            if frame.is_multiple_of(48) {
++                for player in 0..8 {
++                    game.minerals[player] = game.minerals[player].max(4000);
++                    game.gas[player] = game.gas[player].max(3000);
++                    for race in &mut game.supplies {
++                        race.provided[player] = race.provided[player].max(400);
++                    }
++                }
++            }
++            for unit in self.active_units() {
++                let unit = &mut **unit;
++                unit.remaining_build_time = unit.remaining_build_time.min(60);
++            }
++        }
++    }
++
++    /// Sends the player's units around, which are commands like any other: some at random, and now
++    /// and then all of them, across the map and back.
++    unsafe fn send_test_armies(&self, player: u8, frame: u32) {
++        static RANDOM: AtomicU32 = AtomicU32::new(0);
++        let random = || {
++            let mut x = RANDOM.load(Ordering::Relaxed);
++            if x == 0 {
++                x = std::process::id() | 1;
++            }
++            x ^= x << 13;
++            x ^= x >> 17;
++            x ^= x << 5;
++            RANDOM.store(x, Ordering::Relaxed);
++            x
++        };
++        unsafe {
++            if frame > 700 && frame.is_multiple_of(14) {
++                self.rollback_issue_random_commands(random);
++            }
++            self.raise_test_army(player, frame);
++            if frame > 200 && frame % 360 == 200 {
++                let game = &*self.game();
++                let army = self.own_units(player, |x| !x.id().is_building() && !x.id().is_worker());
++                let to = (
++                    (random() % (u32::from(game.map_width_tiles) * 32)) as u16,
++                    (random() % (u32::from(game.map_height_tiles) * 32)) as u16,
++                );
++                self.select_everyone(army, true);
++                let mut click = vec![id::RIGHT_CLICK_EXTENDED];
++                click.extend_from_slice(&to.0.to_le_bytes());
++                click.extend_from_slice(&to.1.to_le_bytes());
++                click.extend_from_slice(&0u32.to_le_bytes());
++                click.extend_from_slice(&228u16.to_le_bytes());
++                click.push(0);
++                (self.send_command)(click.as_ptr(), click.len());
++            }
++        }
++    }
++
++    /// Has a Terran player put up barracks and train marines in them.
++    unsafe fn raise_test_army(&self, player: u8, frame: u32) {
++        const BARRACKS: usize = 3;
++        let of = |id: bw_dat::UnitId| unsafe { self.own_buildings(player, |x| x.id() == id) };
++        unsafe {
++            if frame > 60 && frame.is_multiple_of(96) && of(unit::BARRACKS).len() < BARRACKS {
++                let workers = self.own_units(player, |x| x.id() == unit::SCV);
++                let Some(scv) = workers
++                    .first()
++                    .and_then(|x| bw_dat::Unit::from_ptr(x.unit()))
++                else {
++                    return;
++                };
++                let at = scv.position();
++                let from = (i32::from(at.x) / 32, i32::from(at.y) / 32);
++                let mut places: Vec<_> = (-14..14)
++                    .flat_map(|y| (-14..14).map(move |x| (from.0 + x, from.1 + y)))
++                    .filter(|x| x.0 > 1 && x.1 > 1)
++                    .map(|x| TileArea::of(unit::BARRACKS, x))
++                    .filter(|area| {
++                        let states =
++                            self.placement_preview
++                                .states_of(*scv, player, unit::BARRACKS, area);
++                        states.is_some_and(|x| x.iter().all(|x| x.1 == 0))
++                    })
++                    .collect();
++                places.sort_by_key(|x| {
++                    let to = x.corner();
++                    (to.0 - from.0).pow(2) + (to.1 - from.1).pow(2) + (frame as i32 / 96) % 7
++                });
++                debug!("Barracks: {} places, frame {frame}", places.len());
++                if let Some(place) = places.get(frame as usize / 96 % places.len().max(1)) {
++                    self.select_everyone(workers[..1].to_vec(), true);
++                    let command = build_command(&scv, unit::BARRACKS, place);
++                    (self.send_command)(command.as_ptr(), command.len());
++                }
++            } else if frame > 300 && frame % 24 == 12 {
++                let barracks = of(unit::BARRACKS);
++                if !barracks.is_empty() && self.own_units(player, |_| true).len() < 190 {
++                    self.select_everyone(barracks, true);
++                    let [a, b] = unit::MARINE.0.to_le_bytes();
++                    (self.send_command)([TRAIN, a, b].as_ptr(), 3);
++                }
++            }
++        }
++    }
++
 +    pub(super) unsafe fn run_online_test(&self) {
 +        unsafe {
 +            static DONE: AtomicBool = AtomicBool::new(false);
 +            let scene = std::env::var("SB_TWEAKS_TEST").unwrap_or_default();
++            if has_armies() {
++                if let Some(player) = self.tweaked_player() {
++                    self.send_test_armies(player, (*self.game()).frame_count);
++                }
++                return;
++            }
 +            if scene != "online" && scene != "online-dark" {
 +                return;
 +            }
@@ -115587,10 +116746,53 @@ index 0000000..08c8d50
 +    }
 +}
 diff --git a/game/src/bw_scr/patching.rs b/game/src/bw_scr/patching.rs
-index 8a4321a..27946df 100644
+index 8a4321a..cc138c3 100644
 --- a/game/src/bw_scr/patching.rs
 +++ b/game/src/bw_scr/patching.rs
-@@ -92,6 +92,9 @@ impl BwScr {
+@@ -34,6 +34,22 @@ use super::{
+ };
+ 
+ impl BwScr {
++    /// Takes note of what a player of the game's own network does: the actions a minute, and the
++    /// control groups the local player changes.
++    unsafe fn watch_native_commands(&self, commands: &[u8]) {
++        unsafe {
++            let player = self.unique_command_user.resolve();
++            if self.is_replay.resolve() == 0 && player == self.local_unique_player_id.resolve() {
++                self.note_local_commands_running(commands);
++            }
++            if let Some(mut apm) = self.apm_state.lock() {
++                for command in commands::iter_commands(commands, &self.game_command_lengths) {
++                    apm.action(player as u8, command);
++                }
++            }
++        }
++    }
++
+     pub unsafe fn patch_game(&'static self, image: *mut u8) {
+         unsafe {
+             use super::hooks::*;
+@@ -42,6 +58,8 @@ impl BwScr {
+             let mut active_patcher = crate::PATCHER.lock();
+             let mut exe = active_patcher.patch_memory(image as *mut _, base, 0);
+             let base = base as usize;
++            // Then the game's own network and rules are left as they are.
++            let lan = crate::lan::is_on();
+             #[cfg(debug_assertions)]
+             {
+                 crate::rollback_probe::set_writable_image(image);
+@@ -82,7 +100,9 @@ impl BwScr {
+             );
+ 
+             let address = self.load_snp_list.0 as usize - base;
+-            exe.hook_closure_address(LoadSnpList, load_snp_list_hook, address);
++            if !lan {
++                exe.hook_closure_address(LoadSnpList, load_snp_list_hook, address);
++            }
+             // Each command the local player's input gives, on its way into the turn being
+             // assembled.
+             let address = self.send_command as usize - base;
+@@ -92,6 +112,9 @@ impl BwScr {
                      let game = self.game();
                      if !game.is_null() && !data.is_null() {
                          let command = std::slice::from_raw_parts(data, len);
@@ -115600,7 +116802,37 @@ index 8a4321a..27946df 100644
                          self.note_command_sent(command);
                          #[cfg(debug_assertions)]
                          {
-@@ -265,7 +268,12 @@ impl BwScr {
+@@ -106,14 +129,27 @@ impl BwScr {
+                 },
+                 address,
+             );
+-            // The UDP server seems to be just Bonjour stuff, which we don't use.
++            // The UDP server seems to be just Bonjour stuff, which we don't use: only the game's own
++            // rooms on the local network are told of with it.
+             let address = self.start_udp_server.0 as usize - base;
+-            exe.hook_closure_address(StartUdpServer, |_, _| 1, address);
++            if !lan {
++                exe.hook_closure_address(StartUdpServer, |_, _| 1, address);
++            }
+ 
+             let address = self.process_game_commands as usize - base;
+             exe.hook_closure_address(
+                 ProcessGameCommands,
+                 move |data, len, are_recorded_replay_commands, orig| {
++                    if lan {
++                        self.watch_native_commands(std::slice::from_raw_parts(data, len));
++                        let was_processing = self
++                            .is_processing_game_commands
++                            .swap(true, Ordering::Relaxed);
++                        orig(data, len, are_recorded_replay_commands);
++                        self.is_processing_game_commands
++                            .store(was_processing, Ordering::Relaxed);
++                        return;
++                    }
+                     let command_user = self.command_user.resolve();
+                     let unique_command_user = self.unique_command_user.resolve();
+                     let is_replay = game_thread::is_replay();
+@@ -265,7 +301,12 @@ impl BwScr {
                      let was_processing = self.is_processing_game_commands.load(Ordering::Relaxed);
                      self.is_processing_game_commands
                          .store(true, Ordering::Relaxed);
@@ -115613,7 +116845,49 @@ index 8a4321a..27946df 100644
                      self.is_processing_game_commands
                          .store(was_processing, Ordering::Relaxed);
                      if alliance_or_vision_seen && (command_user as usize) < 12 {
-@@ -646,6 +654,46 @@ impl BwScr {
+@@ -359,6 +400,9 @@ impl BwScr {
+             exe.hook_closure_address(
+                 ProcessLobbyCommands,
+                 move |data, len, player, orig| {
++                    if lan {
++                        return orig(data, len, player);
++                    }
+                     let slice = std::slice::from_raw_parts(data, len);
+                     // Anything other than a bare 1-byte 0x05 keep-alive is rare during lobby, so
+                     // log it: the command byte, sender, and the lobby_state it arrives into (a
+@@ -445,7 +489,7 @@ impl BwScr {
+                         self.chat_history.lock().begin_replay_step();
+                     }
+                     crate::remembered_buildings::begin_step(self);
+-                    orig();
++                    self.step_with_shared_movement(|| orig());
+                     crate::remembered_buildings::after_step(self);
+                     #[cfg(debug_assertions)]
+                     if let Some((local, command_user)) = local_ids {
+@@ -513,10 +557,10 @@ impl BwScr {
+                 address,
+             );
+ 
+-            // Netcode v2 turn hooks. Symbol resolution is required, so these always install; each
++            // Netcode v2 turn hooks, of which the game's own network needs none. Symbol resolution is required, so these always install; each
+             // body falls through to `orig` (BW's original turn handling) when there is no turn state
+             // (a replay), so installing them changes nothing for a replay.
+-            {
++            if !lan {
+                 let nc = &self.netcode_v2;
+                 let address = nc.send_turn_message.0 as usize - base;
+                 exe.hook_closure_address(
+@@ -617,6 +661,9 @@ impl BwScr {
+             exe.hook_closure_address(
+                 NetFormatTurnRate,
+                 move |result: *mut scr::NetFormatTurnRateResult, dtr_scan_in_progress, orig| {
++                    if lan {
++                        return orig(result, dtr_scan_in_progress);
++                    }
+                     // NOTE(tec27): We don't use the original value at all but it's a convenient way to
+                     // get them to allocate a real string for us.
+                     orig(result, dtr_scan_in_progress);
+@@ -646,6 +693,46 @@ impl BwScr {
                  address,
              );
  
@@ -115660,15 +116934,289 @@ index 8a4321a..27946df 100644
              let address = self.update_game_screen_size as usize - base;
              exe.hook_closure_address(
                  UpdateGameScreenSize,
-@@ -737,6 +785,7 @@ impl BwScr {
+@@ -737,6 +824,15 @@ impl BwScr {
                      if let Some(mut state) = self.render_state.lock() {
                          state.render.set_bottom_edge_colors(None);
                      }
++                    if lan {
++                        self.forget_last_match();
++                        let ok = orig();
++                        if ok != 0 {
++                            self.load_bottom_edge_colors();
++                        }
++                        return ok;
++                    }
 +                    self.export_campaign();
                      let ok = log_time("init_game_data", || {
                          load_pump::run(Load::GameData, || orig())
                      });
-@@ -1054,7 +1103,10 @@ impl BwScr {
+@@ -769,7 +865,7 @@ impl BwScr {
+                     // if consoles aren't loaded)
+                     let is_replay = self.is_replay.resolve();
+                     let local_id = self.local_unique_player_id.resolve();
+-                    if is_replay != 0 || local_id >= 0x80 {
++                    if !lan && (is_replay != 0 || local_id >= 0x80) {
+                         self.is_replay.write(0);
+                         self.local_unique_player_id.write(0);
+                         let ui_consoles = (self.get_ui_consoles)();
+@@ -796,24 +892,26 @@ impl BwScr {
+                 },
+                 address,
+             );
+-            let address = self.init_unit_data.0 as usize - base;
+-            exe.hook_closure_address(
+-                InitUnitData,
+-                move |orig| {
+-                    self.clear_map_tiles_before_map_load();
+-                    game_thread::before_init_unit_data(self);
+-                    log_time("init_unit_data", || orig());
+-                },
+-                address,
+-            );
+-            let address = self.step_replay_commands.0 as usize - base;
+-            exe.hook_closure_address(
+-                StepReplayCommands,
+-                |orig| {
+-                    game_thread::step_replay_commands(orig);
+-                },
+-                address,
+-            );
++            if !lan {
++                let address = self.init_unit_data.0 as usize - base;
++                exe.hook_closure_address(
++                    InitUnitData,
++                    move |orig| {
++                        self.clear_map_tiles_before_map_load();
++                        game_thread::before_init_unit_data(self);
++                        log_time("init_unit_data", || orig());
++                    },
++                    address,
++                );
++                let address = self.step_replay_commands.0 as usize - base;
++                exe.hook_closure_address(
++                    StepReplayCommands,
++                    |orig| {
++                        game_thread::step_replay_commands(orig);
++                    },
++                    address,
++                );
++            }
+             // Every replay save funnels through this function: SC:R's own LastReplay autosave (via
+             // the wrapper that builds the full path) and `BwScr::save_replay`. The team-color
+             // feature may have a local-only palette in `rgb_colors`, which SC:R would otherwise
+@@ -827,75 +925,80 @@ impl BwScr {
+                 },
+                 address,
+             );
+-            let address = self.order_harvest_gas.0 as usize - base;
+-            exe.hook_closure_address(
+-                OrderFn,
+-                |unit, orig| {
+-                    game_thread::order_harvest_gas(self, unit, orig);
+-                },
+-                address,
+-            );
+-            let address = self.order_reset_collision_harvester.0 as usize - base;
+-            exe.hook_closure_address(
+-                OrderFn,
+-                |unit, orig| {
+-                    game_thread::order_reset_collision_harvester(unit, orig);
+-                },
+-                address,
+-            );
+-            let address = self.do_next_queued_order.0 as usize - base;
+-            exe.hook_closure_address(
+-                OrderFn,
+-                |unit, orig| {
+-                    game_thread::do_next_queued_order(unit, orig);
+-                },
+-                address,
+-            );
+-            let address = self.order_attack_unit.0 as usize - base;
+-            exe.hook_closure_address(
+-                OrderFn,
+-                |unit, orig| {
+-                    game_thread::order_attack_unit(unit, orig);
+-                },
+-                address,
+-            );
+-            let address = self.check_unit_resources_and_supply.0 as usize - base;
+-            exe.hook_closure_address(
+-                CheckUnitResourcesAndSupply,
+-                |player, unit_id, check_supply, show_error, orig| {
+-                    game_thread::check_unit_resources_and_supply(
+-                        self,
+-                        player,
+-                        unit_id,
+-                        check_supply,
+-                        show_error,
+-                        orig,
+-                    )
+-                },
+-                address,
+-            );
+-            let address = self.check_order_requirements.0 as usize - base;
+-            exe.hook_closure_address(
+-                CheckOrderRequirements,
+-                |order, player, unit, orig| {
+-                    game_thread::check_command_requirements(order, player, unit, orig)
+-                },
+-                address,
+-            );
+-            let address = self.check_tech_use_requirements.0 as usize - base;
+-            exe.hook_closure_address(
+-                CheckTechUseRequirements,
+-                |tech, player, unit, orig| {
+-                    game_thread::check_command_requirements(tech, player, unit, orig)
+-                },
+-                address,
+-            );
+-            let address = self.next_command_selected_unit.0 as usize - base;
+-            exe.hook_closure_address(
+-                NextCommandSelectedUnit,
+-                |orig| game_thread::next_command_selected_unit(self.command_user.resolve(), orig),
+-                address,
+-            );
++            // These mend mistakes of the game, which changes how a match goes.
++            if !lan {
++                let address = self.order_harvest_gas.0 as usize - base;
++                exe.hook_closure_address(
++                    OrderFn,
++                    |unit, orig| {
++                        game_thread::order_harvest_gas(self, unit, orig);
++                    },
++                    address,
++                );
++                let address = self.order_reset_collision_harvester.0 as usize - base;
++                exe.hook_closure_address(
++                    OrderFn,
++                    |unit, orig| {
++                        game_thread::order_reset_collision_harvester(unit, orig);
++                    },
++                    address,
++                );
++                let address = self.do_next_queued_order.0 as usize - base;
++                exe.hook_closure_address(
++                    OrderFn,
++                    |unit, orig| {
++                        game_thread::do_next_queued_order(unit, orig);
++                    },
++                    address,
++                );
++                let address = self.order_attack_unit.0 as usize - base;
++                exe.hook_closure_address(
++                    OrderFn,
++                    |unit, orig| {
++                        game_thread::order_attack_unit(unit, orig);
++                    },
++                    address,
++                );
++                let address = self.check_unit_resources_and_supply.0 as usize - base;
++                exe.hook_closure_address(
++                    CheckUnitResourcesAndSupply,
++                    |player, unit_id, check_supply, show_error, orig| {
++                        game_thread::check_unit_resources_and_supply(
++                            self,
++                            player,
++                            unit_id,
++                            check_supply,
++                            show_error,
++                            orig,
++                        )
++                    },
++                    address,
++                );
++                let address = self.check_order_requirements.0 as usize - base;
++                exe.hook_closure_address(
++                    CheckOrderRequirements,
++                    |order, player, unit, orig| {
++                        game_thread::check_command_requirements(order, player, unit, orig)
++                    },
++                    address,
++                );
++                let address = self.check_tech_use_requirements.0 as usize - base;
++                exe.hook_closure_address(
++                    CheckTechUseRequirements,
++                    |tech, player, unit, orig| {
++                        game_thread::check_command_requirements(tech, player, unit, orig)
++                    },
++                    address,
++                );
++                let address = self.next_command_selected_unit.0 as usize - base;
++                exe.hook_closure_address(
++                    NextCommandSelectedUnit,
++                    |orig| {
++                        game_thread::next_command_selected_unit(self.command_user.resolve(), orig)
++                    },
++                    address,
++                );
++            }
+ 
+             if let Some(ref patch) = self.replay_minimap_patch {
+                 let address = patch.address.0 as usize - base;
+@@ -954,32 +1057,36 @@ impl BwScr {
+                 };
+ 
+             let address = self.prepare_issue_order.0 as usize - base;
+-            exe.hook_closure_address(PrepareIssueOrder, prepare_issue_order_hook, address);
++            if !lan {
++                exe.hook_closure_address(PrepareIssueOrder, prepare_issue_order_hook, address);
++            }
+ 
+-            let address = self.create_game_multiplayer.0 as usize - base;
+-            exe.hook_closure_address(
+-                CreateGameMultiplayer,
+-                move |info, name, password, map_path, a5, a6, a7, a8, orig| {
+-                    // Logging these params just to have some more context if ever needed.
+-                    // (This is a 16-byte struct passed by value)
+-                    let unk0 = a5;
+-                    let turn_rate = a6;
+-                    let is_bnet_matchmaking = a7 & 0xff;
+-                    let unk9 = (a7 >> 8) & 0xff;
+-                    let old_game_limits = (a7 >> 16) & 0xff;
+-                    let eud = (a7 >> 24) & 0xff;
+-                    let dynamic_turn_rate = a8;
+-                    info!(
+-                        "Called create_game_multiplayer, game params {unk0} {turn_rate} {is_bnet_matchmaking} {unk9} {old_game_limits} {eud} {dynamic_turn_rate}",
+-                    );
+-                    // This value is originally set to how many human player starting locations
+-                    // there are, but set it to match what we set for join side in
+-                    // game_state::join_lobby. Makes sure everybody can join if there are observers.
+-                    (*info).max_player_count = game_thread::setup_info().unwrap().slots.len() as u8;
+-                    orig(info, name, password, map_path, a5, a6, a7, a8)
+-                },
+-                address,
+-            );
++            if !lan {
++                let address = self.create_game_multiplayer.0 as usize - base;
++                exe.hook_closure_address(
++                    CreateGameMultiplayer,
++                    move |info, name, password, map_path, a5, a6, a7, a8, orig| {
++                        // Logging these params just to have some more context if ever needed.
++                        // (This is a 16-byte struct passed by value)
++                        let unk0 = a5;
++                        let turn_rate = a6;
++                        let is_bnet_matchmaking = a7 & 0xff;
++                        let unk9 = (a7 >> 8) & 0xff;
++                        let old_game_limits = (a7 >> 16) & 0xff;
++                        let eud = (a7 >> 24) & 0xff;
++                        let dynamic_turn_rate = a8;
++                        info!(
++                            "Called create_game_multiplayer, game params {unk0} {turn_rate} {is_bnet_matchmaking} {unk9} {old_game_limits} {eud} {dynamic_turn_rate}",
++                        );
++                        // This value is originally set to how many human player starting locations
++                        // there are, but set it to match what we set for join side in
++                        // game_state::join_lobby. Makes sure everybody can join if there are observers.
++                        (*info).max_player_count = game_thread::setup_info().unwrap().slots.len() as u8;
++                        orig(info, name, password, map_path, a5, a6, a7, a8)
++                    },
++                    address,
++                );
++            }
+ 
+             let address = self.spawn_dialog.0 as usize - base;
+             exe.hook_closure_address(
+@@ -1054,7 +1161,10 @@ impl BwScr {
                  let address = self.sound.play_address() - base;
                  exe.hook_closure_address(
                      PlaySound,
@@ -115680,7 +117228,7 @@ index 8a4321a..27946df 100644
                          #[cfg(debug_assertions)]
                          crate::rollback_probe::note_play_sound();
                          // During a rollback tick the engine decides which requests are new once
-@@ -1120,7 +1172,9 @@ impl BwScr {
+@@ -1120,7 +1230,9 @@ impl BwScr {
                      exe.hook_closure_address(
                          ActivateSelectionHotkey,
                          move |group, orig| {
@@ -115691,7 +117239,7 @@ index 8a4321a..27946df 100644
                          },
                          address.0 as usize - base,
                      );
-@@ -1129,7 +1183,9 @@ impl BwScr {
+@@ -1129,7 +1241,9 @@ impl BwScr {
                      exe.hook_closure_address(
                          CenterAndActivateSelectionHotkey,
                          move |group, orig| {
@@ -115702,7 +117250,7 @@ index 8a4321a..27946df 100644
                          },
                          address.0 as usize - base,
                      );
-@@ -1143,6 +1199,11 @@ impl BwScr {
+@@ -1143,6 +1257,11 @@ impl BwScr {
                  exe.hook_closure_address(
                      SelectUnits,
                      move |count, units, play_sound, send_command, orig| {
@@ -115714,7 +117262,17 @@ index 8a4321a..27946df 100644
                          if !crate::rollback::simulation_running() {
                              let person_selecting =
                                  !self.selection.engine_selecting.load(Ordering::Relaxed);
-@@ -1497,7 +1558,11 @@ impl BwScr {
+@@ -1389,6 +1508,9 @@ impl BwScr {
+                     if text.is_null() {
+                         return;
+                     }
++                    if lan {
++                        return orig(text, player, unused);
++                    }
+                     let injection = self.chat_injection.load(Ordering::Relaxed);
+                     // A frame the rollback engine re-simulates prints its lines again each time.
+                     // Chat shown while stalled belongs to no frame yet: it is matched against
+@@ -1497,7 +1619,11 @@ impl BwScr {
                      Console_HitTest,
                      move |console, x, y, orig| match self.console_hidden() {
                          true => 0,
@@ -117118,7 +118676,7 @@ index 0000000..201ac67
 +    }
 +}
 diff --git a/game/src/bw_scr/rendering.rs b/game/src/bw_scr/rendering.rs
-index 76c020f..ac5c57e 100644
+index 76c020f..aa05cb3 100644
 --- a/game/src/bw_scr/rendering.rs
 +++ b/game/src/bw_scr/rendering.rs
 @@ -12,8 +12,9 @@ use crate::game_thread;
@@ -117220,7 +118778,18 @@ index 76c020f..ac5c57e 100644
                  },
                  address,
              );
-@@ -183,16 +242,48 @@ impl BwScr {
+@@ -151,6 +210,10 @@ impl BwScr {
+             exe.hook_closure_address(
+                 DrawGraphicLayers,
+                 move |extra_funcs, extra_func_len, second_draw, orig| {
++                    if !self.draws_match() {
++                        crate::dxgi::game_drew_frame();
++                        return orig(extra_funcs, extra_func_len, second_draw);
++                    }
+                     let _timing = crate::frame_timing::draw(second_draw == 0);
+                     let _pacing = crate::frame_pacing::draw();
+                     // Detect a Shift+Tab color-mode cycle before queuing draws, so this frame renders
+@@ -183,16 +246,48 @@ impl BwScr {
                      let graphic_layers =
                          self.graphic_layers.and_then(|x| NonNull::new(x.resolve()));
                      let callbacks = with_tooltip_layer_hider(extra_funcs, extra_func_len);
@@ -117269,7 +118838,7 @@ index 76c020f..ac5c57e 100644
                      self.unit_highlights.set_drawing(false);
                      let renderer = self.renderer.resolve();
                      if !renderer.is_null() {
-@@ -288,6 +379,12 @@ impl BwScr {
+@@ -288,6 +383,12 @@ impl BwScr {
                      // A second pass of this hook is the other graphics mode's while SD and HD fade
                      // into each other, and draws to its own UI target; the backbuffer is shared, so
                      // the overlay is drawn by the first pass alone.
@@ -117282,7 +118851,7 @@ index 76c020f..ac5c57e 100644
                      if second_draw != 0 {
                          return;
                      }
-@@ -383,6 +480,8 @@ impl BwScr {
+@@ -383,6 +484,8 @@ impl BwScr {
                          // Every frame rather than once: the game can switch languages from its
                          // options while running.
                          overlay_ui::i18n::set_locale(self.overlay_locale());
@@ -117291,7 +118860,7 @@ index 76c020f..ac5c57e 100644
                          for _ in 0..2 {
                              let overlay_out = render_state.overlay.step(
                                  &draw_overlay::BwVars {
-@@ -413,6 +512,7 @@ impl BwScr {
+@@ -413,6 +516,7 @@ impl BwScr {
                                      game_started,
                                      local_player_id,
                                      replay,
@@ -117299,7 +118868,7 @@ index 76c020f..ac5c57e 100644
                                      stat_txt: self.stat_txt,
                                      alliance_rules,
                                      pause_control,
-@@ -443,6 +543,9 @@ impl BwScr {
+@@ -443,6 +547,9 @@ impl BwScr {
                                  &self.observer_panels,
                                  perspectives.as_ref(),
                              );
@@ -117309,7 +118878,7 @@ index 76c020f..ac5c57e 100644
                              if cfg!(debug_assertions) {
                                  self.handle_debug_ui_actions(&overlay_out, &mut render_state);
                              }
-@@ -485,6 +588,10 @@ impl BwScr {
+@@ -485,6 +592,10 @@ impl BwScr {
                              if is_replay {
                                  self.apply_perspective_vision(overlay_out.perspective_vision);
                              }
@@ -117320,7 +118889,7 @@ index 76c020f..ac5c57e 100644
                              if overlay_out.leave_game {
                                  // What the in-game menu's End Game does: the step loop exits
                                  // once it sees the flag, and a stalled step lets it go too (see
-@@ -565,6 +672,7 @@ impl BwScr {
+@@ -565,6 +676,7 @@ impl BwScr {
                                  statres_icons,
                                  cmdicons,
                                  wirefram,
@@ -117328,7 +118897,7 @@ index 76c020f..ac5c57e 100644
                                  vertex_colors_bgra: is_dx9_renderer,
                              };
                              if overlay_out.run_second_draw {
-@@ -730,6 +838,10 @@ impl BwScr {
+@@ -730,6 +842,10 @@ impl BwScr {
                  Renderer_Render,
                  move |renderer, commands, width, height, orig| {
                      crate::frame_pacing::render_started();
@@ -117339,7 +118908,7 @@ index 76c020f..ac5c57e 100644
                      let draw_command_count = (*commands).draw_command_count as usize;
  
                      // Update is_hd value based on what BW output to final render target draw
-@@ -860,6 +972,8 @@ impl BwScr {
+@@ -860,6 +976,8 @@ impl BwScr {
                      };
                      let vertex_buffer = self.vertex_buffer.resolve();
                      let brightness_exponent = crate::forge::gamma::shader_brightness_exponent();
@@ -117348,7 +118917,7 @@ index 76c020f..ac5c57e 100644
                      let mut edge_bindings = smallvec::SmallVec::<[(*mut usize, usize); 2]>::new();
                      for i in 0..draw_command_count {
                          let cmd = &raw mut (*commands).commands[i];
-@@ -878,6 +992,12 @@ impl BwScr {
+@@ -878,6 +996,12 @@ impl BwScr {
                                  (*cmd).shader_id
                              );
                          }
@@ -117361,7 +118930,7 @@ index 76c020f..ac5c57e 100644
                          if (*cmd).shader_id == SHADER_ID_MASK {
                              let is_minimap = is_minimap_mask_draw(&*cmd, vertex_buffer);
                              let (origin, span) = if is_minimap {
-@@ -935,6 +1055,33 @@ impl BwScr {
+@@ -935,6 +1059,33 @@ impl BwScr {
                  relative,
              );
  
@@ -119550,10 +121119,22 @@ index 840ce87..0bf6ef6 100644
          assert_eq!(down >> 30, 0);
          assert_eq!(up >> 30, 0b11);
 diff --git a/game/src/forge/mod.rs b/game/src/forge/mod.rs
-index 5738211..f65668c 100644
+index 5738211..6b63cf7 100644
 --- a/game/src/forge/mod.rs
 +++ b/game/src/forge/mod.rs
-@@ -347,6 +347,12 @@ unsafe extern "system" fn wnd_proc_scr(
+@@ -211,8 +211,9 @@ unsafe extern "system" fn wnd_proc_scr(
+                     return Some(0);
+                 }
+                 WM_USER
+-                    if (!IN_SIZE_MOVE_MENU_LOOP.load(Ordering::Relaxed)
+-                        || with_forge(|f| !f.use_process_events))
++                    if !crate::lan::is_on()
++                        && (!IN_SIZE_MOVE_MENU_LOOP.load(Ordering::Relaxed)
++                            || with_forge(|f| !f.use_process_events))
+                     => {
+                         // If we're not using process_events yet, we need to make sure not to pass
+                         // this message to SC:R's wndproc. It uses WM_USER as its way of getting
+@@ -347,6 +348,12 @@ unsafe extern "system" fn wnd_proc_scr(
              return DefWindowProcA(window, msg, wparam, lparam);
          };
  
@@ -119566,7 +121147,7 @@ index 5738211..f65668c 100644
          if msg == WM_USER && with_forge(|f| !f.game_started) {
              let should_pass = with_forge(|f| {
                  if f.handling_wm_user {
-@@ -754,6 +760,16 @@ fn debug_cursor() -> Option<POINT> {
+@@ -754,6 +761,16 @@ fn debug_cursor() -> Option<POINT> {
      (unsafe { ClientToScreen(window, &mut point) } != 0).then_some(point)
  }
  
@@ -119584,10 +121165,21 @@ index 5738211..f65668c 100644
  /// message it's handling, once; every other call gets the cursor's current position. A cursor
  /// debug tooling placed replaces both for all of SC:R's calls.
 diff --git a/game/src/game_state.rs b/game/src/game_state.rs
-index 9542fd9..7ec8554 100644
+index 9542fd9..910799d 100644
 --- a/game/src/game_state.rs
 +++ b/game/src/game_state.rs
-@@ -841,9 +841,17 @@ impl GameState {
+@@ -207,6 +207,10 @@ impl GameState {
+             );
+             get_bw().set_settings(settings);
+             state.settings_set = true;
++            // No match is set up from here for the local network: the settings are all it waits for.
++            if crate::lan::is_on() {
++                let _ = self.init_main_thread.send(());
++            }
+         } else {
+             error!("Received settings after game was started");
+         }
+@@ -841,9 +845,17 @@ impl GameState {
              forge::start_process_events_dispatch();
  
              if !info.is_replay() {
@@ -119605,7 +121197,16 @@ index 9542fd9..7ec8554 100644
              }
  
  
-@@ -1888,7 +1896,7 @@ async unsafe fn do_countdown() {
+@@ -999,7 +1011,7 @@ impl GameState {
+                 tokio::spawn(task);
+             }
+             QuitIfNotStarted => {
+-                if !get_bw().has_game_started() {
++                if !get_bw().has_game_started() && !crate::lan::is_on() {
+                     debug!("Exiting since game has not started");
+                     // Not cleaning up (that is, saving user settings or anything)
+                     // since we didn't start in the first place
+@@ -1888,7 +1900,7 @@ async unsafe fn do_countdown() {
  
      // Wait a small amount of time for things to settle so the countdown beeps don't have laggy
      // playback speed due to rendering changes
@@ -119614,7 +121215,7 @@ index 9542fd9..7ec8554 100644
          tokio::time::sleep(Duration::from_millis(
              game_thread::until_next_lobby_init_step(),
          ))
-@@ -1905,6 +1913,10 @@ async unsafe fn do_countdown() {
+@@ -1905,6 +1917,10 @@ async unsafe fn do_countdown() {
      let mut last_lobby_state = bw.lobby_state();
  
      loop {
@@ -119650,8 +121251,31 @@ index 5ee9eda..93d5498 100644
  
  use std::cell::RefCell;
  use std::path::PathBuf;
+diff --git a/game/src/lan.rs b/game/src/lan.rs
+new file mode 100644
+index 0000000..eea8cd0
+--- /dev/null
++++ b/game/src/lan.rs
+@@ -0,0 +1,17 @@
++//! Playing over StarCraft's own "Local Area Network", with somebody whose game isn't this one: the
++//! Mac's, or one without the mod.
++//!
++//! The launcher asks for it with `SB_LAN=1`. The game then goes on to its own menus, and makes and
++//! joins rooms itself. Nothing of the netcode of this module is there, and neither is a match set up
++//! by the launcher.
++//!
++//! The other game has to work out the very same match, so everything that changes how one goes has to
++//! stay away, also what mends the game's own mistakes. What is left is what only draws, and what
++//! gives the game's own commands.
++
++use std::sync::OnceLock;
++
++pub fn is_on() -> bool {
++    static ON: OnceLock<bool> = OnceLock::new();
++    *ON.get_or_init(|| std::env::var("SB_LAN").as_deref() == Ok("1"))
++}
 diff --git a/game/src/lib.rs b/game/src/lib.rs
-index 03dcd8c..8a4965e 100644
+index 03dcd8c..90b3233 100644
 --- a/game/src/lib.rs
 +++ b/game/src/lib.rs
 @@ -51,6 +51,7 @@ mod bw;
@@ -119662,6 +121286,94 @@ index 03dcd8c..8a4965e 100644
  mod crash_dump;
  #[cfg(debug_assertions)]
  mod debug_control;
+@@ -71,6 +72,7 @@ mod http;
+ mod http_proxy;
+ #[cfg(debug_assertions)]
+ mod input_latency_probe;
++mod lan;
+ mod log_writer;
+ mod machine_info;
+ mod netcode_v2;
+@@ -522,9 +524,16 @@ fn wait_async_exit() -> ! {
+ // This essentially just serves as a stopping point for "general initialization stuff" BW does
+ // after its entry point. From here on we init the remaining parts ourselves and wait
+ // for commands from the client.
+-fn process_init_hook() -> ! {
++///
++/// On the local network the game goes on to its own menus from here instead.
++fn process_init_hook() {
+     PROCESS_INIT_HOOK_REACHED.store(true, Ordering::Release);
+     TRACK_WINDOW_POS.store(true, Ordering::Release);
++    if lan::is_on() {
++        info!("On to the game's own menus, for the local network");
++        forge::game_started();
++        return;
++    }
+     game_thread::run_event_loop()
+ }
+ 
+diff --git a/game/src/rollback/desync_evidence.rs b/game/src/rollback/desync_evidence.rs
+index afe5181..96f58f5 100644
+--- a/game/src/rollback/desync_evidence.rs
++++ b/game/src/rollback/desync_evidence.rs
+@@ -53,6 +53,18 @@ const UNIT_TABLE_COLUMNS: &str = "index,unit_id,player,minor_unique_index,exact_
+ 
+ /// Whether the sync probe is logged at frame (or report position) `point`.
+ pub(crate) fn is_sync_probe_point(point: u32) -> bool {
++    /// `SB_SYNC_PROBE_EVERY=<frames>` has it logged more often in debug builds.
++    #[cfg(debug_assertions)]
++    static EVERY: std::sync::LazyLock<u32> = std::sync::LazyLock::new(|| {
++        let every = std::env::var("SB_SYNC_PROBE_EVERY").ok();
++        every
++            .and_then(|x| x.parse().ok())
++            .filter(|x| *x != 0)
++            .unwrap_or(SYNC_PROBE_INTERVAL)
++    });
++    #[cfg(debug_assertions)]
++    return point.is_multiple_of(*EVERY);
++    #[cfg(not(debug_assertions))]
+     point.is_multiple_of(SYNC_PROBE_INTERVAL)
+ }
+ 
+@@ -126,6 +138,10 @@ pub(super) fn confirm(
+     if is_sync_probe_point(position) {
+         debug!("Sync probe: {probe} position {position}");
+     }
++    #[cfg(debug_assertions)]
++    if position.is_multiple_of(24) {
++        debug!("Confirmed {position}: {}", probe.hash);
++    }
+     let mut evidence = EVIDENCE.lock();
+     if evidence.confirmed.len() == CONFIRMED_KEPT {
+         evidence.confirmed.pop_front();
+diff --git a/game/src/rollback/tick.rs b/game/src/rollback/tick.rs
+index 967bc74..45e6867 100644
+--- a/game/src/rollback/tick.rs
++++ b/game/src/rollback/tick.rs
+@@ -85,6 +85,7 @@ pub(crate) unsafe fn run_tick(
+         let take = |snapshots: &mut Snapshots, frame: u32, report: &mut TickReport| {
+             let start = Instant::now();
+             with_ui_images_off(bw, || snapshots.take(frame));
++            bw.keep_movement(frame);
+             report.snapshot_time += start.elapsed();
+             report.snapshots += 1;
+         };
+@@ -120,6 +121,7 @@ pub(crate) unsafe fn run_tick(
+                 }
+                 restored
+             }) {
++                bw.restore_movement(restored);
+                 current = restored;
+                 report.restored = Some(restored);
+                 // The power fields are sprites the snapshot holds, which the UI shows and hides
+@@ -194,6 +196,7 @@ pub(crate) unsafe fn run_tick(
+         snapshots.drop_older_than_needed_for(plan.confirmed);
+         report.settled_through = snapshots.oldest_frame().unwrap_or(plan.confirmed);
+         ui_writes::prune(report.settled_through);
++        bw.forget_movement_before(report.settled_through);
+         selection::forget_through(report.settled_through);
+         report.retracted_announcements =
+             announcements::finish_tick(report.window_start, report.settled_through);
 diff --git a/server/public/locales/en/game.json b/server/public/locales/en/game.json
 index 5951bdc..66854c0 100644
 --- a/server/public/locales/en/game.json

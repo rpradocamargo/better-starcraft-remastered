@@ -9,6 +9,7 @@ import readline from 'node:readline'
 import { fileURLToPath } from 'node:url'
 
 import { CAMPAIGNS, countRead, isReady, missionFile, openMissions, packMissions } from './campaign.mjs'
+import { openFiles } from './casc.mjs'
 import { ROOT, SETTINGS_FILE, findStarcraft, isStarcraft, readJson, registry } from './folder.mjs'
 import { describeMap, readTiles } from './maps.mjs'
 import { MODES, openLadder } from './ladder.mjs'
@@ -29,6 +30,7 @@ const NAME = FROM_STORE ? 'Star Unleashed' : 'Better StarCraft Remastered'
 process.env.SB_NAME = NAME
 // On a Mac the app around this menu has the window, and is told what to show in it: a line for each.
 const mac = process.platform === 'darwin' ? await import('./mac.mjs') : undefined
+const battlenet = mac && (await import('./battlenet.mjs'))
 const tellApp = (what, x) => console.log(`app:${what} ${String(x).replace(/\s+/g, ' ')}`)
 const fromApp = mac && readline.createInterface(process.stdin)
 // The window is closed. The menu stays for as long as something still needs it.
@@ -206,13 +208,15 @@ const edge = [process.env['ProgramFiles(x86)'], process.env.ProgramFiles]
   .map(folder => path.join(folder ?? '', 'Microsoft', 'Edge', 'Application', 'msedge.exe'))
   .find(file => fs.existsSync(file))
 const ownWindow = [path.join(APP, `${NAME}.exe`)].find(file => fs.existsSync(file))
+// The opening videos play by themselves.
+const WITH_SOUND = '--autoplay-policy=no-user-gesture-required'
 /** Shows the page in the program's own window. Without the part of Windows that needs, in one of Edge's. */
 function openWindow(url) {
   // As on the page, so that nothing flashes before it is there.
   const color = settings.theme === 'light' ? '#f3f3f3' : '#202020'
   const window = ownWindow && spawn(ownWindow, ['--window', url, path.join(ROOT, 'data', 'window'), color], {
     stdio: ['pipe', 'ignore', 'ignore'],
-    env: { ...process.env, SB_MENU_WINDOW: '1' },
+    env: { ...process.env, SB_MENU_WINDOW: '1', WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: WITH_SOUND },
   })
   if (!window) return openInEdge(url)
   return new Promise(resolve => {
@@ -231,6 +235,7 @@ const openInEdge = url => edge && new Promise(resolve => spawn(edge, [
     '--no-default-browser-check',
     '--disable-sync',
     '--disable-background-mode',
+    WITH_SOUND,
   ]).on('close', resolve))
 
 const other = readJson(OPEN_FILE)
@@ -259,7 +264,7 @@ if (!FROM_STORE && isInstalled && updatesItself() && !process.env.MENU_TEST_URL_
 const updates = FROM_STORE ? { show() {}, isBusy: () => false, downloadAhead() {}, async install() {} } : openUpdates({
   installed,
   folder: UPDATE_FOLDER,
-  mayDownload: () => isInstalled && updatesItself() && !game && !preparing && !finder && (!room || room.show().state === 'closed'),
+  mayDownload: () => isInstalled && updatesItself() && !hd && !game && !preparing && !finder && (!room || room.show().state === 'closed'),
   changed: () => exitIfDone(),
 })
 let updateError
@@ -289,7 +294,7 @@ async function update(x) {
 
 let game
 function exitIfDone() {
-  if (closing && !game && !preparing && !room?.isNeeded() && !updates.isBusy() && !ladder?.isBusy()) {
+  if (closing && !game && !hd && !preparing && !room?.isNeeded() && !updates.isBusy() && !ladder?.isBusy()) {
     finder?.stop()
     room?.leave()
     setTimeout(() => process.exit(0), 300)
@@ -310,7 +315,7 @@ const one = (value, of) => (of.includes(value) ? value : undefined)
 const ownArgs = x => [
   path.join(HERE, 'play.mjs'),
   '--game', folder,
-  '--motion', one(x.motion, ['smooth', 'low-latency', 'off']) ?? 'smooth',
+  '--motion', one(x.motion, ['low-latency', 'off']) ?? 'low-latency',
   '--fps', one(x.fps, ['display', 'vrr', 'unlimited', '60', '120', '144', '240']) ?? 'display',
   '--animation', x.animation === false ? 'off' : 'on',
   '--consume', one(x.consume, ['scaled', 'original']) ?? 'scaled',
@@ -318,7 +323,7 @@ const ownArgs = x => [
   '--warnings', one(x.warnings, ['all', 'text', 'none']) ?? 'text',
   '--zoom', one(x.zoom, ['1', '0.85', '0.75', '0.65', '0.5']) ?? '0.75',
   '--scroll', String(x.scroll >= 25 && x.scroll <= 300 ? Math.round(x.scroll) : 100),
-  '--response', one(x.response, ['fast', 'original']) ?? 'fast',
+  '--response', x.motion === 'off' ? 'original' : 'fast',
   ...(x.windowed ? ['--windowed'] : []),
   ...(process.env.MENU_TEST_SECONDS ? ['--run-seconds', process.env.MENU_TEST_SECONDS] : []),
 ]
@@ -338,7 +343,10 @@ async function run(args, more = {}, results = () => {}) {
       terran, zerg, protoss, random, computer, players, skip: skipCountdown, cancel: cancelCountdown,
     })
   }
-  const child = (game = mac ? mac.startPlay(args, env) : spawn(process.execPath, args, { cwd: HERE, windowsHide: true, env }))
+  // On a Mac the player can have Command as Ctrl, and F1 to F12 without Fn while StarCraft is in front.
+  const { commandIsCtrl = true, functionKeys = true } = mac ? readJson(CHOICES_FILE) : {}
+  if (mac) tellApp('match', functionKeys ? 'keys' : 'plain')
+  const child = (game = mac ? mac.startWindows(args, env, commandIsCtrl) : spawn(process.execPath, args, { cwd: HERE, windowsHide: true, env }))
   readline.createInterface(child.stdout).on('line', line => {
     console.log(line)
     victory ||= line === 'Result: victory'
@@ -353,11 +361,42 @@ async function run(args, more = {}, results = () => {}) {
   child.on('error', err => (errors += err.message))
   const code = await new Promise(resolve => child.on('close', resolve))
   game = undefined
+  if (mac) tellApp('match', 'over')
   setTimeout(exitIfDone, 0)
   return { error: code ? { text: 'didNotStart', error: errors.trim() || String(code) } : undefined, victory }
 }
 const cannotStart = async () =>
-  !folder ? 'folderMissing' : game ? 'matchRunning' : (await starcraftIsOpen()) ? 'alreadyOpen' : undefined
+  !folder ? 'folderMissing' : hd ? 'hdWait' : game ? 'matchRunning' : (await starcraftIsOpen()) ? 'alreadyOpen' : undefined
+
+// On a Mac: what goes on while Battle.net unlocks the HD graphics, and how to stop it.
+let hd
+let hdError
+async function changeHd(x) {
+  if (x.do === 'stop') return void hd?.stop.abort()
+  // Everything of Wine is closed for it.
+  if (finder || (room && room.show().state !== 'closed')) return 'matchRunning'
+  const wrong = await cannotStart()
+  if (wrong) return wrong
+  hdError = undefined
+  hd = { stop: new AbortController(), text: 'preparing' }
+  battlenet.unlockHd(mac.findInstalled(), {
+    signal: hd.stop.signal,
+    step: (text, done) => Object.assign(hd, { text, done }),
+    // Its window comes to the front.
+    opened: () => tellApp('match', 'plain'),
+  }).then(
+    worked => { if (!worked) hdError = texts(language()).hdSignIn ?? texts('en').hdSignIn },
+    err => {
+      if (hd.stop.signal.aborted) return
+      console.error(err)
+      hdError = err.message
+    },
+  ).finally(() => {
+    hd = undefined
+    tellApp('match', 'over')
+    exitIfDone()
+  })
+}
 
 /** Starts a match. Returns the name of the text for what is wrong with it, if anything is. */
 async function play(x) {
@@ -498,6 +537,9 @@ function stopSeeking() {
 
 async function online(x) {
   if (x.choices) mine = x.choices
+  if (hd && ['open', 'find'].includes(x.do)) return 'hdWait'
+  // Everyone in a match has the same rules, so the original ones are for matches against the computer.
+  if (['open', 'find'].includes(x.do) && (mine.motion === 'off' || mine.originalGameplay)) return 'onlineChange'
   if (x.do === 'open') {
     const code = x.code === undefined ? undefined : codeOf(x.code)
     if (x.code !== undefined && !code) return 'onlineCodeBad'
@@ -589,6 +631,30 @@ async function playMission(x) {
 const FILES = {
   '/': ['menu.html', 'text/html; charset=utf-8'],
 }
+// StarCraft's opening videos, which are played out of the player's own copy of the game.
+const INTROS = ['Smk/starintr.webm', 'Smk/starxintr.webm']
+let intros
+function sendIntro(request, response, n) {
+  try {
+    intros ??= openFiles(folder, INTROS)
+    const video = intros[n]
+    if (!video) throw new Error(`StarCraft's opening video ${n} was not found`)
+    // A part at a time. The page asks for the next one as it gets there.
+    const [, from, to] = /^bytes=(\d+)-(\d*)$/.exec(request.headers.range ?? '') ?? [undefined, 0, '']
+    const start = Number(from)
+    const end = Math.min(video.size, to === '' ? Infinity : Number(to) + 1, start + 4 * 2 ** 20)
+    if (start >= end) return response.writeHead(416, { 'content-range': `bytes */${video.size}` }).end()
+    const part = video.read(start, end)
+    response.writeHead(206, {
+      'content-type': 'video/webm', 'cache-control': 'no-store', 'accept-ranges': 'bytes',
+      'content-length': part.length, 'content-range': `bytes ${start}-${end - 1}/${video.size}`,
+    }).end(part)
+  } catch (err) {
+    // The menu opens without it.
+    console.error(err.message)
+    response.writeHead(404).end()
+  }
+}
 const server = http.createServer(async (request, response) => {
   const url = new URL(request.url, 'http://127.0.0.1')
   const send = (status, body, type = 'application/json; charset=utf-8') => {
@@ -596,7 +662,7 @@ const server = http.createServer(async (request, response) => {
       'content-type': type,
       'cache-control': 'no-store',
       'content-security-policy':
-        "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'",
+        "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; media-src 'self'; font-src 'self'; connect-src 'self'",
     })
     response.end(body)
   }
@@ -628,10 +694,12 @@ const server = http.createServer(async (request, response) => {
       return send(404, '{}')
     }
   }
+  if (request.method === 'GET' && url.pathname === '/intro.webm') return sendIntro(request, response, Number(url.searchParams.get('n')))
   if (request.method === 'GET' && url.pathname === '/state') {
     return send(200, JSON.stringify({
       playing: !!game && !preparing, ended, room: room?.show(), finding: finder?.show(), preparing, ready, won: wonMissions(), open: openMissions(wonMissions()),
       outcome,
+      hd: mac && { until: battlenet.hdUntil(), doing: hd?.text, done: hd?.done, stopping: hd?.stop.signal.aborted, error: hdError },
       update: updates.show(isInstalled && updatesItself()), updateError,
     }))
   }
@@ -651,10 +719,12 @@ const server = http.createServer(async (request, response) => {
         languages: LANGUAGES,
         language: language(),
         theme: settings.theme,
+        intro: settings.intro === true,
         autoUpdate: FROM_STORE ? undefined : updatesItself(),
         texts: { ...texts('en'), ...texts(language()) },
         campaigns: CAMPAIGNS,
         hasOnline,
+        mac: !!mac,
         name: nameOf(readJson(CHOICES_FILE).name ?? ''),
       }),
     )
@@ -677,6 +747,7 @@ const server = http.createServer(async (request, response) => {
   }
   if (url.pathname === '/online') return send(200, JSON.stringify({ error: await online(data) }))
   if (url.pathname === '/update') return send(200, JSON.stringify({ error: await update(data) }))
+  if (url.pathname === '/hd' && mac) return send(200, JSON.stringify({ error: await changeHd(data) }))
   if (url.pathname === '/campaign') {
     const error = await (data.do === 'prepare' ? prepare() : playMission(data))
     return send(200, JSON.stringify({ error }))
@@ -688,6 +759,7 @@ const server = http.createServer(async (request, response) => {
   if (url.pathname === '/look') {
     if (LANGUAGES.includes(data.language)) settings.language = data.language
     if (['dark', 'light'].includes(data.theme)) settings.theme = data.theme
+    if (typeof data.intro === 'boolean') settings.intro = data.intro
     saveSettings()
     return send(200, JSON.stringify({ texts: { ...texts('en'), ...texts(language()) } }))
   }
