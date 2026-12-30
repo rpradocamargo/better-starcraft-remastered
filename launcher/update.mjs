@@ -157,6 +157,8 @@ export function openUpdates({ installed, folder, mayDownload = () => false, chan
   let downloading
   // The version whose download failed, which is left alone until the next look.
   let failed
+  // Whether the player asked, who is then told right away.
+  let asked = false
   const isReady = () => read(path.join(folder, READY)).version === found?.version
   /** Downloads what was found, once, however many ask for it. */
   const fetchFound = () => (downloading ??= (async () => {
@@ -181,21 +183,25 @@ export function openUpdates({ installed, folder, mayDownload = () => false, chan
       log(err.message)
     }
   }
+  /** Whether there is a newer version, or nothing if that couldn't be found out. */
   async function look() {
-    if (state === 'busy' || downloading) return
+    if (state === 'busy' || downloading) return true
     failed = undefined
+    let answered = false
     try {
       const answer = await get(`https://api.github.com/repos/${REPOSITORY}/releases/latest`, {
         headers: { accept: 'application/vnd.github+json', 'user-agent': 'better-starcraft-remastered' },
         signal: AbortSignal.timeout(15000),
       })
       const release = answer.ok ? readRelease(await answer.json(), installed) : undefined
+      answered = answer.ok
       if (release && state !== 'busy' && !downloading) found = release
     } catch (err) {
       // Without internet there is nothing to tell. It looks again later.
       log(err.message)
     }
     downloadAhead()
+    return answered ? !!found : undefined
   }
   look()
   setInterval(look, 6 * HOURS).unref()
@@ -212,10 +218,14 @@ export function openUpdates({ installed, folder, mayDownload = () => false, chan
   }, 5000).unref()
   return {
     /** What to tell the player. One that comes by itself is only told of when it is there. */
-    show: automatic => found && (!automatic || state !== 'ready' || isReady() || failed === found.version)
+    show: automatic => found && (!automatic || asked || state !== 'ready' || isReady() || failed === found.version)
       ? { version: found.version, state, done } : undefined,
     isBusy: () => state === 'busy' || !!downloading,
     downloadAhead,
+    check() {
+      asked = true
+      return look()
+    },
     /** The installer ends this menu, and opens the new one. `mayInstall` is asked once it is there. */
     async install(mayInstall) {
       if (!found || state === 'busy') return

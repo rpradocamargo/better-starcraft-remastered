@@ -493,7 +493,7 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
     <div class="row"><label for="language" data-t="language"></label><select id="language"></select></div>
     <div class="row"><p>StarCraft: Remastered</p><div class="place"><span class="small" id="folder" dir="ltr"></span><button class="quiet" data-folder data-t="chooseFolder"></button></div></div>
     <div class="row"><div class="about"><label for="intro" data-t="introVideos"></label><button type="button" class="tip" data-tip="introVideosHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div><input type="checkbox" role="switch" id="intro"></div>
-    <div class="row" id="auto-row" hidden><div class="about"><label for="autoUpdate" data-t="autoUpdate"></label><button type="button" class="tip" data-tip="autoUpdateHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div><input type="checkbox" role="switch" id="autoUpdate"></div>
+    <div class="row" id="auto-row" hidden><div class="about"><label for="autoUpdate" data-t="autoUpdate"></label><button type="button" class="tip" data-tip="autoUpdateHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div><div class="place"><span class="small" id="check-result" role="status"></span><button class="quiet" id="check-updates" data-t="checkUpdates"></button><input type="checkbox" role="switch" id="autoUpdate"></div></div>
   </div></section>
 
   <footer>
@@ -1120,6 +1120,16 @@ const askUpdate = async what => {
   drawUpdate()
 }
 $('update-now').onclick = () => askUpdate('install')
+$('check-updates').onclick = async () => {
+  $('check-updates').disabled = true
+  $('check-result').textContent = ''
+  const { error } = await ask('/update', { do: 'check' }).catch(() => ({ error: 'lostMenu' }))
+  // A newer one is told of at the top, even if the player closed that before.
+  later = undefined
+  await watchGame()
+  $('check-result').textContent = error ? t(error) : ''
+  $('check-updates').disabled = false
+}
 $('autoUpdate').onchange = () => ask('/update', { do: 'auto', on: $('autoUpdate').checked })
 $('update-news').onclick = () => askUpdate('read')
 $('update-later').onclick = () => { later = update.version; drawUpdate() }

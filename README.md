@@ -37,7 +37,7 @@ The menu finds StarCraft by itself, and lets you choose the folder if it can't. 
 
 > **Windows may warn you.** The installer isn't signed, so SmartScreen can say "Windows protected your PC" (*More info → Run anyway*). Antivirus programs can also object, because the mod loads its code into StarCraft while it starts. Each release has a SHA-256 checksum, and everything can be built from this repository.
 
-**Updating:** the menu updates itself. It downloads a newer version from here on GitHub in the background, checks that it is the file GitHub has, and installs it the next time you open the menu. Your settings stay. To decide yourself, turn off *General → Automatic updates*: the menu then only tells you, and installs it when you press *Update*. Versions 1.4.0 to 1.5.4 always need that button, and older ones the newer installer once. **Uninstalling:** *Settings → Apps → Installed apps → Better StarCraft Remastered*.
+**Updating:** the menu updates itself. It downloads a newer version from here on GitHub in the background, checks that it is the file GitHub has, and installs it the next time you open the menu. Your settings stay. *General → Check for updates* looks for one right away. To decide yourself, turn off *General → Automatic updates*: the menu then only tells you, and installs it when you press *Update*. Versions 1.4.0 to 1.5.4 always need that button, and older ones the newer installer once. **Uninstalling:** *Settings → Apps → Installed apps → Better StarCraft Remastered*.
 
 ### Mac
 
@@ -125,7 +125,7 @@ There is nothing to set up in a router.
 
 For **2v2, 3v3 or 4v4** the host chooses it under *Teams*. Players and computers are listed by team, and everyone can change sides. Teams can be uneven, and one player can set up a match with computers on both sides.
 
-Up to eight people can play. Everyone needs the same version of the mod and of StarCraft: players with 1.8.0 can't play with players who have 1.9.0 or 1.9.1. The menu shows your version at the bottom left. The Mac app of a new version comes some minutes after the Windows one. The match runs through the host's PC, which on the ladder is that of the player who waited longest, so the host's connection counts most, and the match ends for the others if the host turns the PC off. If Windows asks whether `link.exe` may use the network, it works with either answer in most homes; allowing it makes a direct connection likelier.
+Up to eight people can play. Everyone needs the same version of the mod and of StarCraft: players with 1.8.0 can't play with players who have 1.9.0 or later. The menu shows your version at the bottom left. The Mac app of a new version comes some minutes after the Windows one. The match runs through the host's PC, which on the ladder is that of the player who waited longest, so the host's connection counts most, and the match ends for the others if the host turns the PC off. If Windows asks whether `link.exe` may use the network, it works with either answer in most homes; allowing it makes a direct connection likelier.
 
 Online, units also turn faster, take shorter ways and step aside for those of the same player, the same for everyone in the match. Otherwise StarCraft's own rules apply. Selection without a limit, queued orders, your keys, the panel and smooth motion still work. Only matches against the computer have units in a queue without supply, upgrades in a queue, paying when you order, seeing flyers over cliffs, Consume by the unit's cost, pauses without a limit, starting the same match again, and test mode.
 

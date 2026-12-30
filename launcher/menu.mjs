@@ -261,7 +261,7 @@ const isInstalled = mac ? canReplaceApp(APP) : path.resolve(APP).toLowerCase() =
 if (!FROM_STORE && isInstalled && updatesItself() && !process.env.MENU_TEST_URL_FILE && !(await starcraftIsOpen())) {
   await installReady(UPDATE_FOLDER, installed)
 }
-const updates = FROM_STORE ? { show() {}, isBusy: () => false, downloadAhead() {}, async install() {} } : openUpdates({
+const updates = FROM_STORE ? { show() {}, isBusy: () => false, downloadAhead() {}, async check() {}, async install() {} } : openUpdates({
   installed,
   folder: UPDATE_FOLDER,
   mayDownload: () => isInstalled && updatesItself() && !hd && !game && !preparing && !finder && (!room || room.show().state === 'closed'),
@@ -275,6 +275,10 @@ const cannotUpdate = async () => {
   return wrong === 'folderMissing' ? undefined : wrong
 }
 async function update(x) {
+  if (x.do === 'check') {
+    const isNew = await updates.check()
+    return isNew === undefined ? 'checkFailed' : isNew ? undefined : 'upToDate'
+  }
   // In the player's own browser. Never an address from the page. On a Mac also where the app can't be
   // replaced, such as on its disk image.
   if (x.do === 'read' || (mac && !isInstalled && x.do !== 'auto')) return void spawn(mac ? 'open' : 'explorer.exe', [WEBSITE], { stdio: 'ignore' })

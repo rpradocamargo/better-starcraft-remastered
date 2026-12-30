@@ -8,14 +8,19 @@ using System.IO;
 using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
+using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle(SmoothMotion.Name)]
 [assembly: AssemblyProduct(SmoothMotion.Name)]
-[assembly: AssemblyVersion("1.9.1.0")]
-[assembly: AssemblyFileVersion("1.9.1.0")]
+[assembly: AssemblyCompany("rpradocamargo")]
+[assembly: AssemblyDescription("Smooth motion and modern controls for StarCraft: Remastered. Open source: https://github.com/rpradocamargo/better-starcraft-remastered")]
+[assembly: AssemblyCopyright("MIT License")]
+[assembly: AssemblyVersion("1.9.2.0")]
+[assembly: AssemblyFileVersion("1.9.2.0")]
 
 static class SmoothMotion
 {
@@ -167,12 +172,11 @@ static class SmoothMotion
         // Of earlier versions, and not part of this one.
         foreach (string old in new[] { "coop.mjs", "find.mjs" }) File.Delete(Path.Combine(root, "launcher", old));
 
-        dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
-        dynamic link = shell.CreateShortcut(Shortcut);
-        link.TargetPath = Program;
-        link.WorkingDirectory = Root;
-        link.IconLocation = Program + ",0";
-        link.Save();
+        var link = (IShellLink)new ShellLink();
+        link.SetPath(Program);
+        link.SetWorkingDirectory(Root);
+        link.SetIconLocation(Program, 0);
+        ((IPersistFile)link).Save(Shortcut, true);
 
         using (RegistryKey key = Registry.CurrentUser.CreateSubKey(UninstallKey))
         {
@@ -194,14 +198,53 @@ static class SmoothMotion
         CloseMenu();
         File.Delete(Shortcut);
         Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, false);
-        // Only a folder that is the mod's. This program is in it, so it goes once this has ended.
+        // Only a folder that is the mod's.
         if (!File.Exists(Menu)) return;
-        var start = new ProcessStartInfo("cmd.exe", "/d /c ping -n 3 127.0.0.1 >nul & rmdir /s /q \"" + Root + "\"");
-        start.UseShellExecute = false;
-        start.CreateNoWindow = true;
-        start.WorkingDirectory = Path.GetTempPath();
-        Process.Start(start);
+        // A program that runs can be moved, but not deleted. Windows clears its folder for temporary files.
+        try { File.Move(Program, Path.Combine(Path.GetTempPath(), Name + " " + Guid.NewGuid().ToString("N") + ".exe")); }
+        catch (IOException) { } // That folder is on another drive.
+        for (int left = 10; ; left--)
+        {
+            try
+            {
+                Directory.Delete(Root, true);
+                return;
+            }
+            catch (Exception)
+            {
+                // What the menu's window used may take a moment to close.
+                if (left == 0) throw;
+                Thread.Sleep(500);
+            }
+        }
     }
+}
+
+/// <summary>Windows' own way to make a shortcut.</summary>
+[ComImport, Guid("00021401-0000-0000-C000-000000000046")]
+class ShellLink { }
+
+[ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("000214F9-0000-0000-C000-000000000046")]
+interface IShellLink
+{
+    void GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder file, int size, IntPtr data, uint flags);
+    void GetIDList(out IntPtr list);
+    void SetIDList(IntPtr list);
+    void GetDescription([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder text, int size);
+    void SetDescription([MarshalAs(UnmanagedType.LPWStr)] string text);
+    void GetWorkingDirectory([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder folder, int size);
+    void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] string folder);
+    void GetArguments([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder text, int size);
+    void SetArguments([MarshalAs(UnmanagedType.LPWStr)] string text);
+    void GetHotkey(out short key);
+    void SetHotkey(short key);
+    void GetShowCmd(out int how);
+    void SetShowCmd(int how);
+    void GetIconLocation([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder file, int size, out int index);
+    void SetIconLocation([MarshalAs(UnmanagedType.LPWStr)] string file, int index);
+    void SetRelativePath([MarshalAs(UnmanagedType.LPWStr)] string file, uint reserved);
+    void Resolve(IntPtr window, uint flags);
+    void SetPath([MarshalAs(UnmanagedType.LPWStr)] string file);
 }
 
 /// <summary>Shows how far the installation is, in no language.</summary>

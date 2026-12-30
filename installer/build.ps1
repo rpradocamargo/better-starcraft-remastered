@@ -54,7 +54,7 @@ python "$PSScriptRoot\licenses.py" $game $relay "$project\link" (Split-Path $Nod
 if ($LASTEXITCODE) { throw 'The licenses could not be collected.' }
 
 $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-$options = '-nologo', '-target:winexe', '-platform:x64', '-optimize+', "-win32icon:$PSScriptRoot\icon.ico",
+$options = '-nologo', '-target:winexe', '-platform:x64', '-optimize+', "-win32icon:$PSScriptRoot\icon.ico", "-win32manifest:$PSScriptRoot\app.manifest",
     '-r:System.IO.Compression.dll', '-r:Microsoft.CSharp.dll'
 & $csc $options "-out:$work\launcher.exe" "$PSScriptRoot\SmoothMotion.cs" "$PSScriptRoot\Window.cs"
 if ($LASTEXITCODE) { throw 'The launcher program did not build.' }

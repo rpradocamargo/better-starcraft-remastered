@@ -22,7 +22,7 @@ try {
     if ($built -ne $version) { throw "build.ps1 last built version $built, not $version." }
     Remove-Item "$work\files\Better StarCraft Remastered.exe"
     & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" -nologo -target:winexe -platform:x64 -optimize+ -define:STORE `
-        "-win32icon:$PSScriptRoot\icon.ico" -r:System.IO.Compression.dll -r:Microsoft.CSharp.dll "-out:$work\files\$name.exe" `
+        "-win32icon:$PSScriptRoot\icon.ico" "-win32manifest:$PSScriptRoot\app.manifest" -r:System.IO.Compression.dll -r:Microsoft.CSharp.dll "-out:$work\files\$name.exe" `
         "$PSScriptRoot\SmoothMotion.cs" "$PSScriptRoot\Window.cs"
     if ($LASTEXITCODE) { throw 'The program did not build.' }
 
