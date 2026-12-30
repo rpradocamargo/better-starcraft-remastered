@@ -129,8 +129,6 @@ Up to eight people can play. Everyone needs the same version of the mod and of S
 
 Online, units also turn faster, take shorter ways and step aside for those of the same player, the same for everyone in the match. Otherwise StarCraft's own rules apply. Selection without a limit, queued orders, your keys, the panel and smooth motion still work. Only matches against the computer have units in a queue without supply, upgrades in a queue, paying when you order, seeing flyers over cliffs, Consume by the unit's cost, pauses without a limit, starting the same match again, and test mode.
 
-Fast movement online is new in 1.9.0. It has been played between a Mac and a PC, but not yet with more than two people. A slow computer can make the match stutter for everyone.
-
 The players' PCs connect to each other, so players can find out each other's internet address. That goes for players found for you too. On the ladder, everyone with the mod can see your name, league, rating, wins and losses. Choose a name that isn't your own if you don't want to be recognized. More is in the [privacy policy](PRIVACY.md).
 
 ## Campaign
