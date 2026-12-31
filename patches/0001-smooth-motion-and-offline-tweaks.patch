@@ -113239,10 +113239,10 @@ index 0000000..bd90471
 +}
 diff --git a/game/src/bw_scr/offline_tweaks/self_test_online.rs b/game/src/bw_scr/offline_tweaks/self_test_online.rs
 new file mode 100644
-index 0000000..7cbbbce
+index 0000000..186f2ab
 --- /dev/null
 +++ b/game/src/bw_scr/offline_tweaks/self_test_online.rs
-@@ -0,0 +1,361 @@
+@@ -0,0 +1,453 @@
 +//! A match between two copies of the game, each of which logs what it has worked out, so that the
 +//! two can be compared.
 +
@@ -113279,7 +113279,99 @@ index 0000000..7cbbbce
 +    *WHICH
 +}
 +
++fn x_at(x: &bw_dat::Unit) -> &bw_dat::Unit {
++    x
++}
++
 +impl BwScr {
++    /// `SB_TEST_CENSUS=1` logs what everyone has now and then, to see how computer players do.
++    pub(in crate::bw_scr) unsafe fn log_what_players_have(&self) {
++        static ON: LazyLock<bool> = LazyLock::new(|| std::env::var_os("SB_TEST_CENSUS").is_some());
++        unsafe {
++            let frame = (*self.game()).frame_count;
++            if !*ON || !frame.is_multiple_of(240) {
++                return;
++            }
++            for player in 0..8u8 {
++                let own: Vec<_> = self
++                    .active_units()
++                    .filter(|x| x.player() == player)
++                    .collect();
++                if own.is_empty() {
++                    continue;
++                }
++                let count = |f: &dyn Fn(&bw_dat::Unit) -> bool| own.iter().filter(|x| f(x)).count();
++                let halls: Vec<_> = own
++                    .iter()
++                    .filter(|x| x.id().is_town_hall())
++                    .map(|x| {
++                        let at = x.position();
++                        let near = self
++                            .active_units()
++                            .filter(|y| (176..=178).contains(&y.id().0))
++                            .map(|y| {
++                                let to = y.position();
++                                let (dx, dy) = (
++                                    i32::from(to.x) - i32::from(at.x),
++                                    i32::from(to.y) - i32::from(at.y),
++                                );
++                                ((dx * dx + dy * dy) as f32).sqrt() as i32
++                            })
++                            .min();
++                        (at.x, at.y, near.unwrap_or(-1))
++                    })
++                    .collect();
++                // What the computer has its town build, and who is at it.
++                if let Some(hall) = own.iter().find(|x| x.id().is_town_hall()) {
++                    let ai = (***hall).ai as *mut bw_dat::structs::BuildingAi;
++                    if !ai.is_null() && (*ai).ai_type == 3 && !(*ai).town.is_null() {
++                        let town = &*(*ai).town;
++                        let wants: Vec<_> = { town.town_units }
++                            .iter()
++                            .take_while(|x| x.flags_and_count != 0)
++                            .map(|x| (x.id, x.flags_and_count, x.priority))
++                            .collect();
++                        let builder = bw_dat::Unit::from_ptr(town.building_scv.cast());
++                        debug!(
++                            "Town {frame} player {player}: at {:?} workers {}/{} wants {wants:?} builder {:?}",
++                            (town.position.x, town.position.y),
++                            { town.worker_count },
++                            { town.worker_limit },
++                            builder.map(|x| (
++                                x.id().0,
++                                x.order().0,
++                                (***x_at(&x)).order_state,
++                                (x.position().x, x.position().y),
++                                (
++                                    (***x_at(&x)).order_target.pos.x,
++                                    (***x_at(&x)).order_target.pos.y
++                                ),
++                                x.first_queued_unit().map(|x| x.0),
++                                (***x_at(&x)).movement_state,
++                            )),
++                        );
++                    }
++                }
++                debug!(
++                    "Census {frame} player {player}: workers {} army {} pools {} colonies {} \
++                     sunkens {} buildings {} minerals {} halls {halls:?}",
++                    count(&|x| x.id().is_worker()),
++                    count(&|x| {
++                        !x.id().is_building()
++                            && !x.id().is_worker()
++                            && !matches!(x.id(), unit::LARVA | unit::EGG | unit::OVERLORD)
++                            && !x.id().is_subunit()
++                    }),
++                    count(&|x| x.id() == unit::SPAWNING_POOL),
++                    count(&|x| x.id() == unit::CREEP_COLONY),
++                    count(&|x| x.id() == unit::SUNKEN_COLONY),
++                    count(&|x| x.id().is_building()),
++                    (*self.game()).minerals[usize::from(player)],
++                );
++            }
++        }
++    }
++
 +    /// What a match with others is tested with at the end of each step of the game proper, the same
 +    /// on both sides: how long it took, and armies.
 +    pub(super) unsafe fn end_shared_test_step(&self, ways: Duration, all: Duration) {
@@ -116450,10 +116542,10 @@ index 0000000..f2ab406
 +}
 diff --git a/game/src/bw_scr/offline_tweaks/texts.rs b/game/src/bw_scr/offline_tweaks/texts.rs
 new file mode 100644
-index 0000000..08c8d50
+index 0000000..3562ff0
 --- /dev/null
 +++ b/game/src/bw_scr/offline_tweaks/texts.rs
-@@ -0,0 +1,291 @@
+@@ -0,0 +1,292 @@
 +//! What the tweaks change in the game's text table as the game reads it: the hotkeys of the command
 +//! buttons, which are the first letter of each button's text, and the messages about lacking
 +//! something.
@@ -116498,8 +116590,9 @@ index 0000000..08c8d50
 +    ("STR_BLD_SPORE_COLONY", 'c'),
 +    // Protoss
 +    ("STR_MAKE_P_PROBE", 'e'),
-+    ("STR_MAKE_P_DRAGOON", 's'),
-+    ("STR_MAKE_P_DTEMPLAR", 'd'),
++    // Not StarCraft II's, which has S for what is closest: D was asked for. The Dark Templar had it.
++    ("STR_MAKE_P_DRAGOON", 'd'),
++    ("STR_MAKE_P_DTEMPLAR", 'k'),
 +    ("STR_MAKE_P_OBSERVER", 'b'),
 +    ("STR_MAKE_P_SHUTTLE", 'a'),
 +    ("STR_MAKE_P_CORSAIR", 'x'),
@@ -116746,7 +116839,7 @@ index 0000000..08c8d50
 +    }
 +}
 diff --git a/game/src/bw_scr/patching.rs b/game/src/bw_scr/patching.rs
-index 8a4321a..cc138c3 100644
+index 8a4321a..8c14f6a 100644
 --- a/game/src/bw_scr/patching.rs
 +++ b/game/src/bw_scr/patching.rs
 @@ -34,6 +34,22 @@ use super::{
@@ -116855,16 +116948,18 @@ index 8a4321a..cc138c3 100644
                      let slice = std::slice::from_raw_parts(data, len);
                      // Anything other than a bare 1-byte 0x05 keep-alive is rare during lobby, so
                      // log it: the command byte, sender, and the lobby_state it arrives into (a
-@@ -445,7 +489,7 @@ impl BwScr {
+@@ -445,7 +489,9 @@ impl BwScr {
                          self.chat_history.lock().begin_replay_step();
                      }
                      crate::remembered_buildings::begin_step(self);
 -                    orig();
++                    #[cfg(debug_assertions)]
++                    self.log_what_players_have();
 +                    self.step_with_shared_movement(|| orig());
                      crate::remembered_buildings::after_step(self);
                      #[cfg(debug_assertions)]
                      if let Some((local, command_user)) = local_ids {
-@@ -513,10 +557,10 @@ impl BwScr {
+@@ -513,10 +559,10 @@ impl BwScr {
                  address,
              );
  
@@ -116877,7 +116972,7 @@ index 8a4321a..cc138c3 100644
                  let nc = &self.netcode_v2;
                  let address = nc.send_turn_message.0 as usize - base;
                  exe.hook_closure_address(
-@@ -617,6 +661,9 @@ impl BwScr {
+@@ -617,6 +663,9 @@ impl BwScr {
              exe.hook_closure_address(
                  NetFormatTurnRate,
                  move |result: *mut scr::NetFormatTurnRateResult, dtr_scan_in_progress, orig| {
@@ -116887,7 +116982,7 @@ index 8a4321a..cc138c3 100644
                      // NOTE(tec27): We don't use the original value at all but it's a convenient way to
                      // get them to allocate a real string for us.
                      orig(result, dtr_scan_in_progress);
-@@ -646,6 +693,46 @@ impl BwScr {
+@@ -646,6 +695,46 @@ impl BwScr {
                  address,
              );
  
@@ -116934,7 +117029,7 @@ index 8a4321a..cc138c3 100644
              let address = self.update_game_screen_size as usize - base;
              exe.hook_closure_address(
                  UpdateGameScreenSize,
-@@ -737,6 +824,15 @@ impl BwScr {
+@@ -737,6 +826,15 @@ impl BwScr {
                      if let Some(mut state) = self.render_state.lock() {
                          state.render.set_bottom_edge_colors(None);
                      }
@@ -116950,7 +117045,7 @@ index 8a4321a..cc138c3 100644
                      let ok = log_time("init_game_data", || {
                          load_pump::run(Load::GameData, || orig())
                      });
-@@ -769,7 +865,7 @@ impl BwScr {
+@@ -769,7 +867,7 @@ impl BwScr {
                      // if consoles aren't loaded)
                      let is_replay = self.is_replay.resolve();
                      let local_id = self.local_unique_player_id.resolve();
@@ -116959,7 +117054,7 @@ index 8a4321a..cc138c3 100644
                          self.is_replay.write(0);
                          self.local_unique_player_id.write(0);
                          let ui_consoles = (self.get_ui_consoles)();
-@@ -796,24 +892,26 @@ impl BwScr {
+@@ -796,24 +894,26 @@ impl BwScr {
                  },
                  address,
              );
@@ -117004,7 +117099,7 @@ index 8a4321a..cc138c3 100644
              // Every replay save funnels through this function: SC:R's own LastReplay autosave (via
              // the wrapper that builds the full path) and `BwScr::save_replay`. The team-color
              // feature may have a local-only palette in `rgb_colors`, which SC:R would otherwise
-@@ -827,75 +925,80 @@ impl BwScr {
+@@ -827,75 +927,80 @@ impl BwScr {
                  },
                  address,
              );
@@ -117154,7 +117249,7 @@ index 8a4321a..cc138c3 100644
  
              if let Some(ref patch) = self.replay_minimap_patch {
                  let address = patch.address.0 as usize - base;
-@@ -954,32 +1057,36 @@ impl BwScr {
+@@ -954,32 +1059,36 @@ impl BwScr {
                  };
  
              let address = self.prepare_issue_order.0 as usize - base;
@@ -117216,7 +117311,7 @@ index 8a4321a..cc138c3 100644
  
              let address = self.spawn_dialog.0 as usize - base;
              exe.hook_closure_address(
-@@ -1054,7 +1161,10 @@ impl BwScr {
+@@ -1054,7 +1163,10 @@ impl BwScr {
                  let address = self.sound.play_address() - base;
                  exe.hook_closure_address(
                      PlaySound,
@@ -117228,7 +117323,7 @@ index 8a4321a..cc138c3 100644
                          #[cfg(debug_assertions)]
                          crate::rollback_probe::note_play_sound();
                          // During a rollback tick the engine decides which requests are new once
-@@ -1120,7 +1230,9 @@ impl BwScr {
+@@ -1120,7 +1232,9 @@ impl BwScr {
                      exe.hook_closure_address(
                          ActivateSelectionHotkey,
                          move |group, orig| {
@@ -117239,7 +117334,7 @@ index 8a4321a..cc138c3 100644
                          },
                          address.0 as usize - base,
                      );
-@@ -1129,7 +1241,9 @@ impl BwScr {
+@@ -1129,7 +1243,9 @@ impl BwScr {
                      exe.hook_closure_address(
                          CenterAndActivateSelectionHotkey,
                          move |group, orig| {
@@ -117250,7 +117345,7 @@ index 8a4321a..cc138c3 100644
                          },
                          address.0 as usize - base,
                      );
-@@ -1143,6 +1257,11 @@ impl BwScr {
+@@ -1143,6 +1259,11 @@ impl BwScr {
                  exe.hook_closure_address(
                      SelectUnits,
                      move |count, units, play_sound, send_command, orig| {
@@ -117262,7 +117357,7 @@ index 8a4321a..cc138c3 100644
                          if !crate::rollback::simulation_running() {
                              let person_selecting =
                                  !self.selection.engine_selecting.load(Ordering::Relaxed);
-@@ -1389,6 +1508,9 @@ impl BwScr {
+@@ -1389,6 +1510,9 @@ impl BwScr {
                      if text.is_null() {
                          return;
                      }
@@ -117272,7 +117367,7 @@ index 8a4321a..cc138c3 100644
                      let injection = self.chat_injection.load(Ordering::Relaxed);
                      // A frame the rollback engine re-simulates prints its lines again each time.
                      // Chat shown while stalled belongs to no frame yet: it is matched against
-@@ -1497,7 +1619,11 @@ impl BwScr {
+@@ -1497,7 +1621,11 @@ impl BwScr {
                      Console_HitTest,
                      move |console, x, y, orig| match self.console_hidden() {
                          true => 0,

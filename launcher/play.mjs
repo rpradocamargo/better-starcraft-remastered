@@ -16,9 +16,9 @@ import { terrainOf } from './maps.mjs'
 const { launch, terminate, waitForExit } = stimpack
 
 const HELP = `node play.mjs [options]
-  --motion low-latency|off          how units move between StarCraft's steps: on every frame and
-                                    without delay, or not at all, as in StarCraft (low-latency).
-                                    smooth, which shows them a step late, still works too
+  --motion smooth|off               how units move between StarCraft's steps: evenly, on every
+                                    frame, or not at all, as in StarCraft (smooth).
+                                    low-latency, without delay but shakier, still works too
   --fps display|vrr|unlimited|<n>   frames to draw: matched to the display, for a variable refresh
                                     display, as many as possible, or a fixed limit (display)
   --animation on|off                draw the pictures in between of units and effects, and the light
@@ -58,7 +58,7 @@ const { values: opt } = parseArgs({
   // A batch file's %* pasted into a command prompt arrives as it is.
   args: process.argv.slice(2).filter(x => x !== '%*'),
   options: {
-    motion: { type: 'string', default: 'low-latency' },
+    motion: { type: 'string', default: 'smooth' },
     fps: { type: 'string', default: 'display' },
     animation: { type: 'string', default: 'on' },
     consume: { type: 'string', default: 'scaled' },
@@ -303,7 +303,7 @@ server.on('connection', (ws, request) => {
   command('setupGame', setup)
 })
 
-process.env.SB_SMOOTH_MOTION = session && opt.motion === 'off' ? 'low-latency' : opt.motion
+process.env.SB_SMOOTH_MOTION = session && opt.motion === 'off' ? 'smooth' : opt.motion
 process.env.SB_SMOOTH_ANIMATION = opt.animation
 process.env.SB_OFFLINE_TWEAKS = opt['original-gameplay'] && !session ? '0' : '1'
 process.env.SB_CONSUME = opt.consume

@@ -481,7 +481,7 @@ footer strong{display:block;font-size:16px;line-height:22px;font-weight:600;over
   <section id="rules" hidden><div class="rows">
     <div class="row"><div class="about"><label for="originalGameplay" data-t="originalGameplay"></label><button type="button" class="tip" data-tip="originalGameplayHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div><input type="checkbox" role="switch" id="originalGameplay"></div>
     <div class="row apart"><div class="about"><label for="motion" data-t="motion"></label><button type="button" class="tip" data-tip="responseHint"><span class="icon" aria-hidden="true">&#xE946;</span></button></div>
-      <select id="motion"><option value="low-latency" data-t="responseFast"></option><option value="off" data-t="original"></option></select></div>
+      <select id="motion"><option value="smooth" data-t="responseFast"></option><option value="off" data-t="original"></option></select></div>
     <div class="row"><label for="consume" data-t="consume"></label>
       <select id="consume"><option value="scaled" data-t="consumeScaled"></option><option value="original" data-t="consumeOriginal"></option></select></div>
     <div class="row"><label for="warnings" data-t="warnings"></label>
@@ -544,7 +544,7 @@ let hd, renewLater
 // The ladder of each kind of match, once it was asked for: `failed` if it can't be reached.
 const MODES = ['1v1', '2v2', '3v3'], boards = {}
 let room, ready = false, preparing, won = [], unlocked = [], campaigns = [], tale, mission, copied = false
-let choice = { name: '', map: 'BroodWar\\(2)Astral Balance.scm', race: 'r', opponents: ['r'], watch: false, motion: 'low-latency',
+let choice = { name: '', map: 'BroodWar\\(2)Astral Balance.scm', race: 'r', opponents: ['r'], watch: false, motion: 'smooth',
   fps: 'display', animation: true, consume: 'scaled', hotkeys: 'classic', warnings: 'text', zoom: '0.75', scroll: 100,
   debug: false, windowed: false, originalGameplay: false,
   commandIsCtrl: true, functionKeys: true, hdLater: false,
@@ -1279,7 +1279,7 @@ if (setup.intro && !sessionStorage.intro) playIntro()
 Object.assign(choice, setup.choices)
 if (!MODES.includes(choice.mode)) choice.mode = MODES[0]
 // It could also be smooth but late once.
-if (choice.motion !== 'off') choice.motion = 'low-latency'
+if (choice.motion !== 'off') choice.motion = 'smooth'
 // It was one of three words once.
 choice.animation = ![false, 'off'].includes(choice.animation)
 if (!map()) choice.map = maps[0]?.file

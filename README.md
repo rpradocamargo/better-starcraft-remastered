@@ -59,7 +59,7 @@ It is the same mod, with the same file that changes the game, so Mac and Windows
 
 ## What it does
 
-**Smooth motion.** StarCraft moves units about 24 times a second, scrolls 64 times a second and changes the picture of the gas about 12 times a second. The mod draws every frame part of the way between those steps. Game speed and rules stay the same. It follows your monitor, or a limit you choose. Units are shown without delay, so one that stops or turns can go slightly too far for a moment. *Gameplay → Unit movement → Original* brings back StarCraft's original steps.
+**Smooth motion.** StarCraft moves units about 24 times a second, scrolls 64 times a second and changes the picture of the gas about 12 times a second. The mod draws every frame part of the way between those steps. Game speed and rules stay the same. It follows your monitor, or a limit you choose. Units are shown up to one of StarCraft's steps late (42 ms), so that they move evenly. *Gameplay → Unit movement → Original* brings back StarCraft's original steps.
 
 **Smooth pictures.** Units, gas, storms, burning and bleeding buildings get pictures in between the ones StarCraft has, made on your computer from the game's own. Units turn through every angle, flying units hover evenly, and unit portraits, progress bars and the alerts on the minimap move every frame.
 
@@ -125,7 +125,7 @@ There is nothing to set up in a router.
 
 For **2v2, 3v3 or 4v4** the host chooses it under *Teams*. Players and computers are listed by team, and everyone can change sides. Teams can be uneven, and one player can set up a match with computers on both sides.
 
-Up to eight people can play. Everyone needs the same version of the mod and of StarCraft: players with 1.8.0 can't play with players who have 1.9.0 or later. The menu shows your version at the bottom left. The Mac app of a new version comes some minutes after the Windows one. The match runs through the host's PC, which on the ladder is that of the player who waited longest, so the host's connection counts most, and the match ends for the others if the host turns the PC off. If Windows asks whether `link.exe` may use the network, it works with either answer in most homes; allowing it makes a direct connection likelier.
+Up to eight people can play. Everyone needs the same version of the mod and of StarCraft: players with 1.9.3 can't play with players who have an earlier one. The menu shows your version at the bottom left. The Mac app of a new version comes some minutes after the Windows one. The match runs through the host's PC, which on the ladder is that of the player who waited longest, so the host's connection counts most, and the match ends for the others if the host turns the PC off. If Windows asks whether `link.exe` may use the network, it works with either answer in most homes; allowing it makes a direct connection likelier.
 
 Online, units also turn faster, take shorter ways and step aside for those of the same player, the same for everyone in the match. Otherwise StarCraft's own rules apply. Selection without a limit, queued orders, your keys, the panel and smooth motion still work. Only matches against the computer have units in a queue without supply, upgrades in a queue, paying when you order, seeing flyers over cliffs, Consume by the unit's cost, pauses without a limit, starting the same match again, and test mode.
 
