@@ -101485,10 +101485,10 @@ index 0000000..ef8996d
 +}
 diff --git a/game/src/bw_scr/offline_tweaks/auto.rs b/game/src/bw_scr/offline_tweaks/auto.rs
 new file mode 100644
-index 0000000..eb0ea0a
+index 0000000..715b97e
 --- /dev/null
 +++ b/game/src/bw_scr/offline_tweaks/auto.rs
-@@ -0,0 +1,678 @@
+@@ -0,0 +1,765 @@
 +//! What units go on doing by themselves, as in StarCraft II: Carriers and Reavers keep making what
 +//! they fight with, SCVs with nothing to do repair what is near them, and Shield Batteries recharge
 +//! it. A right click on the button turns it off and on for the units it is for.
@@ -101787,6 +101787,8 @@ index 0000000..eb0ea0a
 +        unsafe {
 +            let frame = (*self.game()).frame_count;
 +            self.set_first_rally_point(player, frame);
++            #[cfg(debug_assertions)]
++            self.test_first_workers(player, frame);
 +            if self.has_own_rules() {
 +                self.recharge_what_is_near(player);
 +            }
@@ -101799,6 +101801,91 @@ index 0000000..eb0ea0a
 +            }
 +            self.make_fighters(state, player, frame);
 +            self.repair_what_is_near(state, player, frame);
++        }
++    }
++
++    /// `SB_TEST_WORKERS=1` sends the first workers to one mineral field after the other, and logs
++    /// those that turn without getting anywhere.
++    #[cfg(debug_assertions)]
++    unsafe fn test_first_workers(&self, player: u8, frame: u32) {
++        const ROUND: u32 = 240;
++        static SEEN: parking_lot::Mutex<Vec<(usize, Place, u8, u32, u32)>> =
++            parking_lot::Mutex::new(Vec::new());
++        if std::env::var_os("SB_TEST_WORKERS").is_none() || frame < 10 {
++            return;
++        }
++        unsafe {
++            let own = |x: &Unit| x.player() == player;
++            let Some(hall) = self
++                .active_units()
++                .find(|x| own(x) && x.id().is_town_hall())
++            else {
++                return;
++            };
++            let workers: Vec<Unit> = self
++                .active_units()
++                .filter(|x| own(x) && x.id().is_worker())
++                .take(4)
++                .collect();
++            let mut minerals: Vec<Unit> = self
++                .active_units()
++                .filter(|x| (176..=178).contains(&x.id().0))
++                .filter(|x| distance(*x, place_of(hall)) < 12 * 32)
++                .collect();
++            minerals.sort_by_key(|x| place_of(*x));
++            if minerals.is_empty() {
++                return;
++            }
++            let (round, at) = ((frame - 10) / ROUND, (frame - 10) % ROUND);
++            let to = minerals[round as usize % minerals.len()];
++            if at == 0 {
++                debug!(
++                    "Workers round {round}: to {:?}, hall {:?}",
++                    place_of(to),
++                    place_of(hall)
++                );
++                let click = self.command_at(None, SelectedUnit::of(*to), place_of(to));
++                let lot: Vec<_> = workers.iter().map(|x| SelectedUnit::of(**x)).collect();
++                let lot = self.unique_ids(&lot);
++                let shown = self.unique_ids(&self.game_selection());
++                let commands = order_everyone(&click, &shown, false, &[lot]);
++                self.offline_tweaks.state.lock().queue.extend(commands);
++                SEEN.lock().clear();
++            }
++            let mut seen = SEEN.lock();
++            for x in workers {
++                let (key, now, facing) = (*x as usize, place_of(x), (**x).flingy.facing_direction);
++                let Some(i) = seen.iter().position(|x| x.0 == key) else {
++                    seen.push((key, now, facing, 0, frame));
++                    continue;
++                };
++                let was = &mut seen[i];
++                was.3 += u32::from(facing.wrapping_sub(was.2).min(was.2.wrapping_sub(facing)));
++                was.2 = facing;
++                let far = (now.0 - was.1.0).abs().max((now.1 - was.1.1).abs());
++                if far > 12 || matches!(x.order().0, 86 | 87) {
++                    (was.1, was.3, was.4) = (now, 0, frame);
++                } else if was.3 > 160 {
++                    debug!(
++                        "SPINS round {round} step {at}: {now:?} order {} state {} move {} facing {facing} \
++                         next {:?} waypoint {:?} target {:?} for {} steps",
++                        x.order().0,
++                        (**x).order_state,
++                        (**x).movement_state,
++                        (
++                            (**x).flingy.next_move_waypoint.x,
++                            (**x).flingy.next_move_waypoint.y
++                        ),
++                        (
++                            (**x).flingy.move_target.pos.x,
++                            (**x).flingy.move_target.pos.y
++                        ),
++                        ((**x).order_target.pos.x, (**x).order_target.pos.y),
++                        frame - was.4,
++                    );
++                    (was.3, was.4) = (0, frame);
++                }
++            }
 +        }
 +    }
 +
@@ -104733,10 +104820,10 @@ index 0000000..03a0cca
 +}
 diff --git a/game/src/bw_scr/offline_tweaks/movement.rs b/game/src/bw_scr/offline_tweaks/movement.rs
 new file mode 100644
-index 0000000..c9800e4
+index 0000000..16c758c
 --- /dev/null
 +++ b/game/src/bw_scr/offline_tweaks/movement.rs
-@@ -0,0 +1,1611 @@
+@@ -0,0 +1,1677 @@
 +//! Ground units that go straight where nothing is in the way, and make room for each other.
 +//!
 +//! The game finds its way from region to region of the map, through a point of each, so a unit turns
@@ -105618,11 +105705,53 @@ index 0000000..c9800e4
 +            for &unit in &on_foot {
 +                self.straighten(unit, &ground, &standing, movement, frame, guided);
 +            }
++            for &unit in &gathering {
++                self.turn_into_gap(unit, &ground, &standing);
++            }
 +            if guided.players != 0 {
 +                self.settle_aside(guided, &ground, movement, frame);
 +                self.make_room(guided, &walking, &ground, &standing, movement);
 +            }
 +            movement.ground = Some(ground);
++        }
++    }
++
++    /// Has a worker turn all the way at once where it goes into a gap between minerals that is hardly
++    /// wider than it is. The game goes on a little the way it went before it turns. That bumps it
++    /// into what is beside the gap, and it keeps turning back and forth there.
++    unsafe fn turn_into_gap(&self, unit: Unit, ground: &Ground, standing: &[Standing]) {
++        /// How far into the gap it has to fit, and how near to one of its sides it is there.
++        const AHEAD: i32 = 12;
++        const BESIDE: i32 = 6;
++        /// What is less of a turn than this the game does well, of the 256 parts of a circle.
++        const TURN: u8 = 16;
++        unsafe {
++            let flingy = &mut (**unit).flingy;
++            let (at, to) = (point(unit.position()), point(flingy.next_move_waypoint));
++            let Some((ahead, direction)) = straight_way(at, to) else {
++                return;
++            };
++            let off = flingy.movement_direction.wrapping_sub(direction);
++            if off.min(off.wrapping_neg()) < TURN {
++                return;
++            }
++            let size = Size::of(unit.id());
++            let is_free = |from: Point, to: Point| {
++                ground.is_line_free(&size, from, to)
++                    && !standing
++                        .iter()
++                        .any(|x| x.is_wall() && crosses(&size.around(&x.size, x.at), from, to))
++            };
++            let there = (at.0 + ahead.0 * AHEAD, at.1 + ahead.1 * AHEAD);
++            let beside = |by: i32| (there.0 + ahead.1 * by, there.1 + ahead.0 * by);
++            if is_free(at, there)
++                && !(is_free(there, beside(BESIDE)) && is_free(there, beside(-BESIDE)))
++            {
++                debug!("A worker at {at:?} turns into the gap to {to:?}");
++                flingy.movement_direction = direction;
++                flingy.target_direction = direction;
++                super::response::face(*unit, direction);
++            }
 +        }
 +    }
 +
@@ -106160,6 +106289,20 @@ index 0000000..c9800e4
 +    (-1, -1),
 +];
 +
++/// Along which of the axes `to` is from `at`, and which direction that is for the game, if it is along
++/// one of them. Counted in whole numbers, for every PC in a match to come to the same.
++fn straight_way(at: Point, to: Point) -> Option<(Point, u8)> {
++    let (x, y) = (to.0 - at.0, to.1 - at.1);
++    let is_far = |along: i32, beside: i32| along.abs() >= 8 && beside.abs() * 8 <= along.abs();
++    if is_far(x, y) {
++        Some(if x > 0 { ((1, 0), 64) } else { ((-1, 0), 192) })
++    } else if is_far(y, x) {
++        Some(if y > 0 { ((0, 1), 128) } else { ((0, -1), 0) })
++    } else {
++        None
++    }
++}
++
 +fn is_inside(area: &[i32; 4], at: Point) -> bool {
 +    area[0] < at.0 && at.0 < area[2] && area[1] < at.1 && at.1 < area[3]
 +}
@@ -106318,6 +106461,16 @@ index 0000000..c9800e4
 +                );
 +            }
 +        }
++    }
++
++    #[test]
++    fn a_way_along_an_axis_has_its_direction() {
++        assert_eq!(straight_way((100, 100), (132, 102)), Some(((1, 0), 64)));
++        assert_eq!(straight_way((100, 100), (60, 100)), Some(((-1, 0), 192)));
++        assert_eq!(straight_way((100, 100), (100, 60)), Some(((0, -1), 0)));
++        assert_eq!(straight_way((100, 100), (98, 140)), Some(((0, 1), 128)));
++        assert_eq!(straight_way((100, 100), (120, 115)), None);
++        assert_eq!(straight_way((100, 100), (104, 100)), None);
 +    }
 +
 +    #[test]
@@ -109106,7 +109259,7 @@ index 0000000..58d2138
 +}
 diff --git a/game/src/bw_scr/offline_tweaks/response.rs b/game/src/bw_scr/offline_tweaks/response.rs
 new file mode 100644
-index 0000000..405f26a
+index 0000000..94e39dd
 --- /dev/null
 +++ b/game/src/bw_scr/offline_tweaks/response.rs
 @@ -0,0 +1,167 @@
@@ -109155,7 +109308,7 @@ index 0000000..405f26a
 +    (i32::from(facing) + way.clamp(-most, most)) as u8
 +}
 +
-+unsafe fn face(unit: *mut bw::Unit, facing: u8) {
++pub(super) unsafe fn face(unit: *mut bw::Unit, facing: u8) {
 +    unsafe {
 +        (*unit).flingy.facing_direction = facing;
 +        let (picture, mirrored) = picture_of(facing);

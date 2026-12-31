@@ -118,9 +118,8 @@ const exe = path.join(opt.game, 'x86_64', 'StarCraft.exe')
 const mapPath = path.resolve(
   opt.map ?? path.join(opt.game, 'Maps', 'BroodWar', '(2)Astral Balance.scm'),
 )
-const modulePath = path.resolve(
-  opt.module ?? path.join(import.meta.dirname, '..', 'shieldbattery_64.dll'),
-)
+const APP = path.join(import.meta.dirname, '..')
+let modulePath = path.resolve(opt.module ?? path.join(APP, 'shieldbattery_64.dll'))
 for (const file of [exe, mapPath, modulePath]) {
   if (!fs.existsSync(file)) fail(`Not found: ${file}`)
 }
@@ -135,6 +134,21 @@ if (running.toLowerCase().includes('starcraft.exe') && !process.env.SC_SECOND_CO
 
 const dataDir = process.env.SC_DATA_DIR ?? path.join(os.homedir(), '.sc-smooth-motion', 'data')
 fs.mkdirSync(path.join(dataDir, 'logs'), { recursive: true })
+
+// Windows lets only the app itself read the folder of what comes from the Store. StarCraft isn't part
+// of it, and would start without the module. So it gets it from the player's own folder.
+if (!opt.module && fs.existsSync(path.join(APP, 'AppxManifest.xml'))) {
+  const own = path.join(dataDir, 'module')
+  const same = (a, b) => fs.existsSync(b) && fs.readFileSync(a).equals(fs.readFileSync(b))
+  const fonts = fs.readdirSync(path.join(APP, 'fonts')).map(x => path.join('fonts', x))
+  fs.mkdirSync(path.join(own, 'fonts'), { recursive: true })
+  for (const file of ['shieldbattery_64.dll', 'sb_init_64.dll', ...fonts]) {
+    if (!same(path.join(APP, file), path.join(own, file))) {
+      fs.writeFileSync(path.join(own, file), fs.readFileSync(path.join(APP, file)))
+    }
+  }
+  modulePath = path.join(own, 'shieldbattery_64.dll')
+}
 
 // The keys, which the player can change: F1 to F12, Tab, Space, `, Insert, Home and End alone, or
 // any key with Ctrl or Alt.
@@ -340,6 +354,18 @@ proc = await launch({
   dllFunc: 'OnInject',
   logCallback: () => {},
 })
+// The module says so as soon as it is in the game. Without it this would be plain StarCraft, which
+// nobody asked for, and which may go online.
+const NO_MODULE = process.platform === 'win32' && !process.env.SC_DOCUMENTS ? 20000 : 90000
+setTimeout(() => {
+  if (socket) return
+  try {
+    terminate(proc)
+  } catch {
+    // It closed by itself.
+  }
+  fail('The mod could not be loaded into StarCraft.')
+}, NO_MODULE).unref()
 console.log(`StarCraft started: ${opt.motion} motion, ${opt.fps} frame rate`)
 process.on('SIGINT', () => terminate(proc))
 

@@ -19,8 +19,8 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("rpradocamargo")]
 [assembly: AssemblyDescription("Smooth motion and modern controls for StarCraft: Remastered. Open source: https://github.com/rpradocamargo/better-starcraft-remastered")]
 [assembly: AssemblyCopyright("MIT License")]
-[assembly: AssemblyVersion("1.9.3.0")]
-[assembly: AssemblyFileVersion("1.9.3.0")]
+[assembly: AssemblyVersion("1.9.4.0")]
+[assembly: AssemblyFileVersion("1.9.4.0")]
 
 static class SmoothMotion
 {
